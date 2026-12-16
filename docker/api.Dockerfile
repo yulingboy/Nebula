@@ -21,4 +21,4 @@ RUN mkdir -p /data/media && chown -R bun:bun /data/media
 USER bun
 EXPOSE 3000
 
-CMD ["bun", "apps/api/dist/apps/api/src/main.js"]
+CMD ["bun", "apps/server/dist/apps/server/src/main.js"]

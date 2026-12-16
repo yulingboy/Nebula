@@ -149,7 +149,7 @@ flowchart TD
 ```text
 workspace/
 ├── apps/
-│   ├── api/
+│   ├── server/
 │   │   ├── src/
 │   │   │   ├── core/
 │   │   │   ├── common/
@@ -205,7 +205,7 @@ workspace/
 ### 4.1 后端模块
 
 ```text
-apps/api/src/
+apps/server/src/
 ├── core/
 │   ├── config/ database/ redis/ logger/ context/
 │   └── throttler/ security/

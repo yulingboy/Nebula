@@ -81,7 +81,7 @@ docker compose --env-file .env.production up -d --build
 ```text
 .
 ├── apps/
-│   ├── api/                    # NestJS 11 + Express + Prisma + Better Auth
+│   ├── server/                 # NestJS 11 + Express + Prisma + Better Auth
 │   │   ├── src/core/           # config / database / redis / auth / context / authorization
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
 │   │   ├── src/modules/

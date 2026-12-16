@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch src/main.ts",
     "build": "nest build",
-    "start": "bun dist/apps/api/src/main.js",
+    "start": "bun dist/apps/server/src/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test",
     "test:e2e": "bun test test"
