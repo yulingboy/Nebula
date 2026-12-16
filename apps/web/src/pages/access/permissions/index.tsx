@@ -168,9 +168,10 @@ export function PermissionsPage() {
                               effectiveQuery.data.groups.map((group) => (
                                 <Badge
                                   key={group.id}
-                                  size="xs"
-                                  variant="light"
+                                  size="sm"
+                                  variant="dot"
                                   color={group.color ?? 'gray'}
+                                  tt="none"
                                 >
                                   {group.name}
                                 </Badge>
@@ -235,8 +236,9 @@ export function PermissionsPage() {
                           {app.access.map((grant) => (
                             <Badge
                               key={grant.groupId}
-                              variant="light"
+                              variant="dot"
                               color={grant.group.color ?? 'gray'}
+                              tt="none"
                             >
                               {grant.group.name} · {grant.level}
                             </Badge>

@@ -27,7 +27,6 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
-import { initials } from '@/lib/format';
 import { useCan, useMe } from '@/hooks/use-me';
 import { getVisibleMenuSections } from '@/routes/config';
 import { Brand } from './Brand';
@@ -167,9 +166,14 @@ export function AdminShell() {
                 aria-label="用户菜单"
                 className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--mantine-color-default-hover)]"
               >
-                <Avatar color="brand" radius="xl" size={28}>
-                  {initials(me.user.name)}
-                </Avatar>
+                <Avatar
+                  color="initials"
+                  radius="xl"
+                  size={28}
+                  name={me.user.name}
+                  src={me.user.image ?? undefined}
+                  alt={me.user.name}
+                />
                 <Box visibleFrom="sm" className="text-left leading-tight">
                   <Text size="xs" fw={600} lh={1.15}>
                     {me.user.name}

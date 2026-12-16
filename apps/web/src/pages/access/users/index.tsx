@@ -27,7 +27,7 @@ import {
 } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
-import { formatDateTime, initials } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
 import type { Paginated, UserItem } from '@/lib/types';
 
 export function UsersPage() {
@@ -159,9 +159,14 @@ export function UsersPage() {
                     <Table.Tr key={user.id}>
                       <Table.Td>
                         <Group gap="sm" wrap="nowrap">
-                          <Avatar size={34} radius="xl" color="gray">
-                            {initials(user.name)}
-                          </Avatar>
+                          <Avatar
+                            size={34}
+                            radius="xl"
+                            color="initials"
+                            name={user.name}
+                            src={user.image ?? undefined}
+                            alt={user.name}
+                          />
                           <div className="min-w-0">
                             <Text size="sm" fw={500}>
                               {user.name}
@@ -188,9 +193,10 @@ export function UsersPage() {
                             user.groups.map((group) => (
                               <Badge
                                 key={group.id}
-                                size="xs"
-                                variant="light"
+                                size="sm"
+                                variant="dot"
                                 color={group.color ?? 'gray'}
+                                tt="none"
                               >
                                 {group.name}
                               </Badge>
@@ -199,7 +205,7 @@ export function UsersPage() {
                         </Group>
                       </Table.Td>
                       <Table.Td>
-                        <Badge size="xs" color={disabled ? 'red' : 'green'} variant="light">
+                        <Badge size="sm" color={disabled ? 'red' : 'green'} variant="dot">
                           {disabled ? '已禁用' : '启用中'}
                         </Badge>
                       </Table.Td>
