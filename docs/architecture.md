@@ -5,7 +5,8 @@
 > 项目暂定名称：Workspace
 
 > **实施变更备注（2026-12-16 后续调整）**：当前代码已按后续确认调整：前端路由改用
-> React Router（`routes/index.tsx` 只保留路由配置，页面实现按业务域放在
+> React Router（`routes/config.tsx` 用一份配置同时定义页面路由与菜单，`routes/index.tsx`
+> 据此生成 Router；页面实现按业务域放在
 > `pages/<域>/<页面>/index.tsx`，后端 `modules` 按 `access/workspace/operations`
 > 三个领域聚合）；邀请功能整体移除；
 > 桌面端采用固定视口，页面本身不滚动，仅表格/数据区域内部滚动。

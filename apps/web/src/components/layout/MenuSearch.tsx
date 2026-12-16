@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { Popover, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
-import type { NavItem } from './navigation';
+import type { NavItem } from '@/routes/config';
 
 export interface SearchItem extends NavItem {
   section: string;

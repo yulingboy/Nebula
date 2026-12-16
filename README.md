@@ -94,7 +94,7 @@ docker compose --env-file .env.production up -d --build
 │           ├── app/            # React 根、主题与全局 Provider
 │           ├── components/     # common / layout / widgets 可复用组件
 │           ├── pages/          # <域>/<页面>/index.tsx，按业务域组织页面实现
-│           ├── routes/index.tsx # 仅路由表，引用 pages
+│           ├── routes/         # config.tsx 为路由+菜单唯一配置，index.tsx 生成 Router
 │           └── hooks/ lib/ styles/
 ├── packages/
 │   ├── database/               # 多文件 Prisma Schema、迁移、seed、生成 Client
@@ -160,7 +160,7 @@ docker compose --env-file .env.production up -d --build
 
 ### 6. 前端
 
-- React Router 7；`routes/index.tsx` 只放路由表，页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；14 个菜单入口按权限过滤。
+- React Router 7 配置式路由：`routes/config.tsx` 中每条记录同时声明 `path`、页面、菜单标签、图标、权限和菜单分组；路由表、侧栏菜单与菜单搜索都从这一份配置派生，不再单独维护菜单路径。页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；14 个菜单入口按权限过滤。
 - 后端 `modules/` 按 `access`（身份与授权）、`workspace`（应用/看板等）、`operations`（审计/设置/运维）三个领域聚合，每个领域有聚合 module；较大的 service 按职责拆分，单文件保持在约 300 行以内（样例数据/类型定义等声明除外）。
 - 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。

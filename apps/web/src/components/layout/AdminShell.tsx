@@ -29,10 +29,10 @@ import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
 import { initials } from '@/lib/format';
 import { useCan, useMe } from '@/hooks/use-me';
+import { getVisibleMenuSections } from '@/routes/config';
 import { Brand } from './Brand';
 import { MenuSearch } from './MenuSearch';
 import { ChangePasswordModal } from './ChangePasswordModal';
-import { NAV_SECTIONS } from './navigation';
 import { SidebarContent } from './SidebarContent';
 
 export function AdminShell() {
@@ -55,14 +55,7 @@ export function AdminShell() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
 
-  const visibleSections = useMemo(
-    () =>
-      NAV_SECTIONS.map((section) => ({
-        ...section,
-        items: section.items.filter((item) => !item.permission || can(item.permission)),
-      })).filter((section) => section.items.length > 0),
-    [can],
-  );
+  const visibleSections = useMemo(() => getVisibleMenuSections(can), [can]);
   const visibleItems = visibleSections.flatMap((section) =>
     section.items.map((item) => ({ ...item, section: section.label })),
   );
@@ -231,7 +224,7 @@ export function AdminShell() {
             borderColor: 'var(--ws-border)',
           }}
         >
-          <SidebarContent collapsed={collapsed} pathname={pathname} />
+          <SidebarContent sections={visibleSections} collapsed={collapsed} pathname={pathname} />
         </aside>
       ) : null}
 
@@ -259,7 +252,12 @@ export function AdminShell() {
         title={<Brand />}
         hiddenFrom="md"
       >
-        <SidebarContent collapsed={false} pathname={pathname} onNavigate={closeMobile} />
+        <SidebarContent
+          sections={visibleSections}
+          collapsed={false}
+          pathname={pathname}
+          onNavigate={closeMobile}
+        />
       </Drawer>
       <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>

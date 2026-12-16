@@ -1,12 +1,14 @@
 import { Divider, ScrollArea, Tooltip } from '@mantine/core';
 import { Link } from 'react-router';
-import { NAV_SECTIONS } from './navigation';
+import { isNavItemActive, type NavSection } from '@/routes/config';
 
 export function SidebarContent({
+  sections,
   collapsed,
   pathname,
   onNavigate,
 }: {
+  sections: NavSection[];
   collapsed: boolean;
   pathname: string;
   onNavigate?: () => void;
@@ -14,7 +16,7 @@ export function SidebarContent({
   return (
     <ScrollArea type="scroll" className="h-full" offsetScrollbars={false}>
       <div className="pb-4">
-        {NAV_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.label}>
             {collapsed ? (
               <Divider mx="md" my="sm" />
@@ -24,9 +26,7 @@ export function SidebarContent({
             <div className="px-2">
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const active =
-                  pathname === item.to ||
-                  (item.to === '/dashboard' && pathname.startsWith('/boards'));
+                const active = isNavItemActive(item, pathname);
                 const link = (
                   <Link
                     key={item.to}
