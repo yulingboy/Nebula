@@ -5,7 +5,6 @@ import {
   Group,
   Loader,
   Paper,
-  ScrollArea,
   Stack,
   Text,
   ThemeIcon,
@@ -186,21 +185,14 @@ export function TableRegion({
   className?: string;
 }) {
   return (
-    <Paper p={0} className={`flex min-h-0 flex-1 flex-col overflow-auto ${className}`}>
-      <ScrollArea
-        className="min-h-0 flex-1"
-        classNames={{ viewport: 'ws-table-region', scrollbar: 'ws-table-scrollbar' }}
-        scrollbarSize={8}
-        scrollbars="xy"
-        type="always"
-        viewportProps={{
-          role: 'region',
-          'aria-label': '可滚动数据表格',
-          tabIndex: 0,
-        }}
-      >
-        {children}
-      </ScrollArea>
+    <Paper
+      p={0}
+      role="region"
+      aria-label="可滚动数据表格"
+      tabIndex={0}
+      className={`ws-table-region flex min-h-0 flex-1 flex-col overflow-auto ${className}`}
+    >
+      {children}
     </Paper>
   );
 }

@@ -157,10 +157,6 @@
   background: var(--mantine-color-body);
 }
 
-.ws-table-scrollbar {
-  z-index: 3;
-}
-
 .ws-code-block {
   margin: 0;
   max-height: 360px;
