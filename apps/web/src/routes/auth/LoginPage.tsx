@@ -11,6 +11,11 @@ import { api, getErrorMessage } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import type { SetupStatusDto } from '@/lib/types';
 
+function normalizeAccount(value: string): string {
+  const account = value.trim().toLowerCase();
+  return account.includes('@') ? account : `${account}@workspace.local`;
+}
+
 export function LoginPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -23,8 +28,12 @@ export function LoginPage() {
   const form = useForm({
     initialValues: { email: '', password: '' },
     validate: {
-      email: (value) =>
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? null : '请输入有效的邮箱地址',
+      email: (value) => {
+        if (!value.trim()) return '请输入账号或邮箱';
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeAccount(value))
+          ? null
+          : '请输入有效的账号或邮箱';
+      },
       password: (value) => (value.length > 0 ? null : '请输入密码'),
     },
   });
@@ -61,12 +70,16 @@ export function LoginPage() {
     setSubmitError(null);
     try {
       const result = await authClient.signIn.email({
-        email: values.email.trim().toLowerCase(),
+        email: normalizeAccount(values.email),
         password: values.password,
         rememberMe: true,
       });
       if (result.error) {
-        setSubmitError(result.error.message ?? '邮箱或密码不正确');
+        setSubmitError(
+          result.error.message === 'Invalid email or password'
+            ? '账号或密码不正确'
+            : (result.error.message ?? '账号或密码不正确'),
+        );
         return;
       }
       notifications.show({ title: '登录成功', message: '正在进入 Workspace', color: 'green' });
@@ -81,7 +94,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="登录 Workspace"
-      description="使用管理员分配给你的账号登录。公开注册默认关闭。"
+      description="使用账号或邮箱登录。初始管理员账号为 admin，公开注册默认关闭。"
       footer={
         <Group justify="center" gap={4}>
           <IconMarkdown size={13} />
@@ -97,9 +110,9 @@ export function LoginPage() {
             </Alert>
           ) : null}
           <TextInput
-            label="邮箱"
-            placeholder="you@example.com"
-            autoComplete="email"
+            label="账号 / 邮箱"
+            placeholder="admin 或 you@example.com"
+            autoComplete="username"
             autoFocus
             required
             {...form.getInputProps('email')}

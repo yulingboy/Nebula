@@ -30,7 +30,9 @@ export class SetupService {
       this.prisma.db.user.count(),
       this.prisma.db.systemSetting.findUnique({ where: { key: 'setup.initialized' } }),
     ]);
-    return { initialized: userCount > 0 && Boolean(setting), userCount };
+    // 实际存在用户就视为已初始化，避免历史数据缺少 setup.initialized
+    // 标记时把管理员再次引导到已失效的 /setup 流程。
+    return { initialized: userCount > 0 || Boolean(setting), userCount };
   }
 
   private assertSetupToken(provided: string): void {

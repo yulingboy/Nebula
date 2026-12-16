@@ -1,10 +1,12 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { hashPassword } from 'better-auth/crypto';
 import {
   ALL_PERMISSION_IDS,
   DEFAULT_MEMBER_PERMISSIONS,
   SYSTEM_GROUPS,
   SYSTEM_GROUP_KEYS,
 } from '@workspace/permissions';
+import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '../../generated/client/client';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -14,7 +16,22 @@ if (!databaseUrl) {
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 
+function initialAdminConfig() {
+  const email = (process.env.INITIAL_ADMIN_EMAIL ?? 'admin@workspace.local').trim().toLowerCase();
+  const password = process.env.INITIAL_ADMIN_PASSWORD ?? '123456';
+  const name = (process.env.INITIAL_ADMIN_NAME ?? '系统管理员').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('INITIAL_ADMIN_EMAIL 必须是有效邮箱地址');
+  }
+  if (!password) throw new Error('INITIAL_ADMIN_PASSWORD 不能为空');
+  if (!name) throw new Error('INITIAL_ADMIN_NAME 不能为空');
+  return { email, password, name };
+}
+
 async function main() {
+  const admin = initialAdminConfig();
+  let createdInitialAdmin: string | null = null;
+
   await prisma.$transaction(async (tx) => {
     for (const group of SYSTEM_GROUPS) {
       await tx.group.upsert({
@@ -52,9 +69,57 @@ async function main() {
       })),
       skipDuplicates: true,
     });
+
+    // 仅当数据库里还没有任何用户时创建初始管理员；已有用户时，
+    // 重复执行 seed 不会重置密码，也不会在真实部署里注入默认凭据。
+    if ((await tx.user.count()) === 0) {
+      const userId = randomUUID();
+      const passwordHash = await hashPassword(admin.password);
+      await tx.user.create({
+        data: {
+          id: userId,
+          name: admin.name,
+          email: admin.email,
+          emailVerified: true,
+          accounts: {
+            create: {
+              accountId: userId,
+              providerId: 'credential',
+              password: passwordHash,
+            },
+          },
+          preference: { create: {} },
+          groupMemberships: { create: { groupId: administrators.id } },
+        },
+      });
+      const settingValue = {
+        initializedAt: new Date().toISOString(),
+        administratorId: userId,
+        seeded: true,
+      };
+      await tx.systemSetting.upsert({
+        where: { key: 'setup.initialized' },
+        update: { value: settingValue, updatedBy: userId },
+        create: {
+          key: 'setup.initialized',
+          value: settingValue,
+          updatedBy: userId,
+        },
+      });
+      createdInitialAdmin = admin.email;
+    }
   });
 
   console.log('系统群组与默认权限已准备完成');
+  if (createdInitialAdmin) {
+    const hint =
+      admin.email === 'admin@workspace.local' && admin.password === '123456'
+        ? '账号 admin，密码 123456，请登录后尽快修改'
+        : `登录邮箱：${admin.email}`;
+    console.log(`已创建初始管理员：${createdInitialAdmin}（${hint}）`);
+  } else {
+    console.log('已存在用户，跳过初始管理员创建（不会重置已有密码）');
+  }
 }
 
 main()

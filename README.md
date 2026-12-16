@@ -6,7 +6,7 @@
 
 ## 界面预览
 
-下面的截图来自本机开发环境的真实运行结果（截图中包含测试数据，交付的数据库已重置为未初始化状态）：
+下面的截图来自本机开发环境的真实运行结果（截图中包含测试数据）：
 
 | 仪表盘                                    | 看板编辑器                                       |
 | ----------------------------------------- | ------------------------------------------------ |
@@ -26,14 +26,16 @@ bun run env:init                 # 生成 .env 与随机密钥、SETUP_TOKEN；�
 bun run dev:infra                # 可选：docker compose -f compose.dev.yaml up -d
 bun run db:generate              # 生成 Prisma Client（首次必需）
 bun run db:deploy                # 应用已有迁移（开发时创建新迁移用 bun run db:migrate）
-bun run db:seed                  # 幂等准备 3 个系统群组与 33 项权限
+bun run db:seed                  # 准备系统群组/权限，并在 users 为空时创建初始管理员
 bun run dev                      # API :3000 + Web :5173
 ```
 
-- 浏览器打开 <http://localhost:5173>。首次会自动跳到 `/setup`，把 `.env` 中的 `SETUP_TOKEN` 填入页面，创建第一位管理员。
+- 浏览器打开 <http://localhost:5173>，使用**账号 `admin`、密码 `123456`** 登录。账号会映射为 `admin@workspace.local`，也可以直接输入完整邮箱。
+- 首次 `db:seed` 在数据库没有任何用户时会创建初始管理员（默认 `admin / 123456`），并写入 `setup.initialized` 标记；因此无需走 `/setup`。已有用户时再次 seed 不会重置密码。
+- 默认密码仅供首次登录使用，请登录后在右上角用户菜单「修改密码」中改为强密码；也可以通过 `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` / `INITIAL_ADMIN_NAME` 在 seed 前自定义。若数据库已有用户，修改这些变量不会重置已有账号。
 - `.env` 的 `APP_URL`、`BETTER_AUTH_URL` 默认是 `http://localhost:5173`，开发时 Vite 会把 `/api` 同源代理到 `:3000`。
 - 公开注册在 API 入口显式返回 `403 SIGN_UP_DISABLED`。新用户只能由管理员创建邀请链接后接受邀请。
-- 初始化成功后，可从环境文件移除 `SETUP_TOKEN`。数据库层的一次性标记会继续关闭初始化入口。
+- 受保护的一次性 `/setup` 端点仍保留给没有初始管理员的特殊部署；只要存在用户或初始化标记，该入口就不可用。正常使用上述初始管理员账号时无需关心 `SETUP_TOKEN`。
 
 ### 已有 PostgreSQL / Redis 时
 
@@ -66,6 +68,7 @@ docker compose --env-file .env.production up -d --build
 
 - 入口是 Nginx 的 `WORKSPACE_PORT`（默认 `8080`），提供 SPA 与 `/api/*` 同源反向代理；API、PostgreSQL、Redis 不对宿主暴露。
 - `migrate` 是一次性服务：执行 `prisma migrate deploy` 与幂等 seed，成功后 API 才启动。
+- Compose 首次启动同样会自动创建 `admin / 123456`（可用 `INITIAL_ADMIN_*` 覆盖）；部署到共享环境后务必先登录并修改密码。
 - `api` 以非 root 的 `bun` 用户运行；`web` 使用非特权 Nginx 镜像；媒体文件落 `media-data` 命名卷。
 - Web 与 API 在 `frontend` 网络，API/数据库/Redis 在内部 `backend` 网络。
 - API 健康检查：`GET /api/v1/health/live`（存活）与 `/api/v1/health/ready`（检查 PostgreSQL 与 Redis）。
@@ -110,7 +113,7 @@ docker compose --env-file .env.production up -d --build
 - Better Auth + Prisma PostgreSQL：邮箱密码登录、Session Cookie、退出、服务端会话校验。
 - Session 保留在数据库；`secondaryStorage` 使用 Redis（带项目/环境前缀，支持 `getAndDelete` 与原子 `increment`），禁用 Cookie 缓存以支持撤销与封禁。
 - Better Auth 自带 Redis 限流（登录 5 次/分钟、注册 3 次/分钟、找回密码 3 次/分钟）；业务 API 使用 `@nestjs/throttler` + Redis 存储（默认 120 次/分钟）。
-- 首次初始化 `POST /api/v1/setup/initialize` 用 `SETUP_TOKEN` 校验，PostgreSQL advisory lock 串行化并发；完成后以 `setup.initialized` 关闭入口。首个管理员获得全部 33 项权限。
+- `db:seed` 在 `users` 为空时直接创建初始管理员（默认账号 `admin`，邮箱 `admin@workspace.local`，密码 `123456`）并加入 Administrators；同时保留 `POST /api/v1/setup/initialize` 作为受 `SETUP_TOKEN` 与 advisory lock 保护的回退路径。两种方式都会以 `setup.initialized` 关闭初始化入口。
 - 用户邀请：一次性、有有效期、绑定邮箱的 token 只保存 SHA-256；支持群组、防权限提升检查、撤销；邀请接受接口公开但受限流与 Origin 校验。
 
 ### 2. 群组权限与资源 ACL
@@ -187,23 +190,24 @@ docker compose --env-file .env.production up -d --build
 - Prisma 7 多文件 Schema：认证、用户、群组、看板、组件、应用、分类、集成、媒体、审计、设置、任务；已生成并应用 2 个迁移。
 - 核心表与文档一致；`Integration*` 等 P1 表已建好但尚无业务接口。
 - `GroupPermission` 只存权限字符串；`AuditLog` 无外键保存操作人/资源名称快照；资源 ACL 使用各自的关联表。
-- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 33 项权限与 Members 的 8 项默认权限；不会覆盖管理员已调整的 Members 权限。
+- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 33 项权限与 Members 的 8 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
 
 ## 环境变量
 
 见 [`.env.example`](.env.example) 与 [`.env.production.example`](.env.production.example)。关键项：
 
-| 变量                          | 说明                                                                |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `APP_URL` / `BETTER_AUTH_URL` | 浏览器访问 Workspace 的公开地址（生产通常是同一地址）               |
-| `DATABASE_URL` / `REDIS_URL`  | 开发用连接串；Compose 生产配置由 compose 从组件生成                 |
-| `BETTER_AUTH_SECRET`          | ≥ 32 字符；生产必须随机                                             |
-| `INTEGRATION_ENCRYPTION_KEY`  | base64 编码的 32 字节主密钥（为 P1 集成预留，当前只校验不调用）     |
-| `SETUP_TOKEN`                 | 首次初始化的一次性令牌；成功后建议移除                              |
-| `TRUSTED_ORIGINS`             | 额外可信来源，逗号分隔（非浏览器客户端不在此列）                    |
-| `TRUST_PROXY`                 | 本机开发留空；经一层 Nginx 时设 `1`，让限流与审计 IP 使用真实客户端 |
-| `MEDIA_STORAGE_PATH`          | 本地媒体根目录；容器默认 `/data/media`                              |
-| `SWAGGER_ENABLED`             | 生产默认 false；仅开发/验收时启用                                   |
+| 变量                                                                    | 说明                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `APP_URL` / `BETTER_AUTH_URL`                                           | 浏览器访问 Workspace 的公开地址（生产通常是同一地址）                                                 |
+| `DATABASE_URL` / `REDIS_URL`                                            | 开发用连接串；Compose 生产配置由 compose 从组件生成                                                   |
+| `BETTER_AUTH_SECRET`                                                    | ≥ 32 字符；生产必须随机                                                                               |
+| `INTEGRATION_ENCRYPTION_KEY`                                            | base64 编码的 32 字节主密钥（为 P1 集成预留，当前只校验不调用）                                       |
+| `SETUP_TOKEN`                                                           | 首次初始化的一次性令牌；成功后建议移除                                                                |
+| `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` / `INITIAL_ADMIN_NAME` | 仅在 `users` 为空时由 seed 用于创建初始管理员；默认 `admin@workspace.local` / `123456` / `系统管理员` |
+| `TRUSTED_ORIGINS`                                                       | 额外可信来源，逗号分隔（非浏览器客户端不在此列）                                                      |
+| `TRUST_PROXY`                                                           | 本机开发留空；经一层 Nginx 时设 `1`，让限流与审计 IP 使用真实客户端                                   |
+| `MEDIA_STORAGE_PATH`                                                    | 本地媒体根目录；容器默认 `/data/media`                                                                |
+| `SWAGGER_ENABLED`                                                       | 生产默认 false；仅开发/验收时启用                                                                     |
 
 ## 安全要点
 

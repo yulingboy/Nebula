@@ -50,6 +50,9 @@ services:
       - 'cd packages/database && bunx prisma migrate deploy && bun prisma/seed/index.ts'
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-workspace}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-workspace}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@workspace.local}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-123456}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-系统管理员}
     depends_on:
       postgres:
         condition: service_healthy
