@@ -3,8 +3,9 @@ import { Button, Group, Modal, Select, Stack, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { AppItem, Paginated, UserItem } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import { listUsers, transferAppOwner } from '@/api';
+import type { AppItem } from '@/lib/types';
 
 export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -14,14 +15,14 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
   const usersQuery = useQuery({
     queryKey: ['users', 'app-owner', debouncedSearch],
     queryFn: () =>
-      api.get<Paginated<UserItem>>('/users', {
+      listUsers({
         page: 1,
         pageSize: 20,
         search: debouncedSearch || undefined,
       }),
   });
   const mutation = useMutation({
-    mutationFn: () => api.put(`/apps/${app.id}/owner`, { ownerId }),
+    mutationFn: () => transferAppOwner(app.id, ownerId ?? ''),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['apps'] }),

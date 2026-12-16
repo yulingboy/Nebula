@@ -2,7 +2,8 @@ import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } fr
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { createGroup, updateGroup } from '@/api';
 import type { GroupDetail } from '@/lib/types';
 
 type GroupForm = { name: string; description: string; color: string };
@@ -36,8 +37,8 @@ export function GroupFormModal({
         color: values.color,
       };
       return editingGroup
-        ? api.patch<GroupDetail>(`/groups/${editingGroup.id}`, payload)
-        : api.post<GroupDetail>('/groups', { ...payload, name: values.name.trim() });
+        ? updateGroup(editingGroup.id, payload)
+        : createGroup({ ...payload, name: values.name.trim() });
     },
     onSuccess: async (group) => {
       await Promise.all([

@@ -25,9 +25,10 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { listSessions, revokeSession } from '@/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
-import type { Paginated, SessionItem } from '@/lib/types';
+import type { SessionItem } from '@/lib/types';
 
 export function SessionsPage() {
   const can = useCan();
@@ -40,7 +41,7 @@ export function SessionsPage() {
   const query = useQuery({
     queryKey: ['sessions', { page, search, active }],
     queryFn: () =>
-      api.get<Paginated<SessionItem>>('/sessions', {
+      listSessions({
         page,
         pageSize: 12,
         search: search || undefined,
@@ -49,7 +50,7 @@ export function SessionsPage() {
     placeholderData: keepPreviousData,
   });
   const revoke = useMutation({
-    mutationFn: (session: SessionItem) => api.delete(`/sessions/${session.id}`),
+    mutationFn: (session: SessionItem) => revokeSession(session.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
       notifications.show({

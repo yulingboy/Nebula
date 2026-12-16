@@ -15,14 +15,16 @@ import {
 import { GroupDetailDrawer } from './GroupDetailDrawer';
 import { GroupFormModal } from './GroupFormModal';
 import { useCan, useMe } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type {
-  GroupDetail,
-  GroupsResponse,
-  PermissionDefinitionDto,
-  UserItem,
-  Paginated,
-} from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import {
+  deleteGroup as deleteGroupRequest,
+  listGroups,
+  listPermissions,
+  listUsers,
+  updateGroupMembers,
+  updateGroupPermissions,
+} from '@/api';
+import type { GroupDetail, PermissionDefinitionDto } from '@/lib/types';
 
 export function GroupsPage() {
   const me = useMe();
@@ -37,16 +39,16 @@ export function GroupsPage() {
 
   const groupsQuery = useQuery({
     queryKey: ['groups'],
-    queryFn: () => api.get<GroupsResponse>('/groups'),
+    queryFn: listGroups,
   });
   const usersQuery = useQuery({
     queryKey: ['users', 'group-editor'],
-    queryFn: () => api.get<Paginated<UserItem>>('/users', { page: 1, pageSize: 100 }),
+    queryFn: () => listUsers({ page: 1, pageSize: 100 }),
     enabled: can('user:read'),
   });
   const permissionsQuery = useQuery({
     queryKey: ['permissions'],
-    queryFn: () => api.get<{ items: PermissionDefinitionDto[]; groups: string[] }>('/permissions'),
+    queryFn: listPermissions,
     enabled: can('permission:read'),
   });
 
@@ -99,7 +101,7 @@ export function GroupsPage() {
   const saveMembers = useMutation({
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
-      return api.put(`/groups/${selectedGroup.id}/members`, { userIds: memberIds });
+      return updateGroupMembers(selectedGroup.id, memberIds);
     },
     onSuccess: async () => {
       await refreshAll();
@@ -115,7 +117,7 @@ export function GroupsPage() {
   const savePermissions = useMutation({
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
-      return api.put(`/groups/${selectedGroup.id}/permissions`, { permissions: permissionIds });
+      return updateGroupPermissions(selectedGroup.id, permissionIds);
     },
     onSuccess: async () => {
       await refreshAll();
@@ -137,7 +139,7 @@ export function GroupsPage() {
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          await api.delete(`/groups/${group.id}`);
+          await deleteGroupRequest(group.id);
           await refreshAll();
           setSelectedId(null);
           notifications.show({ title: '群组已删除', message: '操作已完成', color: 'green' });

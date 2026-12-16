@@ -2,7 +2,8 @@ import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@manti
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { createApp, updateApp } from '@/api';
 import type { AppItem, CategoryItem } from '@/lib/types';
 
 type AppFormValues = {
@@ -55,9 +56,7 @@ export function AppFormModal({
         description: values.description.trim(),
         categoryId: values.categoryId,
       };
-      return editing
-        ? api.patch<AppItem>(`/apps/${editing.id}`, payload)
-        : api.post<AppItem>('/apps', payload);
+      return editing ? updateApp(editing.id, payload) : createApp(payload);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['apps'] });

@@ -167,6 +167,7 @@ workspace/
 │       ├── src/
 │       │   ├── app/
 │       │   ├── routes/
+│       │   ├── api/
 │       │   ├── features/
 │       │   ├── components/
 │       │   ├── widgets/
@@ -183,6 +184,7 @@ workspace/
 │   ├── redis/             # Redis Client 与存储适配器
 │   ├── permissions/       # 权限常量与分类
 │   ├── contracts/         # OpenAPI 生成类型与共享契约
+│   ├── api-client/        # 通用 fetch 客户端与错误模型
 │   ├── widgets/           # 组件定义、配置 Schema
 │   ├── integrations/      # 集成定义、安全的共享类型
 │   └── config/             # TS、Lint 公共开发配置
@@ -233,6 +235,7 @@ apps/server/src/
 apps/web/src/
 ├── app/                   # providers、router、theme
 ├── routes/                # 登录、仪表盘、管理后台路由
+├── api/                   # 按领域封装的 API endpoint 函数
 ├── features/              # 各业务的 API、Hooks、表单、页面
 ├── components/
 │   ├── layout/            # AdminShell、Header、Sidebar、PageContainer

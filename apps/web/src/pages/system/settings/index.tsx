@@ -17,8 +17,9 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { SettingsItem, SettingsResponse } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import { getSettings, updateSettings } from '@/api';
+import type { SettingsItem } from '@/lib/types';
 
 function SettingField({
   item,
@@ -77,7 +78,7 @@ export function SettingsPage() {
   const [dirty, setDirty] = useState(false);
   const query = useQuery({
     queryKey: ['settings'],
-    queryFn: () => api.get<SettingsResponse>('/settings'),
+    queryFn: getSettings,
     staleTime: 60_000,
   });
   useEffect(() => {
@@ -88,8 +89,7 @@ export function SettingsPage() {
   }, [query.data]);
 
   const save = useMutation({
-    mutationFn: (values: Record<string, unknown>) =>
-      api.patch<{ values: Record<string, unknown> }>('/settings', { values }),
+    mutationFn: (values: Record<string, unknown>) => updateSettings(values),
     onSuccess: async (result) => {
       setValues(result.values);
       setDirty(false);

@@ -15,18 +15,23 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { CategoriesResponse, CategoryItem } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import {
+  createCategory as createCategoryRequest,
+  deleteCategory as deleteCategoryRequest,
+  listCategories,
+} from '@/api';
+import type { CategoryItem } from '@/lib/types';
 
 export function CategoriesModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
-    queryFn: () => api.get<CategoriesResponse>('/categories'),
+    queryFn: listCategories,
   });
   const createCategory = useMutation({
-    mutationFn: () => api.post('/categories', { name: name.trim() }),
+    mutationFn: () => createCategoryRequest(name.trim()),
     onSuccess: async () => {
       setName('');
       await queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -36,7 +41,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
       notifications.show({ title: '创建失败', message: getErrorMessage(error), color: 'red' }),
   });
   const deleteCategory = useMutation({
-    mutationFn: (category: CategoryItem) => api.delete(`/categories/${category.id}`),
+    mutationFn: (category: CategoryItem) => deleteCategoryRequest(category.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['categories'] });
       notifications.show({ title: '分类已删除', message: '操作已完成', color: 'green' });

@@ -25,34 +25,10 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { listJobs, runJob } from '@/api';
+import type { JobExecution } from '@/api';
 import { formatDateTime } from '@/lib/format';
-import type { Paginated } from '@/lib/types';
-
-interface JobExecution {
-  id: string;
-  jobName: string;
-  status: 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILURE';
-  startedAt: string;
-  finishedAt: string | null;
-  errorSummary: string | null;
-  resultSummary: string | null;
-  createdAt: string;
-}
-
-interface JobDefinition {
-  id: string;
-  name: string;
-  description: string;
-  trigger: string;
-  lastExecution: JobExecution | null;
-}
-
-interface JobsResponse {
-  definitions: JobDefinition[];
-  items: JobExecution[];
-  pagination: Paginated<JobExecution>['pagination'];
-}
 
 function StatusBadge({ status }: { status: JobExecution['status'] }) {
   const color =
@@ -76,10 +52,10 @@ export function JobsPage() {
   const [page, setPage] = useState(1);
   const query = useQuery({
     queryKey: ['jobs', page],
-    queryFn: () => api.get<JobsResponse>('/jobs', { page, pageSize: 12 }),
+    queryFn: () => listJobs({ page, pageSize: 12 }),
   });
   const run = useMutation({
-    mutationFn: (id: string) => api.post<{ resultSummary: string }>(`/jobs/${id}/run`),
+    mutationFn: (id: string) => runJob(id),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ['jobs'] });
       notifications.show({ title: '任务执行成功', message: result.resultSummary, color: 'green' });

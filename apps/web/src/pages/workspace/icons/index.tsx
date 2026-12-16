@@ -25,25 +25,9 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { deleteIcon, listIcons, uploadIcon } from '@/api';
 import { formatBytes, formatDate } from '@/lib/format';
-import type { Paginated } from '@/lib/types';
-
-interface IconAsset {
-  id: string;
-  originalName: string;
-  mimeType: string;
-  size: number;
-  width: number | null;
-  height: number | null;
-  createdAt: string;
-  url: string;
-}
-
-interface IconsResponse extends Paginated<IconAsset> {
-  limits: { maxBytes: number; allowedMimeTypes: string[] };
-  notice: string;
-}
 
 export function IconsPage() {
   const can = useCan();
@@ -53,16 +37,11 @@ export function IconsPage() {
   const [search] = useDebouncedValue(searchInput, 300);
   const query = useQuery({
     queryKey: ['icons', { search }],
-    queryFn: () =>
-      api.get<IconsResponse>('/icons', { page: 1, pageSize: 100, search: search || undefined }),
+    queryFn: () => listIcons({ search: search || undefined }),
   });
 
   const upload = useMutation({
-    mutationFn: (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      return api.post<IconAsset>('/icons', formData);
-    },
+    mutationFn: (file: File) => uploadIcon(file),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
       notifications.show({ title: '图标已上传', message: '操作已完成', color: 'green' });
@@ -71,7 +50,7 @@ export function IconsPage() {
       notifications.show({ title: '上传失败', message: getErrorMessage(error), color: 'red' }),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api.delete(`/icons/${id}`),
+    mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
       notifications.show({ title: '图标已删除', message: '操作已完成', color: 'green' });

@@ -10,28 +10,8 @@ import {
   PageHeader,
   TableRegion,
 } from '@/components/common/ui';
-import { api } from '@workspace/api-client';
+import { listSystemLogs } from '@/api';
 import { formatDateTime } from '@/lib/format';
-
-interface LogEntry {
-  id: number;
-  time: number;
-  level: string;
-  message: string;
-  context?: string;
-  requestId?: string;
-  method?: string;
-  url?: string;
-  statusCode?: number;
-  responseTime?: number;
-  error?: string;
-}
-
-interface LogsResponse {
-  items: LogEntry[];
-  buffer: { capacity: number; captured: number; persistent: boolean };
-  notice: string;
-}
 
 const levelColors: Record<string, string> = {
   trace: 'gray',
@@ -49,7 +29,7 @@ export function SystemLogsPage() {
   const query = useQuery({
     queryKey: ['system-logs', { level, search }],
     queryFn: () =>
-      api.get<LogsResponse>('/system-logs', {
+      listSystemLogs({
         level: level ?? undefined,
         search: search || undefined,
         limit: 250,

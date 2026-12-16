@@ -7,9 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { getSetupStatus } from '@/api';
 import { authClient } from '@/lib/auth-client';
-import type { SetupStatusDto } from '@/lib/types';
 
 function normalizeAccount(value: string): string {
   const account = value.trim().toLowerCase();
@@ -22,7 +22,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const setupQuery = useQuery({
     queryKey: ['setup-status'],
-    queryFn: () => api.get<SetupStatusDto>('/setup/status'),
+    queryFn: getSetupStatus,
     staleTime: 0,
   });
   const session = authClient.useSession();

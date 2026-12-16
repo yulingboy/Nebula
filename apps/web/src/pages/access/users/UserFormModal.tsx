@@ -2,7 +2,8 @@ import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@ma
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { createUser, updateUser } from '@/api';
 import type { UserItem } from '@/lib/types';
 
 type UserFormValues = {
@@ -46,14 +47,17 @@ export function UserFormModal({
     },
   });
   const mutation = useMutation({
-    mutationFn: (values: UserFormValues) =>
-      editing
-        ? api.patch(`/users/${editing.id}`, { name: values.name.trim() })
-        : api.post('/users', {
-            name: values.name.trim(),
-            email: values.email.trim(),
-            password: values.password,
-          }),
+    mutationFn: async (values: UserFormValues) => {
+      if (editing) {
+        await updateUser(editing.id, { name: values.name.trim() });
+        return;
+      }
+      await createUser({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        password: values.password,
+      });
+    },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['users'] }),

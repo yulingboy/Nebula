@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@workspace/api-client';
-import type { SetupStatusDto } from '@/lib/types';
+import { getSetupStatus } from '@/api';
 
 export function AuthLayout({
   title,
@@ -17,7 +16,7 @@ export function AuthLayout({
 }) {
   const statusQuery = useQuery({
     queryKey: ['setup-status'],
-    queryFn: () => api.get<SetupStatusDto>('/setup/status'),
+    queryFn: getSetupStatus,
     staleTime: 0,
   });
   const siteName = statusQuery.data?.siteName?.trim() || 'Workspace';

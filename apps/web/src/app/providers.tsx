@@ -4,9 +4,8 @@ import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { authClient } from '@/lib/auth-client';
-import { api } from '@workspace/api-client';
+import { getSettings } from '@/api';
 import { queryClient } from '@/lib/query-client';
-import type { SettingsResponse } from '@/lib/types';
 import { createWorkspaceTheme } from './theme';
 
 const COLOR_SCHEME_KEY = 'mantine-color-scheme-value';
@@ -23,7 +22,7 @@ function RuntimeSettingsSync({
   const defaultSchemeApplied = useRef(false);
   const settingsQuery = useQuery({
     queryKey: ['settings'],
-    queryFn: () => api.get<SettingsResponse>('/settings'),
+    queryFn: getSettings,
     enabled: Boolean(session?.user),
     retry: false,
     staleTime: 60_000,

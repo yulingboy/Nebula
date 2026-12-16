@@ -1,10 +1,9 @@
 import { Badge, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '@/components/common/ui';
-import { api } from '@workspace/api-client';
+import { getAuditLog } from '@/api';
 import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
-import type { AuditLogItem } from '@/lib/types';
 
 export const statusColors: Record<string, string> = {
   SUCCESS: 'green',
@@ -38,7 +37,7 @@ export function AuditDetailDrawer({
 }) {
   const detailQuery = useQuery({
     queryKey: ['audit-log', selectedId],
-    queryFn: () => api.get<AuditLogItem>(`/audit-logs/${selectedId}`),
+    queryFn: () => getAuditLog(selectedId ?? ''),
     enabled: Boolean(selectedId),
   });
 

@@ -13,14 +13,7 @@ import {
 import { PermissionMatrix } from './PermissionMatrix';
 import { groupDefinitions, PermissionList } from './permission-helpers';
 import { useCan } from '@/hooks/use-me';
-import { api } from '@workspace/api-client';
-import type {
-  AppItem,
-  GroupsResponse,
-  Paginated,
-  PermissionDefinitionDto,
-  UserItem,
-} from '@/lib/types';
+import { getUserPermissions, listApps, listGroups, listPermissions, listUsers } from '@/api';
 
 export function PermissionsPage() {
   const can = useCan();
@@ -28,31 +21,26 @@ export function PermissionsPage() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const definitionsQuery = useQuery({
     queryKey: ['permissions'],
-    queryFn: () => api.get<{ items: PermissionDefinitionDto[]; groups: string[] }>('/permissions'),
+    queryFn: listPermissions,
   });
   const groupsQuery = useQuery({
     queryKey: ['groups'],
-    queryFn: () => api.get<GroupsResponse>('/groups'),
+    queryFn: listGroups,
     enabled: can('group:read'),
   });
   const usersQuery = useQuery({
     queryKey: ['users', 'permission-diagnostic'],
-    queryFn: () => api.get<Paginated<UserItem>>('/users', { page: 1, pageSize: 100 }),
+    queryFn: () => listUsers({ page: 1, pageSize: 100 }),
     enabled: can('user:read'),
   });
   const effectiveQuery = useQuery({
     queryKey: ['user-permissions', selectedUserId],
-    queryFn: () =>
-      api.get<{
-        user: { id: string; name: string; email: string; disabledAt: string | null };
-        permissions: string[];
-        groups: Array<{ id: string; name: string; color?: string | null }>;
-      }>(`/users/${selectedUserId}/permissions`),
+    queryFn: () => getUserPermissions(selectedUserId ?? ''),
     enabled: Boolean(selectedUserId) && tab === 'effective',
   });
   const appsQuery = useQuery({
     queryKey: ['apps', 'permission-acl'],
-    queryFn: () => api.get<Paginated<AppItem>>('/apps', { page: 1, pageSize: 100 }),
+    queryFn: () => listApps({ page: 1, pageSize: 100 }),
     enabled: tab === 'resources' && can('app:list'),
   });
 

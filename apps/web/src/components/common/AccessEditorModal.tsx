@@ -13,8 +13,9 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { AccessGrantWithGroup, GroupSummary } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import { listGroupOptions } from '@/api';
+import type { AccessGrantWithGroup } from '@/lib/types';
 
 type Level = 'VIEW' | 'EDIT' | 'MANAGE';
 
@@ -37,7 +38,7 @@ export function AccessEditorModal({
   const [saving, setSaving] = useState(false);
   const groupsQuery = useQuery({
     queryKey: ['group-options'],
-    queryFn: () => api.get<{ items: GroupSummary[] }>('/groups/options'),
+    queryFn: listGroupOptions,
     enabled: opened,
     staleTime: 60_000,
   });

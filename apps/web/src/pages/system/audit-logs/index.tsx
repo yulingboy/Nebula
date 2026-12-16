@@ -25,10 +25,10 @@ import {
 } from '@/components/common/ui';
 import { AuditDetailDrawer, statusColors } from './AuditDetailDrawer';
 import { useCan } from '@/hooks/use-me';
-import { api, downloadFromApi, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { exportAuditLogs, listAuditLogs } from '@/api';
 import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
-import type { AuditLogItem, Paginated } from '@/lib/types';
 
 export function AuditLogsPage() {
   const can = useCan();
@@ -42,7 +42,7 @@ export function AuditLogsPage() {
   const query = useQuery({
     queryKey: ['audit-logs', { page, search, status }],
     queryFn: () =>
-      api.get<Paginated<AuditLogItem>>('/audit-logs', {
+      listAuditLogs({
         page,
         pageSize: 15,
         search: search || undefined,
@@ -54,14 +54,7 @@ export function AuditLogsPage() {
   const exportCsv = async () => {
     setExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.set('search', search);
-      if (status) params.set('status', status);
-      const suffix = params.toString() ? `?${params.toString()}` : '';
-      await downloadFromApi(
-        `/audit-logs/export${suffix}`,
-        `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
-      );
+      await exportAuditLogs({ search, status });
       notifications.show({
         title: '导出已开始',
         message: 'CSV 文件已下载（最多 5000 行）',

@@ -13,25 +13,9 @@ import {
 import { IconActivity, IconDatabase, IconRefresh, IconServer, IconWifi } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
-import { api } from '@workspace/api-client';
+import { getSystemHealth } from '@/api';
+import type { Check } from '@/api';
 import { formatBytes, formatDateTime, formatDuration } from '@/lib/format';
-
-interface Check {
-  ok: boolean;
-  latencyMs: number | null;
-  error?: string;
-}
-
-interface HealthResponse {
-  ok: boolean;
-  checks: { database: Check; redis: Check };
-  version: string;
-  uptimeSeconds: number;
-  runtime: { name: string; version: string; platform: string; arch: string };
-  memory: { rssBytes: number; heapUsedBytes: number; heapTotalBytes: number };
-  logBuffer: { capacity: number; captured: number; persistent: boolean };
-  timestamp: string;
-}
 
 function CheckCard({
   title,
@@ -72,7 +56,7 @@ function CheckCard({
 export function SystemStatusPage() {
   const query = useQuery({
     queryKey: ['system-health'],
-    queryFn: () => api.get<HealthResponse>('/system/health'),
+    queryFn: getSystemHealth,
     refetchInterval: 15_000,
   });
   return (

@@ -13,9 +13,8 @@ import {
 } from '@/components/common/ui';
 import { RecentActivitySection } from './RecentActivitySection';
 import { useCan, useMe } from '@/hooks/use-me';
-import { api } from '@workspace/api-client';
+import { getDashboard, listApps } from '@/api';
 import { initials, safeExternalUrl } from '@/lib/format';
-import type { AppItem, DashboardResponse, Paginated } from '@/lib/types';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -38,11 +37,11 @@ export function DashboardPage() {
 
   const dashboardQuery = useQuery({
     queryKey: ['dashboard'],
-    queryFn: () => api.get<DashboardResponse>('/dashboard'),
+    queryFn: getDashboard,
   });
   const appsQuery = useQuery({
     queryKey: ['apps', { page: 1, pageSize: 6 }],
-    queryFn: () => api.get<Paginated<AppItem>>('/apps', { page: 1, pageSize: 6 }),
+    queryFn: () => listApps({ page: 1, pageSize: 6 }),
     enabled: can('app:list'),
   });
 

@@ -24,7 +24,7 @@ export function isNetworkError(error: unknown): boolean {
   );
 }
 
-function queryString(params: Record<string, unknown> | undefined): string {
+function queryString(params: object | undefined): string {
   if (!params) return '';
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -51,7 +51,7 @@ export interface ApiClientOptions {
 
 export interface ApiClient {
   request<T>(path: string, init?: RequestInit): Promise<T>;
-  get<T>(path: string, params?: ApiQueryParams): Promise<T>;
+  get<T>(path: string, params?: object): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
@@ -120,8 +120,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     return payload as T;
   };
 
-  const get = <T>(path: string, params?: ApiQueryParams) =>
-    request<T>(`${path}${queryString(params)}`);
+  const get = <T>(path: string, params?: object) => request<T>(`${path}${queryString(params)}`);
 
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, {

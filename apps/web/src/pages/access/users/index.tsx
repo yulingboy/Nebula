@@ -35,9 +35,10 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
+import { getErrorMessage } from '@workspace/api-client';
+import { deleteUser as deleteUserRequest, listUsers, updateUser as updateUserRequest } from '@/api';
 import { formatDateTime } from '@/lib/format';
-import type { Paginated, UserItem } from '@/lib/types';
+import type { UserItem } from '@/lib/types';
 import { UserFormModal } from './UserFormModal';
 
 export function UsersPage() {
@@ -53,7 +54,7 @@ export function UsersPage() {
   const usersQuery = useQuery({
     queryKey: ['users', { page, search, status }],
     queryFn: () =>
-      api.get<Paginated<UserItem>>('/users', {
+      listUsers({
         page,
         pageSize: 10,
         search: search || undefined,
@@ -68,7 +69,7 @@ export function UsersPage() {
   };
   const updateUser = useMutation({
     mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
-      api.patch(`/users/${id}`, { disabled }),
+      updateUserRequest(id, { disabled }),
     onSuccess: async (_data, variables) => {
       await refresh();
       notifications.show({
@@ -95,7 +96,7 @@ export function UsersPage() {
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          await api.delete(`/users/${user.id}`);
+          await deleteUserRequest(user.id);
           await refresh();
           notifications.show({
             title: '用户已删除',

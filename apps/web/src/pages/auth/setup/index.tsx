@@ -24,8 +24,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { SetupStatusDto } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import { getSetupStatus, initializeSetup } from '@/api';
 
 export function SetupPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export function SetupPage() {
   const [completed, setCompleted] = useState<{ email: string } | null>(null);
   const statusQuery = useQuery({
     queryKey: ['setup-status'],
-    queryFn: () => api.get<SetupStatusDto>('/setup/status'),
+    queryFn: getSetupStatus,
     staleTime: 0,
   });
   const form = useForm({
@@ -121,7 +121,7 @@ export function SetupPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await api.post('/setup/initialize', {
+      await initializeSetup({
         token: values.token.trim(),
         name: values.name.trim(),
         email: values.email.trim().toLowerCase(),

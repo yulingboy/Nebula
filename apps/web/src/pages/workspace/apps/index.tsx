@@ -29,8 +29,9 @@ import {
 } from '@/components/common/ui';
 import { AppRow } from './AppRow';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@workspace/api-client';
-import type { AppItem, CategoriesResponse, Paginated } from '@/lib/types';
+import { getErrorMessage } from '@workspace/api-client';
+import { deleteApp as deleteAppRequest, listApps, listCategories, setAppFavorite } from '@/api';
+import type { AppItem } from '@/lib/types';
 
 export function AppsPage() {
   const can = useCan();
@@ -49,7 +50,7 @@ export function AppsPage() {
   const listQuery = useQuery({
     queryKey: ['apps', { page, search, categoryId, favoritesOnly }],
     queryFn: () =>
-      api.get<Paginated<AppItem>>('/apps', {
+      listApps({
         page,
         pageSize: 12,
         search: search || undefined,
@@ -60,7 +61,7 @@ export function AppsPage() {
   });
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
-    queryFn: () => api.get<CategoriesResponse>('/categories'),
+    queryFn: listCategories,
   });
 
   const refreshApps = async () => {
@@ -69,10 +70,7 @@ export function AppsPage() {
   };
 
   const favoriteMutation = useMutation({
-    mutationFn: (app: AppItem) =>
-      app.isFavorite
-        ? api.delete(`/apps/${app.id}/favorite`)
-        : api.post(`/apps/${app.id}/favorite`),
+    mutationFn: (app: AppItem) => setAppFavorite(app.id, !app.isFavorite),
     onSuccess: refreshApps,
     onError: (error) =>
       notifications.show({ title: '操作失败', message: getErrorMessage(error), color: 'red' }),
@@ -87,7 +85,7 @@ export function AppsPage() {
       confirmProps: { color: 'red' },
       onConfirm: async () => {
         try {
-          await api.delete(`/apps/${app.id}`);
+          await deleteAppRequest(app.id);
           await refreshApps();
           notifications.show({ title: '应用已删除', message: app.name, color: 'green' });
         } catch (error) {
