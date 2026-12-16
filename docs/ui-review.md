@@ -6,6 +6,12 @@
 统一 `PageContainer` / `PageHeader` / `EmptyState` / `ErrorState` / `TableRegion`
 以及由同一配置驱动的路由与菜单，基础较好；以下按投入回报排序。
 
+依赖已升级到 Mantine 9.9.1（React 19.2.9）。官方 `mantine-ui` skill 的静态检查器
+当前报告 **194 error / 43 warning**，集中在 `dimmed-text`（111）、`light-variant`（83）、
+`inline-style`（24）、`default-prop`（17）与 `native-scroll`（2）。这些是视觉规范类
+提示，不是运行时缺陷；其中“禁用 light/subtle 变体”属于该 skill 的强主张，建议
+作为统一视觉决策评估，不要机械批量修改。其余问题更能直接改善可用性，见下。
+
 ## P0：正确性与高风险体验
 
 ### 1. 菜单有权限过滤，直接访问路由没有

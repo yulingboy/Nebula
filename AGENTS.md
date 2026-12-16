@@ -2,27 +2,38 @@
 
 ## Mantine documentation
 
-This web app is pinned to **Mantine 8.3.18** (`@mantine/core`, `@mantine/form`,
-`@mantine/hooks`, `@mantine/modals`, `@mantine/notifications`).
+The web app uses **Mantine 9.9.1** (`@mantine/core`, `@mantine/form`,
+`@mantine/hooks`, `@mantine/modals`, `@mantine/notifications`). Keep these five
+packages on the same version.
 
-Before changing Mantine components, styles, forms, hooks or theming, consult the
-version-matched LLM documentation instead of the default latest docs:
+- Documentation index: <https://mantine.dev/llms.txt>
+- Full documentation: <https://mantine.dev/llms-full.txt>
+- Single page Markdown: `https://mantine.dev/llms/<page>.md`
+  (for example <https://mantine.dev/llms/core-button.md>)
+- 8.x → 9.x migration guide: <https://mantine.dev/llms/guides-8x-to-9x.md>
 
-- Index: <https://v8.mantine.dev/llms.txt>
-- Full documentation: <https://v8.mantine.dev/llms-full.txt>
-- Single page: `https://v8.mantine.dev/llms/<page>.md`
-  (for example <https://v8.mantine.dev/llms/core-button.md>)
+The Mantine MCP server is configured for common clients:
 
-When an AI tool supports `@Docs` or `llms.txt`, attach the index URL and state
-that this project uses Mantine v8.3.18.
+- Claude Code and other clients reading `.mcp.json`
+- Cursor: `.cursor/mcp.json`
+- GitHub Copilot in VS Code: `.vscode/mcp.json`
+- Codex CLI: run `codex mcp add mantine -- npx -y @mantine/mcp-server`
 
-The defaults on <https://mantine.dev/llms.txt> and `@mantine/mcp-server` index
-the current Mantine v9 documentation. They are useful for discovery only and
-must not be used as v8 API ground truth. There is no `/mcp` endpoint on
-`v8.mantine.dev`, and the official MCP server has no v8 release. Do not enable
-the v9 MCP server or the v9-only skills while this project remains on Mantine 8;
-verify a Mantine API against the v8 docs or the installed
-`node_modules/@mantine/*` package before using it.
+Use official Mantine skills installed under `.agents/skills/` (pinned in
+`skills-lock.json`). Load `mantine-ui` for all web UI work and pair it with
+`mantine-form`, `mantine-combobox`, `mantine-custom-components`,
+`mantine-theming` or `mantine-testing` when relevant. These skills track the
+latest Mantine guidance; if they conflict with the installed v9.9.1, trust the
+current v9 documentation and package types.
+
+Before handing back a UI change, run the Mantine UI checker and address
+applicable findings:
+
+```bash
+node .agents/skills/mantine-ui/scripts/check.mjs apps/web/src
+```
+
+The `oxc-parser` dev dependency is installed for this checker.
 
 ## Project conventions
 

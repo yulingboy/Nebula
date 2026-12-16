@@ -89,7 +89,7 @@ docker compose --env-file .env.production up -d --build
 │   │   │   ├── workspace/      # apps、boards、dashboard、icons
 │   │   │   └── operations/     # audit、settings、health、jobs
 │   │   └── test/
-│   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 8 + Tailwind v4
+│   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 9 + Tailwind v4
 │       └── src/
 │           ├── app/            # React 根、主题与全局 Provider
 │           ├── components/     # common / layout / widgets 可复用组件
@@ -116,9 +116,10 @@ docker compose --env-file .env.production up -d --build
 
 ## AI 编码助手
 
-AI 助手配置见 [AGENTS.md](AGENTS.md)。项目当前固定使用 Mantine 8.3.18，因此接入的是
-版本匹配的 v8 LLM 文档入口 <https://v8.mantine.dev/llms.txt>。官网当前指南提供的
-`@mantine/mcp-server` 只索引 v9 文档，暂不适用于本项目。
+AI 助手配置见 [AGENTS.md](AGENTS.md)。项目使用 Mantine 9.9.1，已接入官方
+[LLM 文档](https://mantine.dev/llms.txt) 与 `@mantine/mcp-server`；MCP 配置位于
+`.mcp.json`、`.cursor/mcp.json` 和 `.vscode/mcp.json`。项目级 Mantine skills 位于
+`.agents/skills/`，由 `skills-lock.json` 锁定版本。
 
 UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
@@ -173,7 +174,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
 - 顶部：菜单搜索（Popover 结果）、主题切换（浅色/深色/跟随系统）、用户菜单与退出。
-- Mantine + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
+- Mantine 9.9.1 + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
 - 页面：仪表盘、应用、看板编辑器、组件、服务集成（P1 状态页）、图标、用户、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
 - 加载、错误、空数据、无权限提示；删除与敏感操作确认；Toast 反馈；请求错误带请求 ID。
 - 图标管理页按权限显示上传/删除；业务按钮按权限隐藏，但真正的授权始终在服务端执行。
