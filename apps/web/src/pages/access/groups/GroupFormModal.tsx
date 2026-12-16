@@ -2,7 +2,6 @@ import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } fr
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage } from '@workspace/api-client';
 import { createGroup, updateGroup } from '@/api';
 import type { GroupDetail } from '@/lib/types';
 
@@ -30,6 +29,7 @@ export function GroupFormModal({
     },
   });
   const saveGroup = useMutation({
+    meta: { errorTitle: '保存失败' },
     mutationFn: (values: GroupForm) => {
       const payload = {
         ...(editingGroup?.type === 'CUSTOM' ? { name: values.name.trim() } : {}),
@@ -54,8 +54,6 @@ export function GroupFormModal({
       });
       onSaved(group);
     },
-    onError: (error) =>
-      notifications.show({ title: '保存失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (

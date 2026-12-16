@@ -15,7 +15,6 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage } from '@workspace/api-client';
 import {
   createCategory as createCategoryRequest,
   deleteCategory as deleteCategoryRequest,
@@ -31,23 +30,21 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     queryFn: listCategories,
   });
   const createCategory = useMutation({
+    meta: { errorTitle: '创建失败' },
     mutationFn: () => createCategoryRequest(name.trim()),
     onSuccess: async () => {
       setName('');
       await queryClient.invalidateQueries({ queryKey: ['categories'] });
       notifications.show({ title: '分类已创建', message: '操作已完成', color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '创建失败', message: getErrorMessage(error), color: 'red' }),
   });
   const deleteCategory = useMutation({
+    meta: { errorTitle: '删除失败' },
     mutationFn: (category: CategoryItem) => deleteCategoryRequest(category.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['categories'] });
       notifications.show({ title: '分类已删除', message: '操作已完成', color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (

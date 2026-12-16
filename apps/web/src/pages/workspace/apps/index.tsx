@@ -70,10 +70,9 @@ export function AppsPage() {
   };
 
   const favoriteMutation = useMutation({
+    meta: { errorTitle: '操作失败' },
     mutationFn: (app: AppItem) => setAppFavorite(app.id, !app.isFavorite),
     onSuccess: refreshApps,
-    onError: (error) =>
-      notifications.show({ title: '操作失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   const deleteApp = (app: AppItem) => {

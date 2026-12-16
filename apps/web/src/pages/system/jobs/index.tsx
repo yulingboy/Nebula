@@ -25,7 +25,6 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { listJobs, runJob } from '@/api';
 import type { JobExecution } from '@/api';
 import { formatDateTime } from '@/lib/format';
@@ -55,13 +54,12 @@ export function JobsPage() {
     queryFn: () => listJobs({ page, pageSize: 12 }),
   });
   const run = useMutation({
+    meta: { errorTitle: '任务执行失败' },
     mutationFn: (id: string) => runJob(id),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ['jobs'] });
       notifications.show({ title: '任务执行成功', message: result.resultSummary, color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '任务执行失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (

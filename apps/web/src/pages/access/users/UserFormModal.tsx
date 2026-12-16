@@ -2,7 +2,6 @@ import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@ma
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage } from '@workspace/api-client';
 import { createUser, updateUser } from '@/api';
 import type { UserItem } from '@/lib/types';
 
@@ -47,6 +46,7 @@ export function UserFormModal({
     },
   });
   const mutation = useMutation({
+    meta: { errorTitle: '保存失败' },
     mutationFn: async (values: UserFormValues) => {
       if (editing) {
         await updateUser(editing.id, { name: values.name.trim() });
@@ -71,8 +71,6 @@ export function UserFormModal({
       });
       onSaved();
     },
-    onError: (error) =>
-      notifications.show({ title: '保存失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (

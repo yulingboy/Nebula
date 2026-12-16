@@ -22,6 +22,7 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
       }),
   });
   const mutation = useMutation({
+    meta: { errorTitle: '转移失败' },
     mutationFn: () => transferAppOwner(app.id, ownerId ?? ''),
     onSuccess: async () => {
       await Promise.all([
@@ -31,8 +32,6 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
       notifications.show({ title: '应用所有者已转移', message: '授权立即生效', color: 'green' });
       onClose();
     },
-    onError: (error) =>
-      notifications.show({ title: '转移失败', message: getErrorMessage(error), color: 'red' }),
   });
   const candidates = (usersQuery.data?.items ?? [])
     .filter((user) => !user.disabledAt && user.id !== app.createdById)

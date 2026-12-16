@@ -25,7 +25,6 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { deleteIcon, listIcons, uploadIcon } from '@/api';
 import { formatBytes, formatDate } from '@/lib/format';
 
@@ -41,22 +40,20 @@ export function IconsPage() {
   });
 
   const upload = useMutation({
+    meta: { errorTitle: '上传失败' },
     mutationFn: (file: File) => uploadIcon(file),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
       notifications.show({ title: '图标已上传', message: '操作已完成', color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '上传失败', message: getErrorMessage(error), color: 'red' }),
   });
   const remove = useMutation({
+    meta: { errorTitle: '删除失败' },
     mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
       notifications.show({ title: '图标已删除', message: '操作已完成', color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   const selectFile = (file: File | undefined) => {

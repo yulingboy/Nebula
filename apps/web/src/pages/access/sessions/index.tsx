@@ -25,7 +25,6 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { listSessions, revokeSession } from '@/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import type { SessionItem } from '@/lib/types';
@@ -50,6 +49,7 @@ export function SessionsPage() {
     placeholderData: keepPreviousData,
   });
   const revoke = useMutation({
+    meta: { errorTitle: '撤销失败' },
     mutationFn: (session: SessionItem) => revokeSession(session.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
@@ -59,8 +59,6 @@ export function SessionsPage() {
         color: 'green',
       });
     },
-    onError: (error) =>
-      notifications.show({ title: '撤销失败', message: getErrorMessage(error), color: 'red' }),
   });
   const confirmRevoke = (session: SessionItem) => {
     modals.openConfirmModal({

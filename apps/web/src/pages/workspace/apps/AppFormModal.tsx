@@ -2,7 +2,6 @@ import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@manti
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage } from '@workspace/api-client';
 import { createApp, updateApp } from '@/api';
 import type { AppItem, CategoryItem } from '@/lib/types';
 
@@ -49,6 +48,7 @@ export function AppFormModal({
     },
   });
   const saveApp = useMutation({
+    meta: { errorTitle: '保存失败' },
     mutationFn: (values: AppFormValues) => {
       const payload = {
         name: values.name.trim(),
@@ -68,8 +68,6 @@ export function AppFormModal({
       });
       onSaved();
     },
-    onError: (error) =>
-      notifications.show({ title: '保存失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (

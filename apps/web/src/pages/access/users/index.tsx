@@ -68,6 +68,7 @@ export function UsersPage() {
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
   const updateUser = useMutation({
+    meta: { errorTitle: '操作失败' },
     mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
       updateUserRequest(id, { disabled }),
     onSuccess: async (_data, variables) => {
@@ -78,8 +79,6 @@ export function UsersPage() {
         color: 'green',
       });
     },
-    onError: (error) =>
-      notifications.show({ title: '操作失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   const deleteUser = (user: UserItem) => {

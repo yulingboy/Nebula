@@ -99,6 +99,7 @@ export function GroupsPage() {
   };
 
   const saveMembers = useMutation({
+    meta: { errorTitle: '成员保存失败' },
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
       return updateGroupMembers(selectedGroup.id, memberIds);
@@ -111,10 +112,9 @@ export function GroupsPage() {
         color: 'green',
       });
     },
-    onError: (error) =>
-      notifications.show({ title: '成员保存失败', message: getErrorMessage(error), color: 'red' }),
   });
   const savePermissions = useMutation({
+    meta: { errorTitle: '权限保存失败' },
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
       return updateGroupPermissions(selectedGroup.id, permissionIds);
@@ -123,8 +123,6 @@ export function GroupsPage() {
       await refreshAll();
       notifications.show({ title: '群组权限已更新', message: '操作已完成', color: 'green' });
     },
-    onError: (error) =>
-      notifications.show({ title: '权限保存失败', message: getErrorMessage(error), color: 'red' }),
   });
   const deleteGroup = (group: GroupDetail) => {
     modals.openConfirmModal({

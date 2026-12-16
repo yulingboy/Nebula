@@ -17,7 +17,6 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { getSettings, updateSettings } from '@/api';
 import type { SettingsItem } from '@/lib/types';
 
@@ -89,6 +88,7 @@ export function SettingsPage() {
   }, [query.data]);
 
   const save = useMutation({
+    meta: { errorTitle: '保存失败' },
     mutationFn: (values: Record<string, unknown>) => updateSettings(values),
     onSuccess: async (result) => {
       setValues(result.values);
@@ -100,8 +100,6 @@ export function SettingsPage() {
         color: 'green',
       });
     },
-    onError: (error) =>
-      notifications.show({ title: '保存失败', message: getErrorMessage(error), color: 'red' }),
   });
 
   return (
