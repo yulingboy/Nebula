@@ -6,7 +6,6 @@ import {
   Group,
   Pagination,
   Paper,
-  Stack,
   Table,
   Text,
   ThemeIcon,
@@ -23,6 +22,7 @@ import {
   PageContainer,
   PageHeader,
   SectionTitle,
+  TableRegion,
 } from '@/components/ui';
 import { useCan } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
@@ -99,7 +99,7 @@ export function JobsPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Stack gap="xl">
+        <div className="flex min-h-0 flex-1 flex-col gap-5">
           <div className="grid gap-4 lg:grid-cols-2">
             {query.data.definitions.map((job) => (
               <Paper key={job.id} p="lg">
@@ -151,7 +151,7 @@ export function JobsPage() {
               </Paper>
             ))}
           </div>
-          <section>
+          <section className="flex min-h-0 flex-1 flex-col">
             <SectionTitle title="执行历史" />
             {query.data.items.length === 0 ? (
               <EmptyState
@@ -159,7 +159,7 @@ export function JobsPage() {
                 description="管理员手动运行一次任务后会出现在这里。"
               />
             ) : (
-              <Paper>
+              <TableRegion>
                 <Table miw={720} fz="sm">
                   <Table.Thead>
                     <Table.Tr>
@@ -188,10 +188,10 @@ export function JobsPage() {
                     ))}
                   </Table.Tbody>
                 </Table>
-              </Paper>
+              </TableRegion>
             )}
             {query.data.pagination.totalPages > 1 ? (
-              <Center mt="md">
+              <Center mt="sm" className="shrink-0">
                 <Pagination
                   total={query.data.pagination.totalPages}
                   value={page}
@@ -201,7 +201,7 @@ export function JobsPage() {
               </Center>
             ) : null}
           </section>
-        </Stack>
+        </div>
       )}
     </PageContainer>
   );

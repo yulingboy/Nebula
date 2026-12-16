@@ -22,7 +22,6 @@ export class DashboardService {
       users: null,
       groups: null,
       activeSessions: null,
-      pendingInvitations: null,
     };
     const now = new Date();
     const tasks: Array<Promise<unknown>> = [];
@@ -52,11 +51,6 @@ export class DashboardService {
     }
     if (can('user:read')) {
       tasks.push(this.prisma.db.user.count().then((count) => (stats.users = count)));
-      tasks.push(
-        this.prisma.db.invitation
-          .count({ where: { usedAt: null, expiresAt: { gt: now } } })
-          .then((count) => (stats.pendingInvitations = count)),
-      );
     }
     if (can('group:read')) {
       tasks.push(this.prisma.db.group.count().then((count) => (stats.groups = count)));
@@ -72,7 +66,7 @@ export class DashboardService {
 
     const recentAudit = can('audit:read')
       ? await this.prisma.db.auditLog.findMany({
-          take: 6,
+          take: 5,
           orderBy: { createdAt: 'desc' },
           select: {
             id: true,

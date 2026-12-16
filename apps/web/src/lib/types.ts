@@ -166,17 +166,6 @@ export interface AuditLogItem extends AuditSummary {
   requestId: string | null;
 }
 
-export interface InvitationItem {
-  id: string;
-  email: string;
-  name: string | null;
-  groupIds: string[];
-  expiresAt: string;
-  usedAt: string | null;
-  createdAt: string;
-  createdBy: { id: string; name: string };
-}
-
 export interface UserItem {
   id: string;
   name: string;
@@ -203,13 +192,4 @@ export interface SessionItem {
   userDisabled: boolean;
   active: boolean;
   isCurrent: boolean;
-}
-
-export interface InviteCreatedResponse {
-  id: string;
-  email: string;
-  name: string | null;
-  expiresAt: string;
-  createdAt: string;
-  inviteUrl: string;
 }

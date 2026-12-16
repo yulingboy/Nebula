@@ -21,7 +21,7 @@ import {
   IconShieldCheck,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link } from 'react-router';
 import { AuthLayout } from '@/components/AuthLayout';
 import { LoadingState } from '@/components/ui';
 import { api, getErrorMessage } from '@/lib/api-client';

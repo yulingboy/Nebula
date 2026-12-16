@@ -26,7 +26,6 @@ import { BoardsModule } from './modules/boards/boards.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { IconsModule } from './modules/icons/icons.module';
-import { InvitationsModule } from './modules/invitations/invitations.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { PermissionsModule } from './modules/permissions/permissions.module';
 import { SessionsModule } from './modules/sessions/sessions.module';
@@ -107,7 +106,6 @@ import { UsersModule } from './modules/users/users.module';
     AuthModule,
     SetupModule,
     UsersModule,
-    InvitationsModule,
     GroupsModule,
     PermissionsModule,
     SessionsModule,

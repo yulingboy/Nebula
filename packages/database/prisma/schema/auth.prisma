@@ -13,7 +13,6 @@ model User {
   accounts          Account[]
   groupMemberships  GroupMember[]
   preference        UserPreference?
-  invitations       Invitation[]     @relation("InvitationCreator")
   apps              App[]            @relation("AppCreator")
   boards            Board[]          @relation("BoardOwner")
   favorites         AppFavorite[]
@@ -82,21 +81,4 @@ model UserPreference {
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_preferences")
-}
-
-model Invitation {
-  id          String    @id @default(uuid())
-  email       String
-  name        String?
-  tokenHash   String    @unique
-  groupIds    String[]  @default([])
-  expiresAt   DateTime
-  usedAt      DateTime?
-  createdById String
-  createdBy   User      @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
-
-  @@index([email])
-  @@index([expiresAt])
-  @@map("invitations")
 }

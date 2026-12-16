@@ -69,6 +69,10 @@ async function main() {
       })),
       skipDuplicates: true,
     });
+    // 权限目录中已移除的旧权限在 seed 时一并清理。
+    await tx.groupPermission.deleteMany({
+      where: { permission: { notIn: [...ALL_PERMISSION_IDS] } },
+    });
 
     // 仅当数据库里还没有任何用户时创建初始管理员；已有用户时，
     // 重复执行 seed 不会重置密码，也不会在真实部署里注入默认凭据。

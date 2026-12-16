@@ -16,7 +16,14 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconInfoCircle, IconPhoto, IconSearch, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EmptyState, ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  ScrollRegion,
+} from '@/components/ui';
 import { useCan } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
 import { formatBytes, formatDate } from '@/lib/format';
@@ -108,7 +115,13 @@ export function IconsPage() {
         }
       />
 
-      <Alert variant="light" color="gray" icon={<IconInfoCircle size={17} />} mb="md">
+      <Alert
+        variant="light"
+        color="gray"
+        icon={<IconInfoCircle size={17} />}
+        mb="md"
+        className="shrink-0"
+      >
         <Text size="xs">
           仅接受真实内容为 PNG、JPEG、WebP 或 GIF 的图片，最大 2 MB；出于安全考虑拒绝 SVG。
           图标文件保存在 <code>MEDIA_STORAGE_PATH</code>，元数据保存在 PostgreSQL。
@@ -122,87 +135,90 @@ export function IconsPage() {
         onChange={(event) => setSearchInput(event.currentTarget.value)}
         maw={320}
         mb="md"
+        className="shrink-0"
       />
 
-      {query.isPending ? (
-        <LoadingState label="正在加载图标…" />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : query.data.items.length === 0 ? (
-        <EmptyState
-          icon={<IconPhoto size={22} />}
-          title={search ? '没有匹配的图标' : '还没有自定义图标'}
-          description={
-            search ? '尝试更换搜索词。' : '上传一个小图标作为资源素材，随后可在应用与看板中引用。'
-          }
-          action={
-            can('icon:manage') && !search ? (
-              <Button
-                size="xs"
-                leftSection={<IconUpload size={14} />}
-                onClick={() => inputRef.current?.click()}
-              >
-                上传图标
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <SimpleGrid cols={{ base: 2, sm: 3, md: 4, lg: 5 }} spacing="md">
-          {query.data.items.map((asset) => (
-            <Paper key={asset.id} p="md">
-              <Center
-                h={96}
-                mb="sm"
-                className="overflow-hidden rounded-md"
-                style={{ background: 'var(--mantine-color-default-hover)' }}
-              >
-                <img
-                  src={asset.url}
-                  alt={asset.originalName}
-                  loading="lazy"
-                  className="max-h-[84px] max-w-full object-contain"
-                />
-              </Center>
-              <Group justify="space-between" wrap="nowrap" gap="xs">
-                <Tooltip label={asset.originalName}>
-                  <Text size="xs" fw={500} truncate>
-                    {asset.originalName}
-                  </Text>
-                </Tooltip>
-                {can('icon:manage') ? (
-                  <ActionIcon
-                    variant="subtle"
-                    color="red"
-                    size="sm"
-                    aria-label={`删除 ${asset.originalName}`}
-                    loading={remove.isPending && remove.variables === asset.id}
-                    onClick={() =>
-                      modals.openConfirmModal({
-                        title: '删除图标',
-                        centered: true,
-                        children: (
-                          <Text size="sm">
-                            确定删除「{asset.originalName}」吗？引用它的应用会被解除图标引用。
-                          </Text>
-                        ),
-                        labels: { confirm: '删除', cancel: '取消' },
-                        confirmProps: { color: 'red' },
-                        onConfirm: () => remove.mutate(asset.id),
-                      })
-                    }
-                  >
-                    <IconTrash size={14} />
-                  </ActionIcon>
-                ) : null}
-              </Group>
-              <Text size="xs" c="dimmed" mt={4}>
-                {formatBytes(asset.size)} · {formatDate(asset.createdAt)}
-              </Text>
-            </Paper>
-          ))}
-        </SimpleGrid>
-      )}
+      <ScrollRegion className="pr-1">
+        {query.isPending ? (
+          <LoadingState label="正在加载图标…" />
+        ) : query.isError ? (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        ) : query.data.items.length === 0 ? (
+          <EmptyState
+            icon={<IconPhoto size={22} />}
+            title={search ? '没有匹配的图标' : '还没有自定义图标'}
+            description={
+              search ? '尝试更换搜索词。' : '上传一个小图标作为资源素材，随后可在应用与看板中引用。'
+            }
+            action={
+              can('icon:manage') && !search ? (
+                <Button
+                  size="xs"
+                  leftSection={<IconUpload size={14} />}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  上传图标
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <SimpleGrid cols={{ base: 2, sm: 3, md: 4, lg: 5 }} spacing="md">
+            {query.data.items.map((asset) => (
+              <Paper key={asset.id} p="md">
+                <Center
+                  h={96}
+                  mb="sm"
+                  className="overflow-hidden rounded-md"
+                  style={{ background: 'var(--mantine-color-default-hover)' }}
+                >
+                  <img
+                    src={asset.url}
+                    alt={asset.originalName}
+                    loading="lazy"
+                    className="max-h-[84px] max-w-full object-contain"
+                  />
+                </Center>
+                <Group justify="space-between" wrap="nowrap" gap="xs">
+                  <Tooltip label={asset.originalName}>
+                    <Text size="xs" fw={500} truncate>
+                      {asset.originalName}
+                    </Text>
+                  </Tooltip>
+                  {can('icon:manage') ? (
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      size="sm"
+                      aria-label={`删除 ${asset.originalName}`}
+                      loading={remove.isPending && remove.variables === asset.id}
+                      onClick={() =>
+                        modals.openConfirmModal({
+                          title: '删除图标',
+                          centered: true,
+                          children: (
+                            <Text size="sm">
+                              确定删除「{asset.originalName}」吗？引用它的应用会被解除图标引用。
+                            </Text>
+                          ),
+                          labels: { confirm: '删除', cancel: '取消' },
+                          confirmProps: { color: 'red' },
+                          onConfirm: () => remove.mutate(asset.id),
+                        })
+                      }
+                    >
+                      <IconTrash size={14} />
+                    </ActionIcon>
+                  ) : null}
+                </Group>
+                <Text size="xs" c="dimmed" mt={4}>
+                  {formatBytes(asset.size)} · {formatDate(asset.createdAt)}
+                </Text>
+              </Paper>
+            ))}
+          </SimpleGrid>
+        )}
+      </ScrollRegion>
     </PageContainer>
   );
 }

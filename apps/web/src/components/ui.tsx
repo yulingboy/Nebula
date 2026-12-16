@@ -25,7 +25,7 @@ export function PageContainer({
 }) {
   return (
     <div
-      className="mx-auto w-full px-5 py-6 md:px-8"
+      className="ws-page mx-auto flex h-full min-h-0 w-full flex-col overflow-hidden px-5 py-5 md:px-8"
       style={{ maxWidth: size === 'fluid' ? 'none' : widths[size] }}
     >
       {children}
@@ -43,7 +43,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
         <Title order={1}>{title}</Title>
         {description ? (
@@ -59,7 +59,7 @@ export function PageHeader({
 
 export function SectionTitle({ title, extra }: { title: string; extra?: ReactNode }) {
   return (
-    <Group justify="space-between" mb="sm" mt="xl">
+    <Group justify="space-between" mb="sm" mt="lg" className="shrink-0">
       <Title order={3}>{title}</Title>
       {extra}
     </Group>
@@ -140,7 +140,7 @@ export function EmptyState({
 
 export function InlineStats({ items }: { items: Array<{ label: string; value: ReactNode }> }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {items.map((item) => (
         <Paper key={item.label} p="md" radius="md">
           <Text size="xs" c="dimmed">
@@ -152,5 +152,31 @@ export function InlineStats({ items }: { items: Array<{ label: string; value: Re
         </Paper>
       ))}
     </div>
+  );
+}
+
+/** 可滚动数据区域；页面本身不滚动，滚动只发生在表格/列表容器内。 */
+export function ScrollRegion({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={`min-h-0 flex-1 overflow-auto ${className}`}>{children}</div>;
+}
+
+/** 表格专用滚动容器：横向与纵向滚动都由表格区域承担，表头在容器内吸顶。 */
+export function TableRegion({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Paper p={0} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${className}`}>
+      <div className="ws-table-region min-h-0 flex-1 overflow-auto">{children}</div>
+    </Paper>
   );
 }

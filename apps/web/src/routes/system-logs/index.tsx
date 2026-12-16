@@ -1,21 +1,9 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Code,
-  Group,
-  Paper,
-  ScrollArea,
-  Select,
-  Table,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import { Alert, Badge, Button, Code, Group, Select, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconInfoCircle, IconRefresh, IconSearch } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/ui';
+import { ErrorState, LoadingState, PageContainer, PageHeader, TableRegion } from '@/components/ui';
 import { api } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 
@@ -77,13 +65,19 @@ export function SystemLogsPage() {
           </Button>
         }
       />
-      <Alert variant="light" color="gray" icon={<IconInfoCircle size={17} />} mb="md">
+      <Alert
+        variant="light"
+        color="gray"
+        icon={<IconInfoCircle size={17} />}
+        mb="md"
+        className="shrink-0"
+      >
         <Text size="xs">
           {query.data?.notice ??
             '只保留当前 API 进程最近 300 条日志；重启后清空。详细请求数据不会记录请求体与凭据。'}
         </Text>
       </Alert>
-      <Group mb="md" gap="sm">
+      <Group mb="md" gap="sm" className="shrink-0">
         <TextInput
           placeholder="搜索消息、URL 或请求 ID"
           leftSection={<IconSearch size={15} />}
@@ -116,73 +110,71 @@ export function SystemLogsPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Paper>
-          <ScrollArea type="auto">
-            <Table miw={980} fz="xs">
-              <Table.Thead>
+        <TableRegion>
+          <Table miw={980} fz="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>时间</Table.Th>
+                <Table.Th>级别</Table.Th>
+                <Table.Th>消息</Table.Th>
+                <Table.Th>请求</Table.Th>
+                <Table.Th>耗时</Table.Th>
+                <Table.Th>请求 ID</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {query.data.items.length === 0 ? (
                 <Table.Tr>
-                  <Table.Th>时间</Table.Th>
-                  <Table.Th>级别</Table.Th>
-                  <Table.Th>消息</Table.Th>
-                  <Table.Th>请求</Table.Th>
-                  <Table.Th>耗时</Table.Th>
-                  <Table.Th>请求 ID</Table.Th>
+                  <Table.Td colSpan={6}>
+                    <Text c="dimmed" ta="center" py="lg">
+                      当前过滤条件下没有日志
+                    </Text>
+                  </Table.Td>
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {query.data.items.length === 0 ? (
-                  <Table.Tr>
-                    <Table.Td colSpan={6}>
-                      <Text c="dimmed" ta="center" py="lg">
-                        当前过滤条件下没有日志
+              ) : (
+                query.data.items.map((item) => (
+                  <Table.Tr key={item.id}>
+                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                      {formatDateTime(new Date(item.time))}
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge size="xs" variant="light" color={levelColors[item.level] ?? 'gray'}>
+                        {item.level}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="xs" fw={500}>
+                        {item.message}
+                        {item.error ? `：${item.error}` : ''}
                       </Text>
+                      {item.context ? (
+                        <Text size="xs" c="dimmed">
+                          {item.context}
+                        </Text>
+                      ) : null}
+                    </Table.Td>
+                    <Table.Td>
+                      {item.method ? (
+                        <Text size="xs">
+                          {item.method} {item.url}
+                          {item.statusCode ? ` · ${item.statusCode}` : ''}
+                        </Text>
+                      ) : (
+                        '—'
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      {item.responseTime !== undefined ? `${item.responseTime} ms` : '—'}
+                    </Table.Td>
+                    <Table.Td>
+                      {item.requestId ? <Code>{item.requestId.slice(0, 12)}…</Code> : '—'}
                     </Table.Td>
                   </Table.Tr>
-                ) : (
-                  query.data.items.map((item) => (
-                    <Table.Tr key={item.id}>
-                      <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                        {formatDateTime(new Date(item.time))}
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge size="xs" variant="light" color={levelColors[item.level] ?? 'gray'}>
-                          {item.level}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="xs" fw={500}>
-                          {item.message}
-                          {item.error ? `：${item.error}` : ''}
-                        </Text>
-                        {item.context ? (
-                          <Text size="xs" c="dimmed">
-                            {item.context}
-                          </Text>
-                        ) : null}
-                      </Table.Td>
-                      <Table.Td>
-                        {item.method ? (
-                          <Text size="xs">
-                            {item.method} {item.url}
-                            {item.statusCode ? ` · ${item.statusCode}` : ''}
-                          </Text>
-                        ) : (
-                          '—'
-                        )}
-                      </Table.Td>
-                      <Table.Td>
-                        {item.responseTime !== undefined ? `${item.responseTime} ms` : '—'}
-                      </Table.Td>
-                      <Table.Td>
-                        {item.requestId ? <Code>{item.requestId.slice(0, 12)}…</Code> : '—'}
-                      </Table.Td>
-                    </Table.Tr>
-                  ))
-                )}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
-        </Paper>
+                ))
+              )}
+            </Table.Tbody>
+          </Table>
+        </TableRegion>
       )}
     </PageContainer>
   );

@@ -60,7 +60,7 @@ async function bootstrap() {
           JSON.stringify({
             statusCode: 403,
             code: 'SIGN_UP_DISABLED',
-            message: '公开注册已关闭，请联系管理员获取邀请',
+            message: '公开注册已关闭',
             requestId: request.requestId,
           }),
         );

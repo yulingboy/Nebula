@@ -41,7 +41,14 @@ import {
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AccessEditorModal } from '@/components/common/AccessEditorModal';
-import { EmptyState, ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  ScrollRegion,
+} from '@/components/ui';
 import { useCan } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
 import { initials, safeExternalUrl } from '@/lib/format';
@@ -246,7 +253,7 @@ export function AppsPage() {
         }
       />
 
-      <Flex gap="sm" mb="md" wrap="wrap" align="center">
+      <Flex gap="sm" mb="md" wrap="wrap" align="center" className="shrink-0">
         <TextInput
           placeholder="搜索名称、描述或 URL"
           leftSection={<IconSearch size={16} />}
@@ -275,142 +282,149 @@ export function AppsPage() {
         ) : null}
       </Flex>
 
-      {listQuery.isPending ? (
-        <LoadingState label="正在加载应用…" />
-      ) : listQuery.isError ? (
-        <ErrorState error={listQuery.error} onRetry={() => void listQuery.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={<IconApps size={22} />}
-          title={search || categoryId || favoritesOnly ? '没有符合条件的应用' : '还没有应用入口'}
-          description={
-            search || categoryId || favoritesOnly
-              ? '尝试调整搜索词或筛选条件。'
-              : '添加一个常用服务，它会出现在仪表盘和可配置的看板中。'
-          }
-          action={
-            can('app:create') && !search && !categoryId && !favoritesOnly ? (
-              <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
-                新建应用
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <Paper>
-          {items.map((app, index) => {
-            const externalUrl = safeExternalUrl(app.url);
-            const category =
-              app.category ?? (app.categoryId ? categoryMap.get(app.categoryId) : undefined);
-            return (
-              <div
-                key={app.id}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
-                style={{ borderTop: index === 0 ? undefined : '1px solid var(--ws-border)' }}
-              >
-                <ThemeIcon size={40} radius="md" variant="light" color={category?.color ?? 'brand'}>
-                  <span className="text-sm font-semibold">{initials(app.name)}</span>
-                </ThemeIcon>
-                <div className="min-w-[180px] flex-1">
-                  <Group gap={6} wrap="nowrap">
-                    <Text fw={600} size="sm" truncate>
-                      {app.name}
-                    </Text>
-                    {category ? (
-                      <Badge size="xs" variant="light" color={category.color ?? 'gray'}>
-                        {category.name}
-                      </Badge>
-                    ) : null}
-                  </Group>
-                  <Text size="xs" c="dimmed" lineClamp={1}>
-                    {app.description || app.url}
-                  </Text>
-                  <Anchor
-                    href={externalUrl ?? undefined}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    size="xs"
-                    c="dimmed"
-                    className="mt-0.5 inline-flex items-center gap-1 hover:underline"
+      <ScrollRegion className="pr-1">
+        {listQuery.isPending ? (
+          <LoadingState label="正在加载应用…" />
+        ) : listQuery.isError ? (
+          <ErrorState error={listQuery.error} onRetry={() => void listQuery.refetch()} />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={<IconApps size={22} />}
+            title={search || categoryId || favoritesOnly ? '没有符合条件的应用' : '还没有应用入口'}
+            description={
+              search || categoryId || favoritesOnly
+                ? '尝试调整搜索词或筛选条件。'
+                : '添加一个常用服务，它会出现在仪表盘和可配置的看板中。'
+            }
+            action={
+              can('app:create') && !search && !categoryId && !favoritesOnly ? (
+                <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
+                  新建应用
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <Paper>
+            {items.map((app, index) => {
+              const externalUrl = safeExternalUrl(app.url);
+              const category =
+                app.category ?? (app.categoryId ? categoryMap.get(app.categoryId) : undefined);
+              return (
+                <div
+                  key={app.id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3"
+                  style={{ borderTop: index === 0 ? undefined : '1px solid var(--ws-border)' }}
+                >
+                  <ThemeIcon
+                    size={40}
+                    radius="md"
+                    variant="light"
+                    color={category?.color ?? 'brand'}
                   >
-                    {app.url}
-                    {externalUrl ? <IconExternalLink size={11} /> : null}
-                  </Anchor>
-                </div>
-                <Group gap={4} wrap="nowrap">
-                  <Tooltip label={app.isFavorite ? '取消收藏' : '收藏应用'}>
-                    <ActionIcon
-                      variant="subtle"
-                      color={app.isFavorite ? 'yellow' : 'gray'}
-                      loading={
-                        favoriteMutation.isPending && favoriteMutation.variables?.id === app.id
-                      }
-                      onClick={() => favoriteMutation.mutate(app)}
-                      aria-label={app.isFavorite ? '取消收藏' : '收藏应用'}
-                    >
-                      {app.isFavorite ? <IconStarFilled size={17} /> : <IconStar size={17} />}
-                    </ActionIcon>
-                  </Tooltip>
-                  {externalUrl ? (
-                    <Button
-                      component="a"
-                      href={externalUrl}
+                    <span className="text-sm font-semibold">{initials(app.name)}</span>
+                  </ThemeIcon>
+                  <div className="min-w-[180px] flex-1">
+                    <Group gap={6} wrap="nowrap">
+                      <Text fw={600} size="sm" truncate>
+                        {app.name}
+                      </Text>
+                      {category ? (
+                        <Badge size="xs" variant="light" color={category.color ?? 'gray'}>
+                          {category.name}
+                        </Badge>
+                      ) : null}
+                    </Group>
+                    <Text size="xs" c="dimmed" lineClamp={1}>
+                      {app.description || app.url}
+                    </Text>
+                    <Anchor
+                      href={externalUrl ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       size="xs"
-                      variant="default"
-                      rightSection={<IconExternalLink size={13} />}
+                      c="dimmed"
+                      className="mt-0.5 inline-flex items-center gap-1 hover:underline"
                     >
-                      打开
-                    </Button>
-                  ) : null}
-                  {app.canEdit ? (
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      onClick={() => openEdit(app)}
-                      aria-label={`编辑 ${app.name}`}
-                    >
-                      <IconPencil size={16} />
-                    </ActionIcon>
-                  ) : null}
-                  {app.canManage ? (
-                    <Menu position="bottom-end" withinPortal>
-                      <Menu.Target>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          aria-label={`更多 ${app.name} 操作`}
-                        >
-                          <IconDots size={17} />
-                        </ActionIcon>
-                      </Menu.Target>
-                      <Menu.Dropdown>
-                        <Menu.Item
-                          leftSection={<IconShare size={15} />}
-                          onClick={() => setAccessApp(app)}
-                        >
-                          群组授权
-                        </Menu.Item>
-                        <Menu.Item
-                          color="red"
-                          leftSection={<IconTrash size={15} />}
-                          onClick={() => deleteApp(app)}
-                        >
-                          删除应用
-                        </Menu.Item>
-                      </Menu.Dropdown>
-                    </Menu>
-                  ) : null}
-                </Group>
-              </div>
-            );
-          })}
-        </Paper>
-      )}
+                      {app.url}
+                      {externalUrl ? <IconExternalLink size={11} /> : null}
+                    </Anchor>
+                  </div>
+                  <Group gap={4} wrap="nowrap">
+                    <Tooltip label={app.isFavorite ? '取消收藏' : '收藏应用'}>
+                      <ActionIcon
+                        variant="subtle"
+                        color={app.isFavorite ? 'yellow' : 'gray'}
+                        loading={
+                          favoriteMutation.isPending && favoriteMutation.variables?.id === app.id
+                        }
+                        onClick={() => favoriteMutation.mutate(app)}
+                        aria-label={app.isFavorite ? '取消收藏' : '收藏应用'}
+                      >
+                        {app.isFavorite ? <IconStarFilled size={17} /> : <IconStar size={17} />}
+                      </ActionIcon>
+                    </Tooltip>
+                    {externalUrl ? (
+                      <Button
+                        component="a"
+                        href={externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        size="xs"
+                        variant="default"
+                        rightSection={<IconExternalLink size={13} />}
+                      >
+                        打开
+                      </Button>
+                    ) : null}
+                    {app.canEdit ? (
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        onClick={() => openEdit(app)}
+                        aria-label={`编辑 ${app.name}`}
+                      >
+                        <IconPencil size={16} />
+                      </ActionIcon>
+                    ) : null}
+                    {app.canManage ? (
+                      <Menu position="bottom-end" withinPortal>
+                        <Menu.Target>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label={`更多 ${app.name} 操作`}
+                          >
+                            <IconDots size={17} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          <Menu.Item
+                            leftSection={<IconShare size={15} />}
+                            onClick={() => setAccessApp(app)}
+                          >
+                            群组授权
+                          </Menu.Item>
+                          <Menu.Item
+                            color="red"
+                            leftSection={<IconTrash size={15} />}
+                            onClick={() => deleteApp(app)}
+                          >
+                            删除应用
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
+                    ) : null}
+                  </Group>
+                </div>
+              );
+            })}
+          </Paper>
+        )}
+      </ScrollRegion>
 
       {listQuery.data && listQuery.data.pagination.totalPages > 1 ? (
-        <Center mt="lg">
+        <Center mt="sm" className="shrink-0">
           <Pagination
             total={listQuery.data.pagination.totalPages}
             value={page}

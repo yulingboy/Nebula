@@ -2,7 +2,7 @@
 
 依据 [`docs/architecture.md`](docs/architecture.md) 搭建的可运行 Monorepo：统一应用入口、可拖拽看板、群组权限与资源 ACL、会话与审计、系统设置和运维基础能力。
 
-当前版本 `0.1.0` 是**工程基础 + 核心纵向切片**：认证、邀请、群组权限、应用/看板 CRUD、布局持久化、审计、设置、健康检查等主流程已接通；未完成项在[实施状态](#实施状态与边界)中明确列出，界面上也不会展示虚假的可操作入口。
+当前版本 `0.1.0` 是**工程基础 + 核心纵向切片**：认证、群组权限、应用/看板 CRUD、布局持久化、审计、设置、健康检查等主流程已接通；未完成项在[实施状态](#实施状态与边界)中明确列出，界面上也不会展示虚假的可操作入口。
 
 ## 界面预览
 
@@ -34,7 +34,7 @@ bun run dev                      # API :3000 + Web :5173
 - 首次 `db:seed` 在数据库没有任何用户时会创建初始管理员（默认 `admin / 123456`），并写入 `setup.initialized` 标记；因此无需走 `/setup`。已有用户时再次 seed 不会重置密码。
 - 默认密码仅供首次登录使用，请登录后在右上角用户菜单「修改密码」中改为强密码；也可以通过 `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` / `INITIAL_ADMIN_NAME` 在 seed 前自定义。若数据库已有用户，修改这些变量不会重置已有账号。
 - `.env` 的 `APP_URL`、`BETTER_AUTH_URL` 默认是 `http://localhost:5173`，开发时 Vite 会把 `/api` 同源代理到 `:3000`。
-- 公开注册在 API 入口显式返回 `403 SIGN_UP_DISABLED`。新用户只能由管理员创建邀请链接后接受邀请。
+- 公开注册在 API 入口显式返回 `403 SIGN_UP_DISABLED`；邀请功能已整体移除，当前不提供邀请接口或邀请页面。
 - 受保护的一次性 `/setup` 端点仍保留给没有初始管理员的特殊部署；只要存在用户或初始化标记，该入口就不可用。正常使用上述初始管理员账号时无需关心 `SETUP_TOKEN`。
 
 ### 已有 PostgreSQL / Redis 时
@@ -84,10 +84,11 @@ docker compose --env-file .env.production up -d --build
 │   ├── api/                    # NestJS 11 + Express + Prisma + Better Auth
 │   │   ├── src/core/           # config / database / redis / auth / context / authorization
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
-│   │   ├── src/modules/        # audit、apps、boards、groups、users、invitations、settings …
+│   │   ├── src/modules/        # audit、apps、boards、groups、users、settings …
 │   │   └── test/
-│   └── web/                    # React 19 + Vite 7 + Mantine 8 + Tailwind CSS v4
-│       └── src/{app,routes,components,hooks,lib,styles}
+│   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 8 + Tailwind v4
+│       └── src/{app,components,hooks,lib,styles}
+│           └── routes/<route>/index.tsx   # 每个路由一个目录，入口为 index
 ├── packages/
 │   ├── database/               # 多文件 Prisma Schema、迁移、seed、生成 Client
 │   ├── auth/                   # Better Auth 配置与 Prisma/Session/Redis 集成
@@ -114,11 +115,11 @@ docker compose --env-file .env.production up -d --build
 - Session 保留在数据库；`secondaryStorage` 使用 Redis（带项目/环境前缀，支持 `getAndDelete` 与原子 `increment`），禁用 Cookie 缓存以支持撤销与封禁。
 - Better Auth 自带 Redis 限流（登录 5 次/分钟、注册 3 次/分钟、找回密码 3 次/分钟）；业务 API 使用 `@nestjs/throttler` + Redis 存储（默认 120 次/分钟）。
 - `db:seed` 在 `users` 为空时直接创建初始管理员（默认账号 `admin`，邮箱 `admin@workspace.local`，密码 `123456`）并加入 Administrators；同时保留 `POST /api/v1/setup/initialize` 作为受 `SETUP_TOKEN` 与 advisory lock 保护的回退路径。两种方式都会以 `setup.initialized` 关闭初始化入口。
-- 用户邀请：一次性、有有效期、绑定邮箱的 token 只保存 SHA-256；支持群组、防权限提升检查、撤销；邀请接受接口公开但受限流与 Origin 校验。
+- 邀请功能已整体移除：无邀请数据表、接口、权限标识或页面；初始管理员由 `db:seed` 在无用户时创建。
 
 ### 2. 群组权限与资源 ACL
 
-- 共享权限目录（`packages/permissions`）共 33 项、10 个分组；不创建 Role/RolePermission 表或页面。
+- 共享权限目录（`packages/permissions`）共 32 项、10 个分组；不创建 Role/RolePermission 表或页面。
 - 内置 `Administrators`（全部权限）、`Members`（8 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
 - `@RequirePermissions()` + 全局 `AuthGuard` / `PermissionsGuard` / `OriginGuard`；默认拒绝、未知权限拒绝；所有状态变更请求校验 `Origin`。
 - 有效权限 = 所有群组权限并集，带 `permissionVersion` 的版本化 Redis 缓存；授权/成员变更在 PostgreSQL 事务内递增版本，旧缓存立即失效；缓存读取失败时回源数据库。
@@ -143,19 +144,21 @@ docker compose --env-file .env.production up -d --build
 
 ### 5. 审计、设置、运维
 
-- 自定义 `AuditModule`：登录/退出、初始化、邀请、用户、群组、授权、应用/看板、设置、任务等事件；成功审计与业务写入同一 PostgreSQL 事务；失败记录独立写入。
+- 自定义 `AuditModule`：登录/退出、初始化、用户、群组、授权、应用/看板、设置、任务等事件；成功审计与业务写入同一 PostgreSQL 事务；失败记录独立写入。
 - 审计快照经敏感键递归脱敏、日期规范化为 ISO；列表/详情/CSV 导出；导出本身也审计；不提供修改或删除审计日志的 API。
 - 系统设置：白名单 Schema、默认值、类型校验、拒绝未知 key；当前真正持久化并生效 4 项：站点名称、站点描述、默认主题、主色。主题颜色实时重新生成 Mantine 色阶。
 - 健康检查：公开 liveness/readiness；受 `system:read` 保护的详细运行时、延迟、内存信息。
 - 系统日志：Pino JSON stdout 的进程内环形缓冲（最近 300 条），界面明确提示非持久化；不会记录请求体、Cookie、Authorization。
-- 任务：`cleanup-expired-sessions` 与 `cleanup-expired-invitations` 两个可手动触发的维护任务，执行历史 + 结果摘要 + 审计。
+- 任务：`cleanup-expired-sessions` 可手动触发的维护任务，执行历史 + 结果摘要 + 审计。
 
 ### 6. 前端
 
-- 14 个菜单入口与对应路由，按权限过滤菜单；三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
+- React Router 7；每个路由一个目录，入口为 `index.tsx`（例如 `routes/dashboard/index.tsx`）；14 个菜单入口按权限过滤。
+- 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
+- 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
 - 顶部：菜单搜索（Popover 结果）、主题切换（浅色/深色/跟随系统）、用户菜单与退出。
 - Mantine + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
-- 页面：仪表盘、应用、看板编辑器、组件、服务集成（P1 状态页）、图标、用户/邀请、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化/接受邀请。
+- 页面：仪表盘、应用、看板编辑器、组件、服务集成（P1 状态页）、图标、用户、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
 - 加载、错误、空数据、无权限提示；删除与敏感操作确认；Toast 反馈；请求错误带请求 ID。
 - 图标管理页按权限显示上传/删除；业务按钮按权限隐藏，但真正的授权始终在服务端执行。
 
@@ -163,34 +166,34 @@ docker compose --env-file .env.production up -d --build
 
 - 认证：`/api/auth/*`（Better Auth；`sign-up` 路由被阻止）
 - 业务：`/api/v1/*`
-- 公开：`GET /api/v1/setup/status`、`POST /api/v1/setup/initialize`、`POST /api/v1/invitations/accept`、`GET /api/v1/health/live|ready`
+- 公开：`GET /api/v1/setup/status`、`POST /api/v1/setup/initialize`、`GET /api/v1/health/live|ready`
 - 其余接口均需 Session，并通过权限与（适用的）资源 ACL 判定
 - 统一错误体：`{ statusCode, code, message, requestId, details? }`
 - OpenAPI 文档：`/api/docs`；生成类型输出：`packages/contracts/src/openapi.d.ts`
 
 主要端点：
 
-| 领域      | 端点                                                                                                                                |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 当前用户  | `GET /users/me`、`GET /users/me/permissions`、`GET /users/:id/permissions`                                                          |
-| 应用      | `GET/POST /apps`、`GET/PATCH/DELETE /apps/:id`、`PUT /apps/:id/access`、`POST/DELETE /apps/:id/favorite`                            |
-| 分类      | `GET/POST /categories`、`PATCH/DELETE /categories/:id`                                                                              |
-| 图标      | `GET/POST /icons`、`GET /icons/:id/content`、`DELETE /icons/:id`                                                                    |
-| 看板      | `GET/POST /boards`、`GET/PATCH/DELETE /boards/:id`、`PUT /boards/:id/layout`、`PUT /boards/:id/access`                              |
-| 组件      | `GET /widgets/definitions`、`POST /boards/:id/widgets`、`PATCH/DELETE /widgets/:id`                                                 |
-| 用户/邀请 | `GET/PATCH/DELETE /users`（含 `/users/:id`）、`GET/POST /invitations`、`DELETE /invitations/:id`                                    |
-| 群组      | `GET/POST /groups`、`GET/PATCH/DELETE /groups/:id`、`PUT /groups/:id/members`、`PUT /groups/:id/permissions`、`GET /groups/options` |
-| 会话      | `GET /sessions`、`DELETE /sessions/:id`                                                                                             |
-| 审计      | `GET /audit-logs`、`GET /audit-logs/:id`、`GET /audit-logs/export`                                                                  |
-| 系统      | `GET /system/health`、`GET /system-logs`、`GET /jobs`、`POST /jobs/:id/run`、`GET/PATCH /settings`                                  |
-| 权限      | `GET /permissions`                                                                                                                  |
+| 领域     | 端点                                                                                                                                |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 当前用户 | `GET /users/me`、`GET /users/me/permissions`、`GET /users/:id/permissions`                                                          |
+| 应用     | `GET/POST /apps`、`GET/PATCH/DELETE /apps/:id`、`PUT /apps/:id/access`、`POST/DELETE /apps/:id/favorite`                            |
+| 分类     | `GET/POST /categories`、`PATCH/DELETE /categories/:id`                                                                              |
+| 图标     | `GET/POST /icons`、`GET /icons/:id/content`、`DELETE /icons/:id`                                                                    |
+| 看板     | `GET/POST /boards`、`GET/PATCH/DELETE /boards/:id`、`PUT /boards/:id/layout`、`PUT /boards/:id/access`                              |
+| 组件     | `GET /widgets/definitions`、`POST /boards/:id/widgets`、`PATCH/DELETE /widgets/:id`                                                 |
+| 用户     | `GET/PATCH/DELETE /users`（含 `/users/:id`）                                                                                        |
+| 群组     | `GET/POST /groups`、`GET/PATCH/DELETE /groups/:id`、`PUT /groups/:id/members`、`PUT /groups/:id/permissions`、`GET /groups/options` |
+| 会话     | `GET /sessions`、`DELETE /sessions/:id`                                                                                             |
+| 审计     | `GET /audit-logs`、`GET /audit-logs/:id`、`GET /audit-logs/export`                                                                  |
+| 系统     | `GET /system/health`、`GET /system-logs`、`GET /jobs`、`POST /jobs/:id/run`、`GET/PATCH /settings`                                  |
+| 权限     | `GET /permissions`                                                                                                                  |
 
 ## 数据层
 
 - Prisma 7 多文件 Schema：认证、用户、群组、看板、组件、应用、分类、集成、媒体、审计、设置、任务；已生成并应用 2 个迁移。
 - 核心表与文档一致；`Integration*` 等 P1 表已建好但尚无业务接口。
 - `GroupPermission` 只存权限字符串；`AuditLog` 无外键保存操作人/资源名称快照；资源 ACL 使用各自的关联表。
-- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 33 项权限与 Members 的 8 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
+- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 32 项权限与 Members 的 8 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
 
 ## 环境变量
 
@@ -217,7 +220,7 @@ docker compose --env-file .env.production up -d --build
 - 上传文件不信任 MIME 头，按魔数识别，不使用原始文件名作为路径，拒绝 SVG。
 - 应用 URL 只允许 http/https。应用健康检查的服务端出站访问**尚未实现**，因此目前没有可发起 SSRF 的抓取入口。
 - 生产错误不返回堆栈/连接串；统一错误体带 `requestId`。
-- 权限缓存版本、事务内审计、最后管理员保护、看板 revision、邀请令牌哈希与一次性认领。
+- 权限缓存版本、事务内审计、最后管理员保护、看板 revision。
 
 ## 实施状态与边界
 
@@ -225,10 +228,10 @@ docker compose --env-file .env.production up -d --build
 
 - 工程：Bun Workspaces、TS、ESLint/Prettier、Docker 多阶段镜像、Compose（含基础设施开发文件）、Nginx、环境校验与随机密钥初始化脚本。
 - 后端基础设施：NestJS、Prisma 7 + `@prisma/adapter-pg`、PostgreSQL 迁移、Redis、Pino、CLS、Throttler+Redis、class-validator、Swagger、统一错误过滤器。
-- 认证与访问控制：初始化、登录/退出、邀请、用户、群组、权限、会话、资源 ACL、权限缓存失效、审计。
+- 认证与访问控制：初始化、登录/退出、用户、群组、权限、会话、资源 ACL、权限缓存失效、审计。
 - 业务：应用/分类/图标/看板/组件配置与布局；设置；健康检查；系统日志缓冲；两项维护任务。
 - 前端：14 个路由、响应式三段式导航、主题、完整列表与编辑界面、看板拖拽编辑器。
-- 验证：类型检查、ESLint、10 个单元测试、API/Web 构建、真实浏览器登录与逐页导航、看板拖拽/保存/添加组件、邀请与 RBAC/ACL 冒烟测试。
+- 验证：类型检查、ESLint、10 个单元测试、API/Web 构建、真实浏览器登录与逐页导航、看板拖拽/保存/添加组件、RBAC/ACL 与固定视口滚动检查。
 
 ### 尚未实现 / 后续阶段
 
@@ -237,7 +240,7 @@ docker compose --env-file .env.production up -d --build
 | 服务集成 Portainer/Jellyfin 等               | 页面为 P1 规划页；数据表预留，无外部调用、凭据加密写入、连接测试接口                                         |
 | 应用健康检查 / `service-status` 组件         | 未实现；`App.healthCheckConfig` 已预留但无抓取任务与允许列表策略                                             |
 | 图标与应用的绑定                             | 图标可独立上传/管理；应用的 `iconId` 选择器与上传图标预览尚未接入，应用列表用名称缩写                        |
-| 邮箱发送                                     | 邀请链接只在创建成功时返回给管理员手动复制；不发送邮件                                                       |
+| 邮箱发送                                     | 当前不发送邮件；邀请功能已移除                                                                               |
 | 密码重置、OAuth、2FA、Better Auth Admin 插件 | 未启用                                                                                                       |
 | 更多系统设置分类                             | 认证/安全/看板/邮件/存储/日志/备份仅以说明呈现；当前只有 4 个真实持久化设置                                  |
 | Guests 匿名公开访问                          | 未启用；`PUBLIC` 看板目前仅对已登录且拥有 `board:list` 的用户只读                                            |

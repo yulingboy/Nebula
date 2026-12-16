@@ -5,8 +5,6 @@ import {
   Center,
   Group,
   Pagination,
-  Paper,
-  ScrollArea,
   Select,
   Table,
   Text,
@@ -18,7 +16,14 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconDeviceDesktop, IconLogout, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EmptyState, ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  TableRegion,
+} from '@/components/ui';
 import { useCan } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
 import { formatDateTime, formatRelative } from '@/lib/format';
@@ -78,7 +83,7 @@ export function SessionsPage() {
         title="会话管理"
         description="查看登录设备、IP、创建与过期时间，并撤销可疑会话。接口不会返回原始会话 token。"
       />
-      <Group mb="md" gap="sm" wrap="wrap">
+      <Group mb="md" gap="sm" wrap="wrap" className="shrink-0">
         <TextInput
           placeholder="搜索用户、IP 或 User-Agent"
           leftSection={<IconSearch size={16} />}
@@ -111,82 +116,80 @@ export function SessionsPage() {
       ) : query.data.items.length === 0 ? (
         <EmptyState icon={<IconDeviceDesktop size={22} />} title="没有符合条件的会话" />
       ) : (
-        <Paper>
-          <ScrollArea type="auto">
-            <Table miw={980} fz="sm">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>用户</Table.Th>
-                  <Table.Th>设备 / User-Agent</Table.Th>
-                  <Table.Th>IP 地址</Table.Th>
-                  <Table.Th>创建时间</Table.Th>
-                  <Table.Th>过期时间</Table.Th>
-                  <Table.Th>状态</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {query.data.items.map((session) => (
-                  <Table.Tr key={session.id}>
-                    <Table.Td>
-                      <Text size="sm" fw={500}>
-                        {session.userName}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {session.userEmail}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td className="max-w-[320px]">
-                      <Text size="xs" lineClamp={2} title={session.userAgent ?? undefined}>
-                        {session.userAgent || '未知 User-Agent'}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>{session.ipAddress || '—'}</Table.Td>
-                    <Table.Td>{formatDateTime(session.createdAt)}</Table.Td>
-                    <Table.Td title={formatDateTime(session.expiresAt)}>
-                      {formatRelative(session.expiresAt)}
-                    </Table.Td>
-                    <Table.Td>
-                      <Group gap={4}>
-                        <Badge size="xs" variant="light" color={session.active ? 'green' : 'gray'}>
-                          {session.active ? '活跃' : '已过期'}
+        <TableRegion>
+          <Table miw={980} fz="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>用户</Table.Th>
+                <Table.Th>设备 / User-Agent</Table.Th>
+                <Table.Th>IP 地址</Table.Th>
+                <Table.Th>创建时间</Table.Th>
+                <Table.Th>过期时间</Table.Th>
+                <Table.Th>状态</Table.Th>
+                <Table.Th />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {query.data.items.map((session) => (
+                <Table.Tr key={session.id}>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>
+                      {session.userName}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {session.userEmail}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td className="max-w-[320px]">
+                    <Text size="xs" lineClamp={2} title={session.userAgent ?? undefined}>
+                      {session.userAgent || '未知 User-Agent'}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{session.ipAddress || '—'}</Table.Td>
+                  <Table.Td>{formatDateTime(session.createdAt)}</Table.Td>
+                  <Table.Td title={formatDateTime(session.expiresAt)}>
+                    {formatRelative(session.expiresAt)}
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4}>
+                      <Badge size="xs" variant="light" color={session.active ? 'green' : 'gray'}>
+                        {session.active ? '活跃' : '已过期'}
+                      </Badge>
+                      {session.isCurrent ? (
+                        <Badge size="xs" variant="light" color="blue">
+                          当前会话
                         </Badge>
-                        {session.isCurrent ? (
-                          <Badge size="xs" variant="light" color="blue">
-                            当前会话
-                          </Badge>
-                        ) : null}
-                      </Group>
-                    </Table.Td>
-                    <Table.Td>
-                      {can('session:revoke') ? (
-                        <Tooltip
-                          label={session.isCurrent ? '请从用户菜单退出当前会话' : '撤销此会话'}
-                        >
-                          <span>
-                            <ActionIcon
-                              variant="subtle"
-                              color="red"
-                              disabled={session.isCurrent || !session.active}
-                              aria-label="撤销会话"
-                              loading={revoke.isPending && revoke.variables?.id === session.id}
-                              onClick={() => confirmRevoke(session)}
-                            >
-                              <IconLogout size={16} />
-                            </ActionIcon>
-                          </span>
-                        </Tooltip>
                       ) : null}
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </ScrollArea>
-        </Paper>
+                    </Group>
+                  </Table.Td>
+                  <Table.Td>
+                    {can('session:revoke') ? (
+                      <Tooltip
+                        label={session.isCurrent ? '请从用户菜单退出当前会话' : '撤销此会话'}
+                      >
+                        <span>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            disabled={session.isCurrent || !session.active}
+                            aria-label="撤销会话"
+                            loading={revoke.isPending && revoke.variables?.id === session.id}
+                            onClick={() => confirmRevoke(session)}
+                          >
+                            <IconLogout size={16} />
+                          </ActionIcon>
+                        </span>
+                      </Tooltip>
+                    ) : null}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </TableRegion>
       )}
       {query.data && query.data.pagination.totalPages > 1 ? (
-        <Center mt="md">
+        <Center mt="sm" className="shrink-0">
           <Pagination
             total={query.data.pagination.totalPages}
             value={page}

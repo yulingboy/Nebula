@@ -19,12 +19,6 @@ const JOB_DEFINITIONS: JobDefinition[] = [
     description: '删除数据库中已过期的 Better Auth 会话记录',
     trigger: '手动触发 / 管理员',
   },
-  {
-    id: 'cleanup-expired-invitations',
-    name: '清理过期邀请',
-    description: '删除已过期且未使用的用户邀请记录',
-    trigger: '手动触发 / 管理员',
-  },
 ];
 
 @Injectable()
@@ -77,12 +71,6 @@ export class JobsService {
         let affected = 0;
         if (jobId === 'cleanup-expired-sessions') {
           affected = (await tx.session.deleteMany({ where: { expiresAt: { lt: now } } })).count;
-        } else if (jobId === 'cleanup-expired-invitations') {
-          affected = (
-            await tx.invitation.deleteMany({
-              where: { expiresAt: { lt: now }, usedAt: null },
-            })
-          ).count;
         }
         const summary = `已清理 ${affected} 条过期记录`;
         await tx.jobExecution.update({

@@ -31,7 +31,7 @@ import {
   IconTypography,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Responsive, useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout';
 import { getWidgetDefinition, WIDGET_DEFINITIONS } from '@workspace/widgets';
 import type { LayoutItem } from '@workspace/contracts';
@@ -163,8 +163,7 @@ function WidgetCard({
 }
 
 export function BoardEditorPage() {
-  const params = useParams({ strict: false }) as { boardId: string };
-  const boardId = params.boardId;
+  const { boardId = '' } = useParams<{ boardId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const can = useCan();
@@ -347,7 +346,7 @@ export function BoardEditorPage() {
           await queryClient.invalidateQueries({ queryKey: ['boards'] });
           await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
           notifications.show({ title: '看板已删除', message: '操作已完成', color: 'green' });
-          await navigate({ to: '/dashboard' });
+          await navigate('/dashboard');
         } catch (error) {
           notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' });
         }
@@ -410,12 +409,12 @@ export function BoardEditorPage() {
     <PageContainer size="fluid">
       <Link
         to="/dashboard"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-[var(--mantine-color-dimmed)] hover:underline"
+        className="mb-4 inline-flex shrink-0 items-center gap-1 text-sm text-[var(--mantine-color-dimmed)] hover:underline"
       >
         <IconArrowLeft size={15} /> 返回仪表盘
       </Link>
 
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Group gap="sm" wrap="wrap">
             <h1 className="m-0 text-[28px] font-semibold leading-tight">{board.name}</h1>
@@ -486,7 +485,7 @@ export function BoardEditorPage() {
         </Group>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[var(--mantine-color-dimmed)]">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs text-[var(--mantine-color-dimmed)]">
         <Badge size="xs" variant="light" color="gray">
           断点 {breakpoint}
         </Badge>
@@ -502,7 +501,7 @@ export function BoardEditorPage() {
         ) : null}
       </div>
 
-      <div ref={containerRef} className="ws-grid-wrap w-full">
+      <div ref={containerRef} className="ws-grid-wrap min-h-0 w-full flex-1 overflow-auto pr-1">
         {board.widgets.length === 0 ? (
           <EmptyState
             title="这个看板还是空的"
@@ -681,7 +680,7 @@ export function BoardEditorPage() {
         />
       ) : null}
 
-      <div className="mt-6 text-xs text-[var(--mantine-color-dimmed)]">
+      <div className="mt-3 shrink-0 text-xs text-[var(--mantine-color-dimmed)]">
         看板由 {board.ownerName} 创建；当前编辑版本 r{board.revision}
         。并发保存会返回冲突，不会静默覆盖他人修改。
       </div>

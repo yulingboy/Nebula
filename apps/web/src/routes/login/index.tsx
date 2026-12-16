@@ -4,7 +4,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconLogin2, IconMarkdown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate } from '@tanstack/react-router';
+import { Navigate } from 'react-router';
 import { AuthLayout } from '@/components/AuthLayout';
 import { LoadingState } from '@/components/ui';
 import { api, getErrorMessage } from '@/lib/api-client';
@@ -98,7 +98,7 @@ export function LoginPage() {
       footer={
         <Group justify="center" gap={4}>
           <IconMarkdown size={13} />
-          <span>没有账号？请联系管理员发送邀请链接。</span>
+          <span>没有账号？请联系管理员。</span>
         </Group>
       }
     >

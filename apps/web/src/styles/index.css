@@ -18,7 +18,9 @@
   html,
   body,
   #root {
-    min-height: 100%;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
   }
 
   body {
@@ -138,6 +140,19 @@
     top 150ms ease;
 }
 
+.ws-viewport {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.ws-table-region thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--mantine-color-body);
+}
+
 .ws-grid-wrap .react-grid-item.react-draggable-dragging,
 .ws-grid-wrap .react-grid-item.resizing {
   z-index: 3;
@@ -172,5 +187,21 @@
   .react-grid-layout {
     margin-left: -6px;
     margin-right: -6px;
+  }
+
+  /* 窄屏下内容纵向堆叠，无法在固定高度内完整展示。
+     桌面端仍保持“页面不滚动、只有数据区域滚动”，小屏回退为主内容区滚动。 */
+  main {
+    overflow-y: auto;
+  }
+
+  .ws-page {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  .ws-page > * {
+    flex: 0 0 auto !important;
   }
 }

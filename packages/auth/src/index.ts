@@ -34,7 +34,7 @@ export interface CreateWorkspaceAuthOptions {
 
 /**
  * 认证配置保留 Session 数据库记录、关闭 Cookie 缓存，并可选接入 Redis 辅助存储。
- * 公开注册路由在 API 入口显式关闭；邀请/初始化通过服务端 API 创建账号。
+ * 公开注册路由在 API 入口显式关闭；账号由初始 seed 或服务端受控流程创建。
  */
 export function createWorkspaceAuth(options: CreateWorkspaceAuthOptions) {
   return betterAuth({

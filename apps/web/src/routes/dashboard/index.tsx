@@ -25,7 +25,7 @@ import {
   IconStarFilled,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   EmptyState,
   ErrorState,
@@ -33,6 +33,7 @@ import {
   LoadingState,
   PageContainer,
   PageHeader,
+  ScrollRegion,
   SectionTitle,
 } from '@/components/ui';
 import { useCan, useMe } from '@/hooks/use-me';
@@ -54,7 +55,6 @@ const statLabels: Record<string, string> = {
   users: '用户',
   groups: '群组',
   activeSessions: '活跃会话',
-  pendingInvitations: '待接受邀请',
 };
 
 export function DashboardPage() {
@@ -91,7 +91,7 @@ export function DashboardPage() {
         message: '现在可以添加组件并拖拽布局',
         color: 'green',
       });
-      await navigate({ to: '/boards/$boardId', params: { boardId: board.id } });
+      await navigate(`/boards/${board.id}`);
     },
     onError: (error) =>
       notifications.show({ title: '创建失败', message: getErrorMessage(error), color: 'red' }),
@@ -140,7 +140,13 @@ export function DashboardPage() {
 
       {statItems.length > 0 ? <InlineStats items={statItems} /> : null}
 
-      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg" mt="xl" verticalSpacing="xl">
+      <SimpleGrid
+        cols={{ base: 1, lg: 2 }}
+        spacing="lg"
+        mt="xl"
+        verticalSpacing="xl"
+        className="shrink-0"
+      >
         <section>
           <SectionTitle
             title="看板"
@@ -172,7 +178,7 @@ export function DashboardPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {boards.map((board) => (
-                <Link key={board.id} to="/boards/$boardId" params={{ boardId: board.id }}>
+                <Link key={board.id} to={`/boards/${board.id}`}>
                   <Paper
                     p="md"
                     className="h-full transition-colors hover:bg-[var(--mantine-color-default-hover)]"
@@ -274,7 +280,7 @@ export function DashboardPage() {
       </SimpleGrid>
 
       {can('audit:read') ? (
-        <section>
+        <section className="flex min-h-0 flex-1 flex-col">
           <SectionTitle
             title="最近动态"
             extra={
@@ -286,47 +292,49 @@ export function DashboardPage() {
           {dashboardQuery.data.recentAudit.length === 0 ? (
             <EmptyState icon={<IconClipboardList size={22} />} title="还没有审计记录" />
           ) : (
-            <Paper>
-              <Stack gap={0}>
-                {dashboardQuery.data.recentAudit.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-3 px-4 py-3"
-                    style={{
-                      borderTop: index === 0 ? undefined : '1px solid var(--ws-border)',
-                    }}
-                  >
-                    <ThemeIcon
-                      size={28}
-                      variant="light"
-                      color={item.status === 'SUCCESS' ? 'gray' : 'red'}
-                      radius="xl"
+            <ScrollRegion className="pr-1">
+              <Paper>
+                <Stack gap={0}>
+                  {dashboardQuery.data.recentAudit.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 px-4 py-3"
+                      style={{
+                        borderTop: index === 0 ? undefined : '1px solid var(--ws-border)',
+                      }}
                     >
-                      <IconClipboardList size={14} />
-                    </ThemeIcon>
-                    <div className="min-w-0 flex-1">
-                      <Text size="sm" fw={500} truncate>
-                        {item.action}
-                        <Text span c="dimmed" fw={400}>
-                          {' '}
-                          · {item.resourceName ?? '—'}
+                      <ThemeIcon
+                        size={28}
+                        variant="light"
+                        color={item.status === 'SUCCESS' ? 'gray' : 'red'}
+                        radius="xl"
+                      >
+                        <IconClipboardList size={14} />
+                      </ThemeIcon>
+                      <div className="min-w-0 flex-1">
+                        <Text size="sm" fw={500} truncate>
+                          {item.action}
+                          <Text span c="dimmed" fw={400}>
+                            {' '}
+                            · {item.resourceName ?? '—'}
+                          </Text>
                         </Text>
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {item.actorName ?? '系统'} · {formatRelative(item.createdAt)}
-                      </Text>
+                        <Text size="xs" c="dimmed">
+                          {item.actorName ?? '系统'} · {formatRelative(item.createdAt)}
+                        </Text>
+                      </div>
+                      <Badge
+                        size="xs"
+                        color={item.status === 'SUCCESS' ? 'green' : 'red'}
+                        variant="light"
+                      >
+                        {item.status}
+                      </Badge>
                     </div>
-                    <Badge
-                      size="xs"
-                      color={item.status === 'SUCCESS' ? 'green' : 'red'}
-                      variant="light"
-                    >
-                      {item.status}
-                    </Badge>
-                  </div>
-                ))}
-              </Stack>
-            </Paper>
+                  ))}
+                </Stack>
+              </Paper>
+            </ScrollRegion>
           )}
         </section>
       ) : null}

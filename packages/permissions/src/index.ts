@@ -49,7 +49,6 @@ export const PERMISSION_DEFINITIONS = [
   { id: 'icon:manage', name: '管理图标', description: '上传与删除图标', group: '图标' },
   { id: 'user:read', name: '查看用户', description: '查看用户列表与详情', group: '用户与群组' },
   { id: 'user:manage', name: '管理用户', description: '编辑、禁用或删除用户', group: '用户与群组' },
-  { id: 'user:invite', name: '邀请用户', description: '创建并撤销用户邀请', group: '用户与群组' },
   { id: 'group:read', name: '查看群组', description: '查看群组、成员与权限', group: '用户与群组' },
   {
     id: 'group:manage',

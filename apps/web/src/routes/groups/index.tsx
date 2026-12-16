@@ -33,7 +33,14 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EmptyState, ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageContainer,
+  PageHeader,
+  ScrollRegion,
+} from '@/components/ui';
 import { useCan, useMe } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
 import type {
@@ -222,75 +229,81 @@ export function GroupsPage() {
           ) : undefined
         }
       />
-      {groupsQuery.isPending ? (
-        <LoadingState label="正在加载群组…" />
-      ) : groupsQuery.isError ? (
-        <ErrorState error={groupsQuery.error} onRetry={() => void groupsQuery.refetch()} />
-      ) : groups.length === 0 ? (
-        <EmptyState icon={<IconHierarchy size={22} />} title="没有群组" />
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {groups.map((group) => (
-            <Paper
-              key={group.id}
-              p="lg"
-              component="button"
-              type="button"
-              onClick={() => setSelectedId(group.id)}
-              className="text-left transition-colors hover:bg-[var(--mantine-color-default-hover)]"
-              style={{ display: 'block', width: '100%' }}
-            >
-              <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
-                <Group gap="sm" wrap="nowrap">
-                  <ThemeIcon size={38} radius="md" variant="light" color={group.color ?? 'gray'}>
-                    {group.systemKey === 'administrators' ? (
-                      <IconShieldLock size={19} />
-                    ) : (
-                      <IconUsers size={19} />
-                    )}
-                  </ThemeIcon>
-                  <div className="min-w-0">
-                    <Text fw={600} truncate>
-                      {group.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {group.type === 'SYSTEM' ? '内置系统群组' : '自定义群组'}
-                    </Text>
-                  </div>
+      <ScrollRegion className="pr-1">
+        {groupsQuery.isPending ? (
+          <LoadingState label="正在加载群组…" />
+        ) : groupsQuery.isError ? (
+          <ErrorState error={groupsQuery.error} onRetry={() => void groupsQuery.refetch()} />
+        ) : groups.length === 0 ? (
+          <EmptyState icon={<IconHierarchy size={22} />} title="没有群组" />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {groups.map((group) => (
+              <Paper
+                key={group.id}
+                p="lg"
+                component="button"
+                type="button"
+                onClick={() => setSelectedId(group.id)}
+                className="text-left transition-colors hover:bg-[var(--mantine-color-default-hover)]"
+                style={{ display: 'block', width: '100%' }}
+              >
+                <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
+                  <Group gap="sm" wrap="nowrap">
+                    <ThemeIcon size={38} radius="md" variant="light" color={group.color ?? 'gray'}>
+                      {group.systemKey === 'administrators' ? (
+                        <IconShieldLock size={19} />
+                      ) : (
+                        <IconUsers size={19} />
+                      )}
+                    </ThemeIcon>
+                    <div className="min-w-0">
+                      <Text fw={600} truncate>
+                        {group.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {group.type === 'SYSTEM' ? '内置系统群组' : '自定义群组'}
+                      </Text>
+                    </div>
+                  </Group>
+                  <Badge
+                    size="xs"
+                    variant="light"
+                    color={group.type === 'SYSTEM' ? 'gray' : 'blue'}
+                  >
+                    {group.type === 'SYSTEM' ? 'SYSTEM' : 'CUSTOM'}
+                  </Badge>
                 </Group>
-                <Badge size="xs" variant="light" color={group.type === 'SYSTEM' ? 'gray' : 'blue'}>
-                  {group.type === 'SYSTEM' ? 'SYSTEM' : 'CUSTOM'}
-                </Badge>
-              </Group>
-              <Text size="sm" c="dimmed" lineClamp={2} mih={40}>
-                {group.description || '暂无描述'}
-              </Text>
-              <Group gap="lg" mt="sm">
-                <Text size="xs" c="dimmed">
-                  <Text span fw={600} c="var(--mantine-color-text)">
-                    {group.members.length}
-                  </Text>{' '}
-                  位成员
+                <Text size="sm" c="dimmed" lineClamp={2} mih={40}>
+                  {group.description || '暂无描述'}
                 </Text>
-                <Text size="xs" c="dimmed">
-                  <Text span fw={600} c="var(--mantine-color-text)">
-                    {group.permissions.length}
-                  </Text>{' '}
-                  项权限
-                </Text>
-                <Text size="xs" c="dimmed">
-                  <Text span fw={600} c="var(--mantine-color-text)">
-                    {group.counts.appAccess +
-                      group.counts.boardAccess +
-                      group.counts.integrationAccess}
-                  </Text>{' '}
-                  个资源授权
-                </Text>
-              </Group>
-            </Paper>
-          ))}
-        </div>
-      )}
+                <Group gap="lg" mt="sm">
+                  <Text size="xs" c="dimmed">
+                    <Text span fw={600} c="var(--mantine-color-text)">
+                      {group.members.length}
+                    </Text>{' '}
+                    位成员
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    <Text span fw={600} c="var(--mantine-color-text)">
+                      {group.permissions.length}
+                    </Text>{' '}
+                    项权限
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    <Text span fw={600} c="var(--mantine-color-text)">
+                      {group.counts.appAccess +
+                        group.counts.boardAccess +
+                        group.counts.integrationAccess}
+                    </Text>{' '}
+                    个资源授权
+                  </Text>
+                </Group>
+              </Paper>
+            ))}
+          </div>
+        )}
+      </ScrollRegion>
 
       <Drawer
         opened={Boolean(selectedGroup)}

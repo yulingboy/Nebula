@@ -47,7 +47,7 @@ import {
 } from '@tabler/icons-react';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
 import { initials } from '@/lib/format';
@@ -251,7 +251,7 @@ export function AdminShell() {
   const me = useMe();
   const can = useCan();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname } = useLocation();
   const narrow = useMediaQuery('(max-width: 768px)');
   const isMobile = narrow === true;
   const [mobileOpen, { close: closeMobile, open: openMobile }] = useDisclosure(false);
@@ -299,7 +299,7 @@ export function AdminShell() {
   const handleLogout = async () => {
     await authClient.signOut();
     queryClient.clear();
-    await navigate({ to: '/login', replace: true });
+    await navigate('/login', { replace: true });
   };
 
   const themeIcon =
@@ -312,7 +312,7 @@ export function AdminShell() {
     );
 
   return (
-    <div className="min-h-screen">
+    <div className="ws-viewport">
       <header
         className="fixed inset-x-0 top-0 z-50 flex items-center gap-3 border-b px-3"
         style={{
@@ -360,7 +360,7 @@ export function AdminShell() {
                   if (event.key === 'Enter' && searchResults[0]) {
                     setSearch('');
                     setSearchOpen(false);
-                    void navigate({ to: searchResults[0].to });
+                    void navigate(searchResults[0].to);
                   }
                   if (event.key === 'Escape') setSearchOpen(false);
                 }}
@@ -383,7 +383,7 @@ export function AdminShell() {
                     onClick={() => {
                       setSearch('');
                       setSearchOpen(false);
-                      void navigate({ to: item.to });
+                      void navigate(item.to);
                     }}
                   >
                     <Icon size={16} />
@@ -467,7 +467,7 @@ export function AdminShell() {
               {can('permission:read') ? (
                 <Menu.Item
                   leftSection={<IconUserCircle size={15} />}
-                  onClick={() => void navigate({ to: '/permissions' })}
+                  onClick={() => void navigate('/permissions')}
                 >
                   我的有效权限
                 </Menu.Item>
@@ -499,7 +499,7 @@ export function AdminShell() {
       ) : null}
 
       <main
-        className="min-h-screen"
+        className="box-border h-full overflow-hidden"
         style={{
           paddingTop: 'var(--ws-header-height)',
           paddingLeft: isMobile
