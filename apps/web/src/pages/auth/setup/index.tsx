@@ -88,9 +88,9 @@ export function SetupPage() {
             <br />
             完成后建议从 `.env` 中移除 SETUP_TOKEN。
           </Text>
-          <Link to="/login">
-            <Button mt="sm">前往登录</Button>
-          </Link>
+          <Button component={Link} to="/login" mt="sm">
+            前往登录
+          </Button>
         </Stack>
       </AuthLayout>
     );
@@ -109,9 +109,9 @@ export function SetupPage() {
           <Text c="dimmed" size="sm" ta="center">
             Workspace 已经存在管理员账号。请使用已有账号登录。
           </Text>
-          <Link to="/login">
-            <Button mt="sm">前往登录</Button>
-          </Link>
+          <Button component={Link} to="/login" mt="sm">
+            前往登录
+          </Button>
         </Stack>
       </AuthLayout>
     );

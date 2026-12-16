@@ -3,7 +3,13 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import type { AuthUser } from '../../../common/types/auth-user';
-import { AppQueryDto, CreateAppDto, SetAppAccessDto, UpdateAppDto } from './dto/apps.dto';
+import {
+  AppQueryDto,
+  CreateAppDto,
+  SetAppAccessDto,
+  TransferAppOwnerDto,
+  UpdateAppDto,
+} from './dto/apps.dto';
 import { AppAccessService } from './app-access.service';
 import { AppsService } from './apps.service';
 
@@ -36,6 +42,16 @@ export class AppsController {
     @Body() input: SetAppAccessDto,
   ) {
     return this.appAccess.setAccess(actor, id, input);
+  }
+
+  @Put(':id/owner')
+  @RequirePermissions('app:manage-all')
+  transferOwner(
+    @CurrentUser() actor: AuthUser,
+    @Param('id') id: string,
+    @Body() input: TransferAppOwnerDto,
+  ) {
+    return this.apps.transferOwner(actor, id, input);
   }
 
   @Post(':id/favorite')

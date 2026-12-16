@@ -4,7 +4,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconLogin2, IconMarkdown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
 import { api, getErrorMessage } from '@/lib/api-client';
@@ -17,6 +17,7 @@ function normalizeAccount(value: string): string {
 }
 
 export function LoginPage() {
+  const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const setupQuery = useQuery({
@@ -39,8 +40,8 @@ export function LoginPage() {
   });
 
   useEffect(() => {
-    if (session.data?.user) window.location.assign('/dashboard');
-  }, [session.data]);
+    if (session.data?.user) void navigate('/dashboard', { replace: true });
+  }, [navigate, session.data]);
 
   if (setupQuery.isPending) {
     return (
@@ -83,7 +84,7 @@ export function LoginPage() {
         return;
       }
       notifications.show({ title: '登录成功', message: '正在进入 Workspace', color: 'green' });
-      window.location.assign('/dashboard');
+      await navigate('/dashboard', { replace: true });
     } catch (error) {
       setSubmitError(getErrorMessage(error, '登录失败，请稍后重试'));
     } finally {
@@ -93,8 +94,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="登录 Workspace"
-      description="使用账号或邮箱登录。初始管理员账号为 admin，公开注册默认关闭。"
+      title={`登录 ${setupQuery.data.siteName}`}
+      description="使用管理员创建的账号或邮箱登录；公开注册默认关闭。"
       footer={
         <Group justify="center" gap={4}>
           <IconMarkdown size={13} />

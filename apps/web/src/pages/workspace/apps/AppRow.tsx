@@ -17,6 +17,7 @@ import {
   IconStar,
   IconStarFilled,
   IconTrash,
+  IconUserCog,
 } from '@tabler/icons-react';
 import { initials, safeExternalUrl } from '@/lib/format';
 import type { AppItem } from '@/lib/types';
@@ -29,6 +30,7 @@ export function AppRow({
   onFavorite,
   onEdit,
   onAccess,
+  onTransferOwner,
   onDelete,
 }: {
   app: AppItem;
@@ -38,6 +40,7 @@ export function AppRow({
   onFavorite: () => void;
   onEdit: () => void;
   onAccess: () => void;
+  onTransferOwner?: () => void;
   onDelete: () => void;
 }) {
   const externalUrl = safeExternalUrl(app.url);
@@ -123,6 +126,11 @@ export function AppRow({
               <Menu.Item leftSection={<IconShare size={15} />} onClick={() => onAccess()}>
                 群组授权
               </Menu.Item>
+              {onTransferOwner ? (
+                <Menu.Item leftSection={<IconUserCog size={15} />} onClick={onTransferOwner}>
+                  转移所有者
+                </Menu.Item>
+              ) : null}
               <Menu.Item
                 color="red"
                 leftSection={<IconTrash size={15} />}

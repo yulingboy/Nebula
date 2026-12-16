@@ -62,6 +62,7 @@ export interface AppItem {
   categoryId?: string | null;
   category?: { id: string; name: string; color?: string | null } | null;
   createdById: string;
+  ownerName: string;
   createdAt: string;
   updatedAt: string;
   access: AccessGrantWithGroup[];

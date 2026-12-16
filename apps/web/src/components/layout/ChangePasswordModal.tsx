@@ -16,6 +16,11 @@ export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onCl
         value === values.newPassword ? null : '两次输入的新密码不一致',
     },
   });
+  const closeModal = () => {
+    form.reset();
+    setError(null);
+    onClose();
+  };
   const submit = form.onSubmit(async (values) => {
     setSaving(true);
     setError(null);
@@ -35,7 +40,7 @@ export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onCl
         message: '其他设备上的会话已失效',
         color: 'green',
       });
-      onClose();
+      closeModal();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '修改密码失败');
     } finally {
@@ -43,10 +48,9 @@ export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onCl
     }
   });
   return (
-    <Modal opened={opened} onClose={onClose} title="修改密码" centered>
+    <Modal opened={opened} onClose={closeModal} title="修改密码" centered>
       <Text size="sm" c="dimmed" mb="md">
-        默认密码 123456 仅用于初始登录，请尽快改成至少 10
-        个字符的强密码。修改后其他设备会话会被撤销。
+        请使用至少 10 个字符的强密码。修改后其他设备会话会被撤销。
       </Text>
       <form onSubmit={submit}>
         <Stack gap="sm">
@@ -74,7 +78,7 @@ export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onCl
             {...form.getInputProps('confirmPassword')}
           />
           <Group justify="flex-end" mt="xs">
-            <Button variant="subtle" color="gray" onClick={onClose}>
+            <Button variant="subtle" color="gray" onClick={closeModal}>
               取消
             </Button>
             <Button type="submit" loading={saving}>

@@ -47,13 +47,13 @@ export interface NavSection {
 interface MenuDefinition {
   label: string;
   icon: NavIcon;
-  permission?: string;
 }
 
 /** 一条记录同时定义路由与菜单项；routes 中没有 menu 的条目只注册路由。 */
 export interface AppRouteConfig {
   path: string;
   element: ReactNode;
+  permission?: string;
   menu?: MenuDefinition;
 }
 
@@ -74,12 +74,14 @@ export const appRouteSections: AppRouteSection[] = [
       {
         path: '/apps',
         element: <AppsPage />,
-        menu: { label: '应用管理', icon: IconAppWindow, permission: 'app:list' },
+        permission: 'app:list',
+        menu: { label: '应用管理', icon: IconAppWindow },
       },
       {
         path: '/icons',
         element: <IconsPage />,
-        menu: { label: '图标管理', icon: IconPhoto, permission: 'icon:read' },
+        permission: 'icon:read',
+        menu: { label: '图标管理', icon: IconPhoto },
       },
     ],
   },
@@ -89,22 +91,26 @@ export const appRouteSections: AppRouteSection[] = [
       {
         path: '/users',
         element: <UsersPage />,
-        menu: { label: '用户管理', icon: IconUsers, permission: 'user:read' },
+        permission: 'user:read',
+        menu: { label: '用户管理', icon: IconUsers },
       },
       {
         path: '/groups',
         element: <GroupsPage />,
-        menu: { label: '群组管理', icon: IconHierarchy, permission: 'group:read' },
+        permission: 'group:read',
+        menu: { label: '群组管理', icon: IconHierarchy },
       },
       {
         path: '/permissions',
         element: <PermissionsPage />,
-        menu: { label: '权限管理', icon: IconKey, permission: 'permission:read' },
+        permission: 'permission:read',
+        menu: { label: '权限管理', icon: IconKey },
       },
       {
         path: '/sessions',
         element: <SessionsPage />,
-        menu: { label: '会话管理', icon: IconDeviceDesktop, permission: 'session:read' },
+        permission: 'session:read',
+        menu: { label: '会话管理', icon: IconDeviceDesktop },
       },
     ],
   },
@@ -114,27 +120,32 @@ export const appRouteSections: AppRouteSection[] = [
       {
         path: '/audit-logs',
         element: <AuditLogsPage />,
-        menu: { label: '审计日志', icon: IconClipboardList, permission: 'audit:read' },
+        permission: 'audit:read',
+        menu: { label: '审计日志', icon: IconClipboardList },
       },
       {
         path: '/system-logs',
         element: <SystemLogsPage />,
-        menu: { label: '系统日志', icon: IconLogs, permission: 'log:read' },
+        permission: 'log:read',
+        menu: { label: '系统日志', icon: IconLogs },
       },
       {
         path: '/system-status',
         element: <SystemStatusPage />,
-        menu: { label: '系统状态', icon: IconActivity, permission: 'system:read' },
+        permission: 'system:read',
+        menu: { label: '系统状态', icon: IconActivity },
       },
       {
         path: '/jobs',
         element: <JobsPage />,
-        menu: { label: '任务管理', icon: IconClock, permission: 'job:read' },
+        permission: 'job:read',
+        menu: { label: '任务管理', icon: IconClock },
       },
       {
         path: '/settings',
         element: <SettingsPage />,
-        menu: { label: '系统设置', icon: IconSettings, permission: 'settings:read' },
+        permission: 'settings:read',
+        menu: { label: '系统设置', icon: IconSettings },
       },
     ],
   },
@@ -156,7 +167,9 @@ export const protectedRoutes = [...appRouteSections.flatMap((section) => section
 /** 菜单由同一条路由配置生成，to 不再单独维护。 */
 export const menuSections: NavSection[] = appRouteSections.map((section) => ({
   label: section.label,
-  items: section.routes.flatMap((route) => (route.menu ? [{ ...route.menu, to: route.path }] : [])),
+  items: section.routes.flatMap((route) =>
+    route.menu ? [{ ...route.menu, to: route.path, permission: route.permission }] : [],
+  ),
 }));
 
 export function getVisibleMenuSections(can: (permission: string) => boolean): NavSection[] {

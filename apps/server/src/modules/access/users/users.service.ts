@@ -1,11 +1,13 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
+import { hashPassword } from '@workspace/auth';
+import { randomUUID } from 'node:crypto';
 import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import type { UpdateUserDto, UserQueryDto } from './dto/users.dto';
+import type { CreateUserDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
 
 const userSummarySelect = {
   id: true,
@@ -73,6 +75,57 @@ export class UsersService {
       items: users.map(serializeUser),
       pagination: getPagination(query.page, query.pageSize, total),
     };
+  }
+
+  async create(actor: AuthUser, input: CreateUserDto) {
+    const email = input.email.trim().toLowerCase();
+    const name = input.name.trim();
+    const duplicate = await this.prisma.db.user.findUnique({ where: { email } });
+    if (duplicate) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'USER_EMAIL_TAKEN',
+        message: '该邮箱已被使用',
+      });
+    }
+    const passwordHash = await hashPassword(input.password);
+    const userId = randomUUID();
+
+    return this.prisma.db.$transaction(async (tx) => {
+      const members = await tx.group.findUnique({ where: { systemKey: 'members' } });
+      const user = await tx.user.create({
+        data: {
+          id: userId,
+          name,
+          email,
+          emailVerified: true,
+          accounts: {
+            create: { accountId: userId, providerId: 'credential', password: passwordHash },
+          },
+          preference: { create: {} },
+          ...(members ? { groupMemberships: { create: { groupId: members.id } } } : {}),
+        },
+        select: { id: true, name: true, email: true },
+      });
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          actorName: actor.name,
+          action: 'user.create',
+          resourceType: 'USER',
+          resourceId: user.id,
+          resourceName: user.name,
+          status: 'SUCCESS',
+          description: '创建用户账号',
+          after: {
+            email: user.email,
+            group: members?.name ?? null,
+          },
+        },
+        tx,
+      );
+      return user;
+    });
   }
 
   async me(user: AuthUser) {

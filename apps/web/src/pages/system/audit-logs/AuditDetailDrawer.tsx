@@ -2,6 +2,7 @@ import { Badge, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '@/components/common/ui';
 import { api } from '@/lib/api-client';
+import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
 import type { AuditLogItem } from '@/lib/types';
 
@@ -56,7 +57,9 @@ export function AuditDetailDrawer({
       ) : detailQuery.data ? (
         <Stack gap="md">
           <div>
-            <Title order={3}>{detailQuery.data.description || detailQuery.data.action}</Title>
+            <Title order={3}>
+              {detailQuery.data.description || formatAuditAction(detailQuery.data.action)}
+            </Title>
             <Text size="xs" c="dimmed" ff="monospace" mt={4}>
               {detailQuery.data.action}
             </Text>
@@ -68,7 +71,7 @@ export function AuditDetailDrawer({
                   结果
                 </Text>
                 <Badge size="xs" color={statusColors[detailQuery.data.status] ?? 'gray'}>
-                  {detailQuery.data.status}
+                  {formatAuditStatus(detailQuery.data.status)}
                 </Badge>
               </Group>
               <Group justify="space-between">

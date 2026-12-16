@@ -18,9 +18,9 @@ export function NotFoundPage() {
             </Text>
             。它可能已被移动，或链接输入有误。
           </Text>
-          <Link to="/dashboard">
-            <Button>返回仪表盘</Button>
-          </Link>
+          <Button component={Link} to="/dashboard">
+            返回仪表盘
+          </Button>
         </Stack>
       </Paper>
     </Center>

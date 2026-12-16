@@ -69,6 +69,18 @@ export class CategoriesService {
         message: '分类不存在',
       });
     }
+    if (input.name !== undefined) {
+      const duplicate = await this.prisma.db.category.findFirst({
+        where: { name: input.name.trim(), id: { not: id } },
+      });
+      if (duplicate) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'CATEGORY_NAME_TAKEN',
+          message: '分类名称已存在',
+        });
+      }
+    }
     return this.prisma.db.$transaction(async (tx) => {
       const category = await tx.category.update({
         where: { id },

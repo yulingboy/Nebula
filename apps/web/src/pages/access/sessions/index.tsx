@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActionIcon,
   Badge,
@@ -15,7 +15,7 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconDeviceDesktop, IconLogout, IconSearch } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   EmptyState,
   ErrorState,
@@ -36,7 +36,6 @@ export function SessionsPage() {
   const [search] = useDebouncedValue(searchInput, 300);
   const [active, setActive] = useState<string | null>('true');
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [search, active]);
 
   const query = useQuery({
     queryKey: ['sessions', { page, search, active }],
@@ -47,6 +46,7 @@ export function SessionsPage() {
         search: search || undefined,
         active: active ?? undefined,
       }),
+    placeholderData: keepPreviousData,
   });
   const revoke = useMutation({
     mutationFn: (session: SessionItem) => api.delete(`/sessions/${session.id}`),
@@ -88,7 +88,10 @@ export function SessionsPage() {
           placeholder="搜索用户、IP 或 User-Agent"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setSearchInput(event.currentTarget.value);
+            setPage(1);
+          }}
           w={{ base: '100%', sm: 300 }}
         />
         <Select
@@ -99,7 +102,10 @@ export function SessionsPage() {
             { value: 'false', label: '已过期会话' },
           ]}
           value={active}
-          onChange={setActive}
+          onChange={(value) => {
+            setActive(value);
+            setPage(1);
+          }}
           w={160}
         />
         <div className="flex-1" />

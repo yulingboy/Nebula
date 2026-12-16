@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   Center,
@@ -14,9 +14,10 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconApps, IconFolderPlus, IconPlus, IconSearch } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppAccessModal } from './AppAccessModal';
 import { AppFormModal } from './AppFormModal';
+import { AppOwnerModal } from './AppOwnerModal';
 import { CategoriesModal } from './CategoriesModal';
 import {
   EmptyState,
@@ -42,9 +43,8 @@ export function AppsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AppItem | null>(null);
   const [accessApp, setAccessApp] = useState<AppItem | null>(null);
+  const [ownerApp, setOwnerApp] = useState<AppItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
-
-  useEffect(() => setPage(1), [search, categoryId, favoritesOnly]);
 
   const listQuery = useQuery({
     queryKey: ['apps', { page, search, categoryId, favoritesOnly }],
@@ -56,6 +56,7 @@ export function AppsPage() {
         categoryId: categoryId ?? undefined,
         favorite: favoritesOnly ? true : undefined,
       }),
+    placeholderData: keepPreviousData,
   });
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
@@ -148,21 +149,30 @@ export function AppsPage() {
           placeholder="搜索名称、描述或 URL"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setSearchInput(event.currentTarget.value);
+            setPage(1);
+          }}
           w={{ base: '100%', sm: 280 }}
         />
         <Select
           placeholder="全部分类"
           data={categoryData}
           value={categoryId}
-          onChange={setCategoryId}
+          onChange={(value) => {
+            setCategoryId(value);
+            setPage(1);
+          }}
           clearable
           w={160}
         />
         <Switch
           label="仅收藏"
           checked={favoritesOnly}
-          onChange={(event) => setFavoritesOnly(event.currentTarget.checked)}
+          onChange={(event) => {
+            setFavoritesOnly(event.currentTarget.checked);
+            setPage(1);
+          }}
         />
         <div className="flex-1" />
         {listQuery.data ? (
@@ -210,6 +220,7 @@ export function AppsPage() {
                 onFavorite={() => favoriteMutation.mutate(app)}
                 onEdit={() => openEdit(app)}
                 onAccess={() => setAccessApp(app)}
+                onTransferOwner={can('app:manage-all') ? () => setOwnerApp(app) : undefined}
                 onDelete={() => deleteApp(app)}
               />
             ))}
@@ -241,6 +252,7 @@ export function AppsPage() {
       {categoriesOpen ? <CategoriesModal onClose={() => setCategoriesOpen(false)} /> : null}
 
       {accessApp ? <AppAccessModal app={accessApp} onClose={() => setAccessApp(null)} /> : null}
+      {ownerApp ? <AppOwnerModal app={ownerApp} onClose={() => setOwnerApp(null)} /> : null}
     </PageContainer>
   );
 }

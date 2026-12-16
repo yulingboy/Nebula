@@ -5,7 +5,7 @@ import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import type { AppQueryDto, CreateAppDto, UpdateAppDto } from './dto/apps.dto';
+import type { AppQueryDto, CreateAppDto, TransferAppOwnerDto, UpdateAppDto } from './dto/apps.dto';
 import { appInclude, appNotFound, appSnapshot, getAppAccess, serializeApp } from './app.shared';
 
 @Injectable()
@@ -76,7 +76,7 @@ export class AppsService {
     return serializeApp(app, access);
   }
 
-  private async assertCategory(categoryId: string | undefined, tx = this.prisma.db) {
+  private async assertCategory(categoryId: string | null | undefined, tx = this.prisma.db) {
     if (!categoryId) return;
     const category = await tx.category.findUnique({ where: { id: categoryId } });
     if (!category) {
@@ -145,7 +145,7 @@ export class AppsService {
         data: {
           ...(input.name !== undefined ? { name: input.name.trim() } : {}),
           ...(input.description !== undefined
-            ? { description: input.description.trim() || null }
+            ? { description: input.description?.trim() || null }
             : {}),
           ...(input.url !== undefined ? { url: input.url } : {}),
           ...(input.icon !== undefined ? { icon: input.icon.trim() || null } : {}),
@@ -170,6 +170,61 @@ export class AppsService {
       );
       const nextAccess = await getAppAccess(this.authorization, actor.id, updated);
       return serializeApp(updated, nextAccess);
+    });
+  }
+
+  async transferOwner(actor: AuthUser, id: string, input: TransferAppOwnerDto) {
+    return this.prisma.db.$transaction(async (tx) => {
+      const [app, owner] = await Promise.all([
+        tx.app.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            name: true,
+            createdById: true,
+            createdBy: { select: { name: true } },
+          },
+        }),
+        tx.user.findUnique({
+          where: { id: input.ownerId },
+          select: { id: true, name: true, disabledAt: true },
+        }),
+      ]);
+      if (!app) throw appNotFound();
+      if (!owner) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'USER_NOT_FOUND',
+          message: '新所有者不存在',
+        });
+      }
+      if (owner.disabledAt) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'OWNER_DISABLED',
+          message: '不能把应用转移给已禁用的用户',
+        });
+      }
+      if (app.createdById === owner.id) {
+        return { success: true, ownerId: owner.id };
+      }
+      await tx.app.update({ where: { id }, data: { createdById: owner.id } });
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          actorName: actor.name,
+          action: 'app.owner.transfer',
+          resourceType: 'APP',
+          resourceId: id,
+          resourceName: app.name,
+          status: 'SUCCESS',
+          description: '转移应用所有者',
+          before: { ownerId: app.createdById, ownerName: app.createdBy.name },
+          after: { ownerId: owner.id, ownerName: owner.name },
+        },
+        tx,
+      );
+      return { success: true, ownerId: owner.id };
     });
   }
 

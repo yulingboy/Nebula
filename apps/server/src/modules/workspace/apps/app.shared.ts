@@ -23,6 +23,7 @@ export function appSnapshot(app: {
 /** 应用读模型统一 include；favorite 状态按当前用户过滤。 */
 export function appInclude(userId: string) {
   return {
+    createdBy: { select: { name: true } },
     category: { select: { id: true, name: true, color: true } },
     groupAccess: {
       include: { group: { select: groupSummarySelect } },
@@ -85,6 +86,7 @@ export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
     categoryId: app.categoryId,
     category: app.category,
     createdById: app.createdById,
+    ownerName: app.createdBy.name,
     createdAt: app.createdAt,
     updatedAt: app.updatedAt,
     access: app.groupAccess.map((grant) => ({

@@ -10,6 +10,7 @@ import {
   IsUrl,
   IsUUID,
   Length,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -35,13 +36,14 @@ export class AppQueryDto extends PaginationQueryDto {
 
 export class CreateAppDto {
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(1, 100)
   name!: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  description?: string;
+  description?: string | null;
 
   @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
   @MaxLength(2000)
@@ -54,19 +56,20 @@ export class CreateAppDto {
 
   @IsOptional()
   @IsUUID('4')
-  categoryId?: string;
+  categoryId?: string | null;
 }
 
 export class UpdateAppDto {
   @IsOptional()
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(1, 100)
   name?: string;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  description?: string;
+  description?: string | null;
 
   @IsOptional()
   @IsUrl({ require_protocol: true, protocols: ['http', 'https'] })
@@ -80,7 +83,7 @@ export class UpdateAppDto {
 
   @IsOptional()
   @IsUUID('4')
-  categoryId?: string;
+  categoryId?: string | null;
 }
 
 export class AppAccessGrantDto {
@@ -100,8 +103,14 @@ export class SetAppAccessDto {
   grants!: AppAccessGrantDto[];
 }
 
+export class TransferAppOwnerDto {
+  @IsUUID('4')
+  ownerId!: string;
+}
+
 export class CreateCategoryDto {
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(1, 60)
   name!: string;
 
@@ -114,11 +123,12 @@ export class CreateCategoryDto {
 export class UpdateCategoryDto {
   @IsOptional()
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(1, 60)
   name?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(7)
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'color 必须是 #RRGGBB 格式' })
   color?: string;
 }

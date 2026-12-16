@@ -140,7 +140,7 @@ export function EmptyState({
 
 export function InlineStats({ items }: { items: Array<{ label: string; value: ReactNode }> }) {
   return (
-    <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map((item) => (
         <Paper key={item.label} p="md" radius="md">
           <Text size="xs" c="dimmed">

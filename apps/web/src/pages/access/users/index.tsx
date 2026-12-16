@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActionIcon,
   Avatar,
   Badge,
+  Button,
   Center,
   Group,
   Menu,
@@ -15,8 +16,16 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconDots, IconSearch, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  IconDots,
+  IconPencil,
+  IconSearch,
+  IconTrash,
+  IconUserCheck,
+  IconUserOff,
+  IconUserPlus,
+} from '@tabler/icons-react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   EmptyState,
   ErrorState,
@@ -29,6 +38,7 @@ import { useCan, useMe } from '@/hooks/use-me';
 import { api, getErrorMessage } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import type { Paginated, UserItem } from '@/lib/types';
+import { UserFormModal } from './UserFormModal';
 
 export function UsersPage() {
   const me = useMe();
@@ -38,7 +48,7 @@ export function UsersPage() {
   const [search] = useDebouncedValue(searchInput, 300);
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [search, status]);
+  const [editingUser, setEditingUser] = useState<UserItem | null | undefined>(undefined);
 
   const usersQuery = useQuery({
     queryKey: ['users', { page, search, status }],
@@ -49,6 +59,7 @@ export function UsersPage() {
         search: search || undefined,
         status: status === 'all' ? undefined : status,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const refresh = async () => {
@@ -105,18 +116,31 @@ export function UsersPage() {
       <PageHeader
         title="用户管理"
         description="管理用户账号与登录状态。系统不设置角色，实际访问权限由群组及其资源 ACL 决定。"
+        actions={
+          can('user:manage') ? (
+            <Button leftSection={<IconUserPlus size={16} />} onClick={() => setEditingUser(null)}>
+              新建用户
+            </Button>
+          ) : undefined
+        }
       />
       <Group mb="md" gap="sm" wrap="wrap" className="shrink-0">
         <TextInput
           placeholder="搜索姓名或邮箱"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setSearchInput(event.currentTarget.value);
+            setPage(1);
+          }}
           w={{ base: '100%', sm: 280 }}
         />
         <SegmentedControl
           value={status}
-          onChange={setStatus}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
           data={[
             { label: '全部用户', value: 'all' },
             { label: '启用', value: 'active' },
@@ -231,6 +255,13 @@ export function UsersPage() {
                             </Menu.Target>
                             <Menu.Dropdown>
                               <Menu.Item
+                                leftSection={<IconPencil size={15} />}
+                                onClick={() => setEditingUser(user)}
+                              >
+                                编辑资料
+                              </Menu.Item>
+                              <Menu.Divider />
+                              <Menu.Item
                                 disabled={isSelf}
                                 leftSection={
                                   disabled ? <IconUserCheck size={15} /> : <IconUserOff size={15} />
@@ -288,6 +319,13 @@ export function UsersPage() {
           ) : null}
         </>
       )}
+      {editingUser !== undefined ? (
+        <UserFormModal
+          editing={editingUser}
+          onClose={() => setEditingUser(undefined)}
+          onSaved={() => setEditingUser(undefined)}
+        />
+      ) : null}
     </PageContainer>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   Badge,
@@ -14,7 +14,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { IconDownload, IconExternalLink, IconSearch } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   EmptyState,
   ErrorState,
@@ -26,6 +26,7 @@ import {
 import { AuditDetailDrawer, statusColors } from './AuditDetailDrawer';
 import { useCan } from '@/hooks/use-me';
 import { api, downloadFromApi, getErrorMessage } from '@/lib/api-client';
+import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
 import type { AuditLogItem, Paginated } from '@/lib/types';
 
@@ -37,7 +38,6 @@ export function AuditLogsPage() {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  useEffect(() => setPage(1), [search, status]);
 
   const query = useQuery({
     queryKey: ['audit-logs', { page, search, status }],
@@ -48,6 +48,7 @@ export function AuditLogsPage() {
         search: search || undefined,
         status: status ?? undefined,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const exportCsv = async () => {
@@ -101,7 +102,10 @@ export function AuditLogsPage() {
           placeholder="搜索操作、操作人、资源或请求 ID"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setSearchInput(event.currentTarget.value);
+            setPage(1);
+          }}
           w={{ base: '100%', sm: 340 }}
         />
         <Select
@@ -113,7 +117,10 @@ export function AuditLogsPage() {
             { value: 'DENIED', label: '拒绝' },
           ]}
           value={status}
-          onChange={setStatus}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
           w={140}
         />
         <div className="flex-1" />
@@ -163,7 +170,7 @@ export function AuditLogsPage() {
                   </Table.Td>
                   <Table.Td>
                     <Text size="xs" ff="monospace">
-                      {log.action}
+                      {formatAuditAction(log.action)}
                     </Text>
                   </Table.Td>
                   <Table.Td>
@@ -174,7 +181,7 @@ export function AuditLogsPage() {
                   </Table.Td>
                   <Table.Td>
                     <Badge size="xs" variant="light" color={statusColors[log.status] ?? 'gray'}>
-                      {log.status}
+                      {formatAuditStatus(log.status)}
                     </Badge>
                   </Table.Td>
                   <Table.Td>

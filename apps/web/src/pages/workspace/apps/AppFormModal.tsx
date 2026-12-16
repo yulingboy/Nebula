@@ -52,8 +52,8 @@ export function AppFormModal({
       const payload = {
         name: values.name.trim(),
         url: values.url.trim(),
-        description: values.description.trim() || undefined,
-        categoryId: values.categoryId ?? undefined,
+        description: values.description.trim(),
+        categoryId: values.categoryId,
       };
       return editing
         ? api.patch<AppItem>(`/apps/${editing.id}`, payload)

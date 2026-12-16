@@ -75,4 +75,6 @@ export interface AuthMeDto {
 export interface SetupStatusDto {
   initialized: boolean;
   userCount: number;
+  siteName: string;
+  siteDescription: string;
 }

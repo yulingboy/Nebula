@@ -2,6 +2,7 @@ import { Badge, Paper, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconClipboardList } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import { EmptyState, ScrollRegion, SectionTitle } from '@/components/common/ui';
+import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatRelative } from '@/lib/format';
 import type { AuditSummary } from '@/lib/types';
 
@@ -40,7 +41,7 @@ export function RecentActivitySection({ items }: { items: AuditSummary[] }) {
                   </ThemeIcon>
                   <div className="min-w-0 flex-1">
                     <Text size="sm" fw={500} truncate>
-                      {item.action}
+                      {formatAuditAction(item.action)}
                       <Text span c="dimmed" fw={400}>
                         {' '}
                         · {item.resourceName ?? '—'}
@@ -55,7 +56,7 @@ export function RecentActivitySection({ items }: { items: AuditSummary[] }) {
                     color={item.status === 'SUCCESS' ? 'green' : 'red'}
                     variant="light"
                   >
-                    {item.status}
+                    {formatAuditStatus(item.status)}
                   </Badge>
                 </div>
               ))}

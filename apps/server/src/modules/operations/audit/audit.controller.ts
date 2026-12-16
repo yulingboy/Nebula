@@ -7,11 +7,7 @@ import { RequirePermissions } from '../../../common/decorators/require-permissio
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuditService } from './audit.service';
 import { AuditQueryDto } from './dto/audit-query.dto';
-
-function csvCell(value: unknown): string {
-  const text = value === null || value === undefined ? '' : String(value);
-  return `"${text.replaceAll('"', '""').replace(/\r?\n/g, ' ')}"`;
-}
+import { csvCell } from './audit-csv';
 
 @ApiTags('审计日志')
 @Controller('v1/audit-logs')

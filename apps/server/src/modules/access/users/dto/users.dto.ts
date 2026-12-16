@@ -1,5 +1,14 @@
-import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  MaxLength,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination.dto';
 
 export class UserQueryDto extends PaginationQueryDto {
@@ -15,12 +24,28 @@ export class UserQueryDto extends PaginationQueryDto {
 export class UpdateUserDto {
   @IsOptional()
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(2, 80)
   name?: string;
 
   @IsOptional()
   @IsBoolean()
   disabled?: boolean;
+}
+
+export class CreateUserDto {
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Length(2, 80)
+  name!: string;
+
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @Length(10, 128)
+  password!: string;
 }
 
 export class UserIdParamDto {

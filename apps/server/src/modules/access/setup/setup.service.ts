@@ -15,6 +15,7 @@ import { hashPassword } from '@workspace/auth';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
+import { SettingsService } from '../../operations/settings/settings.service';
 import type { InitializeSetupDto } from './setup.dto';
 
 @Injectable()
@@ -23,16 +24,23 @@ export class SetupService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
-  async status(): Promise<{ initialized: boolean; userCount: number }> {
-    const [userCount, setting] = await Promise.all([
+  async status() {
+    const [userCount, setting, values] = await Promise.all([
       this.prisma.db.user.count(),
       this.prisma.db.systemSetting.findUnique({ where: { key: 'setup.initialized' } }),
+      this.settings.getValues(),
     ]);
     // 实际存在用户就视为已初始化，避免历史数据缺少 setup.initialized
     // 标记时把管理员再次引导到已失效的 /setup 流程。
-    return { initialized: userCount > 0 || Boolean(setting), userCount };
+    return {
+      initialized: userCount > 0 || Boolean(setting),
+      userCount,
+      siteName: String(values['general.siteName'] ?? 'Workspace'),
+      siteDescription: String(values['general.siteDescription'] ?? ''),
+    };
   }
 
   private assertSetupToken(provided: string): void {

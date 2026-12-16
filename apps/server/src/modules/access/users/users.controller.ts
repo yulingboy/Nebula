@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import type { AuthUser } from '../../../common/types/auth-user';
-import { UpdateUserDto, UserQueryDto } from './dto/users.dto';
+import { CreateUserDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('用户')
@@ -26,6 +26,12 @@ export class UsersController {
   @RequirePermissions('user:read')
   list(@Query() query: UserQueryDto) {
     return this.users.list(query);
+  }
+
+  @Post()
+  @RequirePermissions('user:manage')
+  create(@CurrentUser() actor: AuthUser, @Body() input: CreateUserDto) {
+    return this.users.create(actor, input);
   }
 
   @Get(':id/permissions')
