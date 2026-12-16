@@ -84,11 +84,18 @@ docker compose --env-file .env.production up -d --build
 │   ├── api/                    # NestJS 11 + Express + Prisma + Better Auth
 │   │   ├── src/core/           # config / database / redis / auth / context / authorization
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
-│   │   ├── src/modules/        # audit、apps、boards、groups、users、settings …
+│   │   ├── src/modules/
+│   │   │   ├── access/         # users、groups、permissions、sessions、setup
+│   │   │   ├── workspace/      # apps、boards、dashboard、icons
+│   │   │   └── operations/     # audit、settings、health、jobs
 │   │   └── test/
 │   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 8 + Tailwind v4
-│       └── src/{app,components,hooks,lib,styles}
-│           └── routes/<route>/index.tsx   # 每个路由一个目录，入口为 index
+│       └── src/
+│           ├── app/            # React 根、主题与全局 Provider
+│           ├── components/     # common / layout / widgets 可复用组件
+│           ├── pages/          # <域>/<页面>/index.tsx，按业务域组织页面实现
+│           ├── routes/index.tsx # 仅路由表，引用 pages
+│           └── hooks/ lib/ styles/
 ├── packages/
 │   ├── database/               # 多文件 Prisma Schema、迁移、seed、生成 Client
 │   ├── auth/                   # Better Auth 配置与 Prisma/Session/Redis 集成
@@ -153,7 +160,8 @@ docker compose --env-file .env.production up -d --build
 
 ### 6. 前端
 
-- React Router 7；每个路由一个目录，入口为 `index.tsx`（例如 `routes/dashboard/index.tsx`）；14 个菜单入口按权限过滤。
+- React Router 7；`routes/index.tsx` 只放路由表，页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；14 个菜单入口按权限过滤。
+- 后端 `modules/` 按 `access`（身份与授权）、`workspace`（应用/看板等）、`operations`（审计/设置/运维）三个领域聚合，每个领域有聚合 module；较大的 service 按职责拆分，单文件保持在约 300 行以内（样例数据/类型定义等声明除外）。
 - 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
 - 顶部：菜单搜索（Popover 结果）、主题切换（浅色/深色/跟随系统）、用户菜单与退出。

@@ -5,7 +5,9 @@
 > 项目暂定名称：Workspace
 
 > **实施变更备注（2026-12-16 后续调整）**：当前代码已按后续确认调整：前端路由改用
-> React Router（每个路由一个目录，入口为 `index.tsx`）；邀请功能整体移除；
+> React Router（`routes/index.tsx` 只保留路由配置，页面实现按业务域放在
+> `pages/<域>/<页面>/index.tsx`，后端 `modules` 按 `access/workspace/operations`
+> 三个领域聚合）；邀请功能整体移除；
 > 桌面端采用固定视口，页面本身不滚动，仅表格/数据区域内部滚动。
 > 下文相关章节保留为最初的架构讨论基准。
 
@@ -706,7 +708,7 @@ Redis 不可用时，业务缓存可回源；身份认证或限流等安全功�
 结论：审计必须实现，首版采用自定义 `AuditModule`。第三方包可在未来评估，但需满足 Bun、Prisma 事务、Better Auth 事件、字段脱敏及权限控制要求，不能只依赖 HTTP 拦截器记录业务修改。
 
 ```text
-modules/audit/
+modules/operations/audit/
 ├── audit.module.ts
 ├── audit.controller.ts
 ├── audit.service.ts

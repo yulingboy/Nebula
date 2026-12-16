@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Avatar,
@@ -8,244 +8,32 @@ import {
   Drawer,
   Group,
   Menu,
-  Modal,
-  PasswordInput,
-  Popover,
-  ScrollArea,
-  Stack,
-  Button,
   Text,
-  TextInput,
   Tooltip,
   UnstyledButton,
   useMantineColorScheme,
 } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import {
-  IconActivity,
-  IconAppWindow,
   IconChevronLeft,
   IconChevronRight,
-  IconClipboardList,
-  IconClock,
   IconDeviceDesktop,
-  IconHierarchy,
-  IconKey,
-  IconLayoutDashboard,
-  IconLayoutGrid,
-  IconLogs,
   IconLogout,
   IconLock,
   IconMoon,
-  IconPhoto,
-  IconPlug,
-  IconSearch,
-  IconSettings,
   IconSun,
   IconUserCircle,
-  IconUsers,
 } from '@tabler/icons-react';
-import { useForm } from '@mantine/form';
-import { notifications } from '@mantine/notifications';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
 import { initials } from '@/lib/format';
 import { useCan, useMe } from '@/hooks/use-me';
-
-type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
-
-interface NavItem {
-  label: string;
-  to: string;
-  icon: NavIcon;
-  permission?: string;
-}
-
-interface NavSection {
-  label: string;
-  items: NavItem[];
-}
-
-function ChangePasswordModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const form = useForm({
-    initialValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-    validate: {
-      currentPassword: (value) => (value.length > 0 ? null : '请输入当前密码'),
-      newPassword: (value) => (value.length >= 10 ? null : '新密码至少需要 10 个字符'),
-      confirmPassword: (value, values) =>
-        value === values.newPassword ? null : '两次输入的新密码不一致',
-    },
-  });
-  const submit = form.onSubmit(async (values) => {
-    setSaving(true);
-    setError(null);
-    try {
-      const result = await authClient.changePassword({
-        currentPassword: values.currentPassword,
-        newPassword: values.newPassword,
-        revokeOtherSessions: true,
-      });
-      if (result.error) {
-        setError(result.error.message ?? '修改密码失败');
-        return;
-      }
-      form.reset();
-      notifications.show({
-        title: '密码已修改',
-        message: '其他设备上的会话已失效',
-        color: 'green',
-      });
-      onClose();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '修改密码失败');
-    } finally {
-      setSaving(false);
-    }
-  });
-  return (
-    <Modal opened={opened} onClose={onClose} title="修改密码" centered>
-      <Text size="sm" c="dimmed" mb="md">
-        默认密码 123456 仅用于初始登录，请尽快改成至少 10
-        个字符的强密码。修改后其他设备会话会被撤销。
-      </Text>
-      <form onSubmit={submit}>
-        <Stack gap="sm">
-          {error ? (
-            <Text size="sm" c="red">
-              {error}
-            </Text>
-          ) : null}
-          <PasswordInput
-            label="当前密码"
-            autoComplete="current-password"
-            required
-            {...form.getInputProps('currentPassword')}
-          />
-          <PasswordInput
-            label="新密码"
-            autoComplete="new-password"
-            required
-            {...form.getInputProps('newPassword')}
-          />
-          <PasswordInput
-            label="确认新密码"
-            autoComplete="new-password"
-            required
-            {...form.getInputProps('confirmPassword')}
-          />
-          <Group justify="flex-end" mt="xs">
-            <Button variant="subtle" color="gray" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={saving}>
-              修改密码
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
-  );
-}
-
-const NAV_SECTIONS: NavSection[] = [
-  {
-    label: '工作空间',
-    items: [
-      { label: '仪表盘', to: '/dashboard', icon: IconLayoutDashboard },
-      { label: '应用管理', to: '/apps', icon: IconAppWindow, permission: 'app:list' },
-      { label: '组件管理', to: '/widgets', icon: IconLayoutGrid, permission: 'widget:use' },
-      { label: '服务集成', to: '/integrations', icon: IconPlug, permission: 'integration:list' },
-      { label: '图标管理', to: '/icons', icon: IconPhoto, permission: 'icon:read' },
-    ],
-  },
-  {
-    label: '访问控制',
-    items: [
-      { label: '用户管理', to: '/users', icon: IconUsers, permission: 'user:read' },
-      { label: '群组管理', to: '/groups', icon: IconHierarchy, permission: 'group:read' },
-      { label: '权限管理', to: '/permissions', icon: IconKey, permission: 'permission:read' },
-      { label: '会话管理', to: '/sessions', icon: IconDeviceDesktop, permission: 'session:read' },
-    ],
-  },
-  {
-    label: '系统管理',
-    items: [
-      { label: '审计日志', to: '/audit-logs', icon: IconClipboardList, permission: 'audit:read' },
-      { label: '系统日志', to: '/system-logs', icon: IconLogs, permission: 'log:read' },
-      { label: '系统状态', to: '/system-status', icon: IconActivity, permission: 'system:read' },
-      { label: '任务管理', to: '/jobs', icon: IconClock, permission: 'job:read' },
-      { label: '系统设置', to: '/settings', icon: IconSettings, permission: 'settings:read' },
-    ],
-  },
-];
-
-function SidebarContent({
-  collapsed,
-  pathname,
-  onNavigate,
-}: {
-  collapsed: boolean;
-  pathname: string;
-  onNavigate?: () => void;
-}) {
-  return (
-    <ScrollArea type="scroll" className="h-full" offsetScrollbars={false}>
-      <div className="pb-4">
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.label}>
-            {collapsed ? (
-              <Divider mx="md" my="sm" />
-            ) : (
-              <div className="ws-nav-section">{section.label}</div>
-            )}
-            <div className="px-2">
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  pathname === item.to ||
-                  (item.to === '/dashboard' && pathname.startsWith('/boards'));
-                const link = (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="ws-nav-item"
-                    data-active={active || undefined}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={onNavigate}
-                  >
-                    <Icon size={18} stroke={1.75} className="ws-nav-icon" />
-                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                  </Link>
-                );
-                return collapsed ? (
-                  <Tooltip key={item.to} label={item.label} position="right" withArrow>
-                    {link}
-                  </Tooltip>
-                ) : (
-                  link
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-    </ScrollArea>
-  );
-}
-
-function Brand() {
-  return (
-    <Link to="/dashboard" className="flex items-center gap-2.5">
-      <img src="/favicon.svg" alt="" width={28} height={28} className="rounded-md" />
-      <Text fw={700} size="md" className="tracking-tight">
-        Workspace
-      </Text>
-    </Link>
-  );
-}
+import { Brand } from './Brand';
+import { MenuSearch } from './MenuSearch';
+import { ChangePasswordModal } from './ChangePasswordModal';
+import { NAV_SECTIONS } from './navigation';
+import { SidebarContent } from './SidebarContent';
 
 export function AdminShell() {
   const me = useMe();
@@ -339,64 +127,13 @@ export function AdminShell() {
         >
           <Brand />
         </div>
-        <div className="flex flex-1 justify-center">
-          <Popover
-            opened={searchOpen && searchResults.length > 0}
-            onChange={setSearchOpen}
-            position="bottom"
-            width={330}
-            withinPortal
-          >
-            <Popover.Target>
-              <TextInput
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.currentTarget.value);
-                  setSearchOpen(true);
-                }}
-                onFocus={() => setSearchOpen(true)}
-                onBlur={() => window.setTimeout(() => setSearchOpen(false), 120)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && searchResults[0]) {
-                    setSearch('');
-                    setSearchOpen(false);
-                    void navigate(searchResults[0].to);
-                  }
-                  if (event.key === 'Escape') setSearchOpen(false);
-                }}
-                leftSection={<IconSearch size={15} />}
-                placeholder="搜索菜单…"
-                aria-label="搜索菜单"
-                size="xs"
-                className="w-full max-w-[280px]"
-                visibleFrom="sm"
-              />
-            </Popover.Target>
-            <Popover.Dropdown p={4}>
-              {searchResults.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <UnstyledButton
-                    key={item.to}
-                    className="flex w-full items-center gap-2 rounded px-2 py-2 text-sm hover:bg-[var(--mantine-color-default-hover)]"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      setSearch('');
-                      setSearchOpen(false);
-                      void navigate(item.to);
-                    }}
-                  >
-                    <Icon size={16} />
-                    <span className="flex-1 text-left">{item.label}</span>
-                    <Text size="xs" c="dimmed">
-                      {item.section}
-                    </Text>
-                  </UnstyledButton>
-                );
-              })}
-            </Popover.Dropdown>
-          </Popover>
-        </div>
+        <MenuSearch
+          search={search}
+          setSearch={setSearch}
+          searchOpen={searchOpen}
+          setSearchOpen={setSearchOpen}
+          searchResults={searchResults}
+        />
         <Group gap={4} wrap="nowrap">
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>

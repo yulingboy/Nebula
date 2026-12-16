@@ -20,19 +20,9 @@ import { systemLogBuffer } from './core/logger/system-log-buffer';
 import { RedisModule } from './core/redis/redis.module';
 import { RedisService } from './core/redis/redis.service';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { AuditModule } from './modules/audit/audit.module';
-import { AppsModule } from './modules/apps/apps.module';
-import { BoardsModule } from './modules/boards/boards.module';
-import { DashboardModule } from './modules/dashboard/dashboard.module';
-import { GroupsModule } from './modules/groups/groups.module';
-import { IconsModule } from './modules/icons/icons.module';
-import { JobsModule } from './modules/jobs/jobs.module';
-import { PermissionsModule } from './modules/permissions/permissions.module';
-import { SessionsModule } from './modules/sessions/sessions.module';
-import { SettingsModule } from './modules/settings/settings.module';
-import { SetupModule } from './modules/setup/setup.module';
-import { SystemModule } from './modules/system/system.controller';
-import { UsersModule } from './modules/users/users.module';
+import { AccessModule } from './modules/access/access.module';
+import { OperationsModule } from './modules/operations/operations.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
@@ -102,20 +92,10 @@ import { UsersModule } from './modules/users/users.module';
     RedisModule,
     ContextModule,
     AuthorizationModule,
-    AuditModule,
     AuthModule,
-    SetupModule,
-    UsersModule,
-    GroupsModule,
-    PermissionsModule,
-    SessionsModule,
-    AppsModule,
-    BoardsModule,
-    SettingsModule,
-    SystemModule,
-    JobsModule,
-    DashboardModule,
-    IconsModule,
+    AccessModule,
+    WorkspaceModule,
+    OperationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

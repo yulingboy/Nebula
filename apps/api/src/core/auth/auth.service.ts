@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createWorkspaceAuth, type AuthSessionEvent, type WorkspaceAuth } from '@workspace/auth';
 import { PinoLogger } from 'nestjs-pino';
-import { AuditService } from '../../modules/audit/audit.service';
+import { AuditService } from '../../modules/operations/audit/audit.service';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { getAuthBaseUrl, getTrustedOrigins } from '../config/env';
