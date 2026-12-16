@@ -224,11 +224,9 @@ export function GroupsPage() {
                   </Text>
                   <Text size="xs" c="dimmed">
                     <Text span fw={600} c="var(--mantine-color-text)">
-                      {group.counts.appAccess +
-                        group.counts.boardAccess +
-                        group.counts.integrationAccess}
+                      {group.counts.appAccess}
                     </Text>{' '}
-                    个资源授权
+                    个应用授权
                   </Text>
                 </Group>
               </Paper>

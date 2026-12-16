@@ -65,7 +65,7 @@ export function PermissionsPage() {
     <PageContainer size="wide">
       <PageHeader
         title="权限管理"
-        description="只读权限目录、群组矩阵与用户有效权限诊断。实际授权在群组管理和资源（应用/看板）详情中完成，不在本页直接修改。"
+        description="只读权限目录、群组矩阵与用户有效权限诊断。实际授权在群组管理和应用详情中完成，不在本页直接修改。"
       />
       {definitionsQuery.isPending ? (
         <LoadingState label="正在加载权限目录…" />
@@ -216,7 +216,7 @@ export function PermissionsPage() {
                   <Alert color="gray" variant="light">
                     <Text size="xs">
                       这里展示你有权访问的应用及其群组 ACL；所有者和拥有 app:manage-all
-                      的管理员可绕过 ACL。 看板授权在对应看板的「共享」中查看和编辑。
+                      的管理员可绕过 ACL。
                     </Text>
                   </Alert>
                   {appsQuery.data.items.map((app) => (

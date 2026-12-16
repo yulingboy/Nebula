@@ -10,13 +10,6 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET 至少需要 32 个字符'),
-  INTEGRATION_ENCRYPTION_KEY: z.string().refine((value) => {
-    try {
-      return Buffer.from(value, 'base64').length === 32;
-    } catch {
-      return false;
-    }
-  }, 'INTEGRATION_ENCRYPTION_KEY 必须是 base64 编码的 32 字节密钥'),
   SETUP_TOKEN: z.preprocess(
     (value) => (value === '' ? undefined : value),
     z.string().min(16).optional(),

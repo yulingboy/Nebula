@@ -19,7 +19,7 @@ const userSummarySelect = {
   groupMemberships: {
     include: { group: { select: { id: true, name: true, systemKey: true, color: true } } },
   },
-  _count: { select: { sessions: true, apps: true, boards: true } },
+  _count: { select: { sessions: true, apps: true } },
 } satisfies Prisma.UserSelect;
 
 function serializeUser(user: Prisma.UserGetPayload<{ select: typeof userSummarySelect }>) {
@@ -36,7 +36,6 @@ function serializeUser(user: Prisma.UserGetPayload<{ select: typeof userSummaryS
     counts: {
       sessions: user._count.sessions,
       apps: user._count.apps,
-      boards: user._count.boards,
     },
   };
 }
@@ -185,7 +184,7 @@ export class UsersService {
           id: true,
           name: true,
           email: true,
-          _count: { select: { apps: true, boards: true } },
+          _count: { select: { apps: true } },
         },
       });
       if (!target) {
@@ -195,11 +194,11 @@ export class UsersService {
           message: '用户不存在',
         });
       }
-      if (target._count.apps > 0 || target._count.boards > 0) {
+      if (target._count.apps > 0) {
         throw new ConflictException({
           statusCode: 409,
           code: 'USER_HAS_OWNED_RESOURCES',
-          message: '该用户仍拥有应用或看板，请先转移归属后再删除',
+          message: '该用户仍拥有应用，请先转移归属后再删除',
         });
       }
       await tx.user.delete({ where: { id: targetId } });

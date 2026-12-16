@@ -31,7 +31,6 @@ model App {
   iconAsset         MediaAsset?       @relation(fields: [iconId], references: [id], onDelete: SetNull)
   groupAccess       AppGroupAccess[]
   favorites         AppFavorite[]
-  widgetInstances   WidgetInstance[]
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

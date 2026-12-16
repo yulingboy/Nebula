@@ -16,7 +16,6 @@
     "baseUrl": ".",
     "paths": {
       "@workspace/permissions": ["packages/permissions/src/index.ts"],
-      "@workspace/widgets": ["packages/widgets/src/index.ts"],
       "@workspace/database": ["packages/database/src/index.ts"],
       "@workspace/database/*": ["packages/database/src/*"],
       "@workspace/contracts": ["packages/contracts/src/index.ts"],

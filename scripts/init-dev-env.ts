@@ -21,7 +21,6 @@ try {
 let content = await readFile(examplePath, 'utf8');
 const replacements: Record<string, string> = {
   BETTER_AUTH_SECRET: randomBytes(48).toString('base64'),
-  INTEGRATION_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
   SETUP_TOKEN: randomBytes(24).toString('hex'),
 };
 for (const [key, value] of Object.entries(replacements)) {

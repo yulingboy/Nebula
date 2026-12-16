@@ -1,13 +1,11 @@
 import type {
   AccessGrant,
-  BoardLayouts,
   Paginated,
   PermissionDefinitionDto,
   SetupStatusDto,
-  WidgetInstanceDto,
 } from '@workspace/contracts';
 
-export type { Paginated, PermissionDefinitionDto, SetupStatusDto, WidgetInstanceDto };
+export type { Paginated, PermissionDefinitionDto, SetupStatusDto };
 
 export interface SessionUser {
   id: string;
@@ -42,7 +40,7 @@ export interface GroupDetail extends GroupSummary {
   type: 'SYSTEM' | 'CUSTOM';
   permissions: string[];
   members: GroupMember[];
-  counts: { boardAccess: number; appAccess: number; integrationAccess: number };
+  counts: { appAccess: number };
   createdAt: string;
   updatedAt: string;
 }
@@ -68,7 +66,6 @@ export interface AppItem {
   updatedAt: string;
   access: AccessGrantWithGroup[];
   isFavorite: boolean;
-  widgetUsageCount: number;
   canEdit: boolean;
   canManage: boolean;
 }
@@ -83,42 +80,6 @@ export interface CategoryItem {
 
 export interface CategoriesResponse {
   items: CategoryItem[];
-}
-
-export interface BoardItem {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  ownerId: string;
-  ownerName: string;
-  visibility: 'PRIVATE' | 'PUBLIC';
-  revision: number;
-  createdAt: string;
-  updatedAt: string;
-  canEdit: boolean;
-  canManage: boolean;
-  widgetCount: number;
-}
-
-export interface BoardDetail extends BoardItem {
-  layouts: BoardLayouts;
-  widgets: WidgetInstanceDto[];
-  access: AccessGrantWithGroup[];
-}
-
-export interface WidgetDefinitionDto {
-  type: string;
-  name: string;
-  description: string;
-  category: string;
-  icon: string;
-  configVersion: number;
-  defaultSize: { w: number; h: number };
-  minSize: { w: number; h: number };
-  defaultConfig: Record<string, unknown>;
-  requiredPermissions: string[];
-  requiresIntegration: boolean;
 }
 
 export interface SettingsItem {
@@ -176,7 +137,7 @@ export interface UserItem {
   createdAt: string;
   updatedAt: string;
   groups: GroupSummary[];
-  counts: { sessions: number; apps: number; boards: number };
+  counts: { sessions: number; apps: number };
 }
 
 export interface SessionItem {

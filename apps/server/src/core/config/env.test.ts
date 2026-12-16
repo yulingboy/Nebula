@@ -8,7 +8,6 @@ const baseEnv = {
   DATABASE_URL: 'postgresql://workspace:workspace@localhost:5432/workspace',
   REDIS_URL: 'redis://localhost:6379',
   BETTER_AUTH_SECRET: 'a'.repeat(48),
-  INTEGRATION_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   TRUSTED_ORIGINS: '',
   LOG_LEVEL: 'info',
   MEDIA_STORAGE_PATH: './data/media',
@@ -22,8 +21,7 @@ describe('environment validation', () => {
     expect(parsed.TRUST_PROXY).toBeUndefined();
   });
 
-  test('rejects an invalid encryption key and short auth secret', () => {
-    expect(() => validateEnv({ ...baseEnv, INTEGRATION_ENCRYPTION_KEY: 'not-a-key' })).toThrow();
+  test('rejects a short auth secret', () => {
     expect(() => validateEnv({ ...baseEnv, BETTER_AUTH_SECRET: 'short' })).toThrow();
   });
 

@@ -18,7 +18,7 @@ const groupInclude = {
     orderBy: { createdAt: 'asc' as const },
   },
   permissions: { select: { permission: true } },
-  _count: { select: { boardAccess: true, appAccess: true, integrationAccess: true } },
+  _count: { select: { appAccess: true } },
 };
 
 @Injectable()

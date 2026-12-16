@@ -30,7 +30,6 @@ import { queryClient } from '@/lib/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
 import { getVisibleMenuSections } from '@/routes/config';
 import { Brand } from './Brand';
-import { MenuSearch } from './MenuSearch';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { SidebarContent } from './SidebarContent';
 
@@ -49,20 +48,10 @@ export function AdminShell() {
       return false;
     }
   });
-  const [search, setSearch] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
 
   const visibleSections = useMemo(() => getVisibleMenuSections(can), [can]);
-  const visibleItems = visibleSections.flatMap((section) =>
-    section.items.map((item) => ({ ...item, section: section.label })),
-  );
-  const searchResults = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return [];
-    return visibleItems.filter((item) => item.label.toLowerCase().includes(term)).slice(0, 6);
-  }, [search, visibleItems]);
 
   useEffect(() => {
     if (isMobile) setCollapsed(false);
@@ -119,13 +108,7 @@ export function AdminShell() {
         >
           <Brand />
         </div>
-        <MenuSearch
-          search={search}
-          setSearch={setSearch}
-          searchOpen={searchOpen}
-          setSearchOpen={setSearchOpen}
-          searchResults={searchResults}
-        />
+        <div className="flex-1" />
         <Group gap={4} wrap="nowrap">
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>

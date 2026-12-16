@@ -3,7 +3,6 @@
 @import '@mantine/core/styles.layer.css';
 @import '@mantine/notifications/styles.layer.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import 'react-grid-layout/css/styles.css';
 
 @layer base {
   *,
@@ -105,41 +104,6 @@
   background-image: radial-gradient(var(--mantine-color-dark-4) 0.7px, transparent 0.7px);
 }
 
-.ws-markdown {
-  font-size: 14px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-
-.ws-markdown h1,
-.ws-markdown h2,
-.ws-markdown h3 {
-  margin: 0.35em 0 0.3em;
-}
-
-.ws-markdown p {
-  margin: 0.25em 0;
-}
-
-.ws-markdown ul,
-.ws-markdown ol {
-  padding-left: 1.3em;
-  margin: 0.25em 0;
-}
-
-.ws-markdown code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--mantine-color-default-hover);
-  font-family: var(--mantine-font-family-monospace);
-}
-
-.ws-grid-wrap .react-grid-item {
-  transition:
-    left 150ms ease,
-    top 150ms ease;
-}
-
 .ws-viewport {
   height: 100vh;
   height: 100dvh;
@@ -151,25 +115,6 @@
   top: 0;
   z-index: 2;
   background: var(--mantine-color-body);
-}
-
-.ws-grid-wrap .react-grid-item.react-draggable-dragging,
-.ws-grid-wrap .react-grid-item.resizing {
-  z-index: 3;
-  transition: none;
-}
-
-.ws-grid-wrap .react-grid-item > .react-resizable-handle {
-  z-index: 4;
-}
-
-.ws-widget-card {
-  height: 100%;
-  overflow: hidden;
-}
-
-.ws-scroll-thin {
-  scrollbar-width: thin;
 }
 
 .ws-code-block {
@@ -184,11 +129,6 @@
 }
 
 @media (max-width: 768px) {
-  .react-grid-layout {
-    margin-left: -6px;
-    margin-right: -6px;
-  }
-
   /* 窄屏下内容纵向堆叠，无法在固定高度内完整展示。
      桌面端仍保持“页面不滚动、只有数据区域滚动”，小屏回退为主内容区滚动。 */
   main {

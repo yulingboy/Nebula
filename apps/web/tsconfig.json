@@ -9,7 +9,6 @@
     "paths": {
       "@/*": ["apps/web/src/*"],
       "@workspace/permissions": ["packages/permissions/src/index.ts"],
-      "@workspace/widgets": ["packages/widgets/src/index.ts"],
       "@workspace/contracts": ["packages/contracts/src/index.ts"]
     }
   },

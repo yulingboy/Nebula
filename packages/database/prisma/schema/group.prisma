@@ -12,9 +12,7 @@ model Group {
   type              GroupType         @default(CUSTOM)
   members           GroupMember[]
   permissions       GroupPermission[]
-  boardAccess       BoardGroupAccess[]
   appAccess         AppGroupAccess[]
-  integrationAccess IntegrationGroupAccess[]
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

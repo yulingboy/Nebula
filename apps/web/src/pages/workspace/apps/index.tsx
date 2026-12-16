@@ -81,14 +81,7 @@ export function AppsPage() {
     modals.openConfirmModal({
       title: '删除应用入口',
       centered: true,
-      children: (
-        <Text size="sm">
-          确定删除应用「{app.name}」吗？此操作不可撤销。
-          {app.widgetUsageCount > 0
-            ? ` 当前有 ${app.widgetUsageCount} 个组件引用它，需先移除引用。`
-            : ''}
-        </Text>
-      ),
+      children: <Text size="sm">确定删除应用「{app.name}」吗？此操作不可撤销。</Text>,
       labels: { confirm: '删除应用', cancel: '取消' },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
@@ -191,7 +184,7 @@ export function AppsPage() {
             description={
               search || categoryId || favoritesOnly
                 ? '尝试调整搜索词或筛选条件。'
-                : '添加一个常用服务，它会出现在仪表盘和可配置的看板中。'
+                : '添加一个常用服务，它会出现在仪表盘快捷入口中。'
             }
             action={
               can('app:create') && !search && !categoryId && !favoritesOnly ? (

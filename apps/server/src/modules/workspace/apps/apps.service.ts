@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
 import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
@@ -184,7 +179,6 @@ export class AppsService {
         where: { id },
         include: {
           groupAccess: { select: { groupId: true, level: true } },
-          _count: { select: { widgetInstances: true } },
         },
       });
       if (!app) throw appNotFound();
@@ -195,13 +189,6 @@ export class AppsService {
           statusCode: 403,
           code: 'FORBIDDEN',
           message: '需要 MANAGE 资源权限',
-        });
-      }
-      if (app._count.widgetInstances > 0) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'APP_IN_USE',
-          message: `仍有 ${app._count.widgetInstances} 个组件引用该应用，请先移除引用`,
         });
       }
       await tx.app.delete({ where: { id } });

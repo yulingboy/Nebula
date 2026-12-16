@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Select, Stack, TextInput, Textarea, Text } from '@mantine/core';
+import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -64,7 +64,7 @@ export function AppFormModal({
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       notifications.show({
         title: editing ? '应用已更新' : '应用已创建',
-        message: editing ? '修改已保存' : '现在可以在仪表盘和看板中引用它',
+        message: editing ? '修改已保存' : '现在可以在仪表盘快捷入口中看到它',
         color: 'green',
       });
       onSaved();
@@ -103,11 +103,6 @@ export function AppFormModal({
             clearable
             {...form.getInputProps('categoryId')}
           />
-          {editing ? (
-            <Text size="xs" c="dimmed">
-              该应用当前被 {editing.widgetUsageCount} 个组件引用。
-            </Text>
-          ) : null}
           <Group justify="flex-end" mt="sm">
             <Button variant="subtle" color="gray" onClick={onClose}>
               取消

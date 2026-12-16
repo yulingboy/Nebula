@@ -2,13 +2,16 @@
 
 审阅日期：2026-12-16 · 范围：`apps/web/src` 的页面、布局与共用 UI 组件
 
+> 后续调整：服务集成、看板、组件管理与菜单搜索已按需求整体移除；下文涉及这些功能的
+> 页面建议不再适用。权限目录现为 23 项。
+
 本次只做审阅，不包含 UI 行为改动。当前已有固定视口、仅数据区域滚动、
 统一 `PageContainer` / `PageHeader` / `EmptyState` / `ErrorState` / `TableRegion`
 以及由同一配置驱动的路由与菜单，基础较好；以下按投入回报排序。
 
 依赖已升级到 Mantine 9.9.1（React 19.2.9）。官方 `mantine-ui` skill 的静态检查器
-当前报告 **193 error / 43 warning**，集中在 `dimmed-text`（111）、`light-variant`（79）、
-`inline-style`（24）、`default-prop`（17）、`badge-case`（3）与 `native-scroll`（2）。
+当前报告 **153 error / 34 warning**，集中在 `dimmed-text`（88）、`light-variant`（62）、
+`inline-style`（20）、`default-prop`（12）、`badge-case`（3）与 `native-scroll`（2）。
 这些是视觉规范类提示，不是运行时缺陷；其中“禁用 light/subtle 变体”属于该 skill 的
 强主张，建议作为统一视觉决策评估，不要机械批量修改。`badge-case` 的 3 项来自群组
 专有名词保留原大小写的刻意调整。其余问题更能直接改善可用性，见下。

@@ -77,7 +77,7 @@ export function UsersPage() {
       children: (
         <Text size="sm">
           确定删除用户「{user.name}
-          」吗？账号与会话将不可恢复地移除；仍拥有应用或看板的用户会被拒绝删除。
+          」吗？账号与会话将不可恢复地移除；仍拥有应用的用户会被拒绝删除。
         </Text>
       ),
       labels: { confirm: '删除用户', cancel: '取消' },
@@ -214,8 +214,7 @@ export function UsersPage() {
                       </Table.Td>
                       <Table.Td>
                         <Text size="xs" c="dimmed">
-                          {user.counts.apps} 应用 · {user.counts.boards} 看板 ·{' '}
-                          {user.counts.sessions} 会话
+                          {user.counts.apps} 应用 · {user.counts.sessions} 会话
                         </Text>
                       </Table.Td>
                       <Table.Td>

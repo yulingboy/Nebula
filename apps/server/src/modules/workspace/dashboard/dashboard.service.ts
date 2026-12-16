@@ -18,7 +18,6 @@ export class DashboardService {
 
     const stats: Record<string, number | null> = {
       apps: null,
-      boards: null,
       users: null,
       groups: null,
       activeSessions: null,
@@ -36,18 +35,6 @@ export class DashboardService {
             ],
           };
       tasks.push(this.prisma.db.app.count({ where }).then((count) => (stats.apps = count)));
-    }
-    if (can('board:list')) {
-      const where: Prisma.BoardWhereInput = effective.has('board:manage-all')
-        ? {}
-        : {
-            OR: [
-              { ownerId: user.id },
-              { visibility: 'PUBLIC' },
-              { groupAccess: { some: { groupId: { in: groupIds } } } },
-            ],
-          };
-      tasks.push(this.prisma.db.board.count({ where }).then((count) => (stats.boards = count)));
     }
     if (can('user:read')) {
       tasks.push(this.prisma.db.user.count().then((count) => (stats.users = count)));

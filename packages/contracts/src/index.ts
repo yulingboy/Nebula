@@ -41,7 +41,6 @@ export interface AccessGrant {
 }
 
 export type AppAccessLevel = AccessGrant['level'];
-export type BoardAccessLevel = AccessGrant['level'];
 
 export interface AppDto {
   id: string;
@@ -58,51 +57,6 @@ export interface AppDto {
   isFavorite?: boolean;
   canManage?: boolean;
   canEdit?: boolean;
-}
-
-export interface BoardDto {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  ownerId: string;
-  visibility: 'PRIVATE' | 'PUBLIC';
-  revision: number;
-  createdAt: string;
-  updatedAt: string;
-  canEdit?: boolean;
-  canManage?: boolean;
-  widgetCount?: number;
-  access?: AccessGrant[];
-}
-
-export interface WidgetInstanceDto {
-  id: string;
-  boardId: string;
-  type: string;
-  config: Record<string, unknown>;
-  configVersion: number;
-  appId?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface LayoutItem {
-  i: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  minW?: number;
-  minH?: number;
-}
-
-export type BoardLayouts = Record<string, LayoutItem[]>;
-
-export interface BoardDetailDto extends BoardDto {
-  layouts: BoardLayouts;
-  widgets: WidgetInstanceDto[];
-  access: AccessGrant[];
 }
 
 export interface PermissionDefinitionDto {

@@ -3,14 +3,6 @@
  * 数据库只保存权限标识，不在运行时接受未知权限。
  */
 export const PERMISSION_DEFINITIONS = [
-  { id: 'board:list', name: '查看看板', description: '查看被授权或公开的看板', group: '看板' },
-  { id: 'board:create', name: '创建看板', description: '创建自己的看板', group: '看板' },
-  {
-    id: 'board:manage-all',
-    name: '管理全部看板',
-    description: '绕过看板资源 ACL 管理所有看板',
-    group: '看板',
-  },
   { id: 'app:list', name: '查看应用', description: '查看被授权的应用入口', group: '应用' },
   { id: 'app:create', name: '创建应用', description: '创建新的应用入口', group: '应用' },
   {
@@ -18,32 +10,6 @@ export const PERMISSION_DEFINITIONS = [
     name: '管理全部应用',
     description: '绕过应用资源 ACL 管理所有应用',
     group: '应用',
-  },
-  { id: 'widget:use', name: '使用组件', description: '在可编辑的看板中添加组件', group: '组件' },
-  {
-    id: 'widget:manage',
-    name: '管理组件',
-    description: '配置组件实例与迁移组件配置',
-    group: '组件',
-  },
-  {
-    id: 'integration:list',
-    name: '查看集成',
-    description: '查看被授权的服务集成',
-    group: '服务集成',
-  },
-  { id: 'integration:create', name: '创建集成', description: '创建服务集成', group: '服务集成' },
-  {
-    id: 'integration:manage-all',
-    name: '管理全部集成',
-    description: '管理所有集成及凭据',
-    group: '服务集成',
-  },
-  {
-    id: 'integration:execute',
-    name: '执行集成',
-    description: '执行集成提供的受控操作',
-    group: '服务集成',
   },
   { id: 'icon:read', name: '查看图标', description: '浏览可用图标', group: '图标' },
   { id: 'icon:manage', name: '管理图标', description: '上传与删除图标', group: '图标' },
@@ -94,10 +60,7 @@ export const ALL_PERMISSION_IDS: readonly PermissionId[] = PERMISSION_DEFINITION
 );
 
 export const PERMISSION_GROUPS = [
-  '看板',
   '应用',
-  '组件',
-  '服务集成',
   '图标',
   '用户与群组',
   '权限',
@@ -147,12 +110,8 @@ export const SYSTEM_GROUPS = [
 ] as const;
 
 export const DEFAULT_MEMBER_PERMISSIONS: readonly PermissionId[] = [
-  'board:list',
-  'board:create',
   'app:list',
   'app:create',
-  'widget:use',
-  'integration:list',
   'icon:read',
   'settings:read',
 ];

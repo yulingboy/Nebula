@@ -14,7 +14,6 @@ model User {
   groupMemberships  GroupMember[]
   preference        UserPreference?
   apps              App[]            @relation("AppCreator")
-  boards            Board[]          @relation("BoardOwner")
   favorites         AppFavorite[]
   mediaAssets       MediaAsset[]     @relation("MediaUploader")
 
@@ -74,7 +73,6 @@ model Verification {
 model UserPreference {
   userId         String   @id
   themeMode      ThemeMode @default(SYSTEM)
-  defaultBoardId String?
   timeZone       String   @default("Asia/Shanghai")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

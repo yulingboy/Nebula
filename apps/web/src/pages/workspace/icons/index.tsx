@@ -148,7 +148,7 @@ export function IconsPage() {
             icon={<IconPhoto size={22} />}
             title={search ? '没有匹配的图标' : '还没有自定义图标'}
             description={
-              search ? '尝试更换搜索词。' : '上传一个小图标作为资源素材，随后可在应用与看板中引用。'
+              search ? '尝试更换搜索词。' : '上传一个小图标作为资源素材，随后可在应用中引用。'
             }
             action={
               can('icon:manage') && !search ? (

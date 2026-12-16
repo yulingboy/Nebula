@@ -19,12 +19,9 @@
     "@tanstack/react-query": "5.108.7",
     "@workspace/contracts": "workspace:*",
     "@workspace/permissions": "workspace:*",
-    "@workspace/widgets": "workspace:*",
     "better-auth": "1.7.30",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "react-grid-layout": "2.4.0",
-    "react-markdown": "10.1.0",
     "react-router": "7.18.7"
   },
   "devDependencies": {

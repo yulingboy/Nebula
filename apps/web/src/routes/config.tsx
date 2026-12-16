@@ -8,10 +8,8 @@ import {
   IconHierarchy,
   IconKey,
   IconLayoutDashboard,
-  IconLayoutGrid,
   IconLogs,
   IconPhoto,
-  IconPlug,
   IconSettings,
   IconUsers,
 } from '@tabler/icons-react';
@@ -29,11 +27,8 @@ import { SettingsPage } from '@/pages/system/settings';
 import { SystemLogsPage } from '@/pages/system/system-logs';
 import { SystemStatusPage } from '@/pages/system/system-status';
 import { AppsPage } from '@/pages/workspace/apps';
-import { BoardEditorPage } from '@/pages/workspace/boards/detail';
 import { DashboardPage } from '@/pages/workspace/dashboard';
 import { IconsPage } from '@/pages/workspace/icons';
-import { IntegrationsPage } from '@/pages/workspace/integrations';
-import { WidgetsPage } from '@/pages/workspace/widgets';
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -42,8 +37,6 @@ export interface NavItem {
   to: string;
   icon: NavIcon;
   permission?: string;
-  /** 详情页等非菜单路径需要保持对应菜单项高亮的路径前缀。 */
-  activePrefixes?: string[];
 }
 
 export interface NavSection {
@@ -55,7 +48,6 @@ interface MenuDefinition {
   label: string;
   icon: NavIcon;
   permission?: string;
-  activePrefixes?: string[];
 }
 
 /** 一条记录同时定义路由与菜单项；routes 中没有 menu 的条目只注册路由。 */
@@ -77,26 +69,12 @@ export const appRouteSections: AppRouteSection[] = [
       {
         path: '/dashboard',
         element: <DashboardPage />,
-        menu: {
-          label: '仪表盘',
-          icon: IconLayoutDashboard,
-          activePrefixes: ['/boards'],
-        },
+        menu: { label: '仪表盘', icon: IconLayoutDashboard },
       },
       {
         path: '/apps',
         element: <AppsPage />,
         menu: { label: '应用管理', icon: IconAppWindow, permission: 'app:list' },
-      },
-      {
-        path: '/widgets',
-        element: <WidgetsPage />,
-        menu: { label: '组件管理', icon: IconLayoutGrid, permission: 'widget:use' },
-      },
-      {
-        path: '/integrations',
-        element: <IntegrationsPage />,
-        menu: { label: '服务集成', icon: IconPlug, permission: 'integration:list' },
       },
       {
         path: '/icons',
@@ -162,11 +140,6 @@ export const appRouteSections: AppRouteSection[] = [
   },
 ];
 
-/** 不进入侧栏菜单的登录后页面（例如看板详情）。 */
-export const standaloneProtectedRoutes: AppRouteConfig[] = [
-  { path: '/boards/:boardId', element: <BoardEditorPage /> },
-];
-
 export const publicRoutes: AppRouteConfig[] = [
   { path: '/', element: <HomeRedirect /> },
   { path: '/login', element: <LoginPage /> },
@@ -178,10 +151,7 @@ export const fallbackRoute: AppRouteConfig = {
   element: <NotFoundPage />,
 };
 
-export const protectedRoutes = [
-  ...appRouteSections.flatMap((section) => section.routes),
-  ...standaloneProtectedRoutes,
-];
+export const protectedRoutes = [...appRouteSections.flatMap((section) => section.routes)];
 
 /** 菜单由同一条路由配置生成，to 不再单独维护。 */
 export const menuSections: NavSection[] = appRouteSections.map((section) => ({
@@ -199,8 +169,5 @@ export function getVisibleMenuSections(can: (permission: string) => boolean): Na
 }
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
-  return (
-    pathname === item.to ||
-    (item.activePrefixes?.some((prefix) => pathname.startsWith(prefix)) ?? false)
-  );
+  return pathname === item.to;
 }

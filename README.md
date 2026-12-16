@@ -1,20 +1,8 @@
 # Workspace · 自托管应用管理平台
 
-依据 [`docs/architecture.md`](docs/architecture.md) 搭建的可运行 Monorepo：统一应用入口、可拖拽看板、群组权限与资源 ACL、会话与审计、系统设置和运维基础能力。
+依据 [`docs/architecture.md`](docs/architecture.md) 搭建的可运行 Monorepo：统一应用入口、群组权限与资源 ACL、会话与审计、系统设置和运维基础能力。
 
-当前版本 `0.1.0` 是**工程基础 + 核心纵向切片**：认证、群组权限、应用/看板 CRUD、布局持久化、审计、设置、健康检查等主流程已接通；未完成项在[实施状态](#实施状态与边界)中明确列出，界面上也不会展示虚假的可操作入口。
-
-## 界面预览
-
-下面的截图来自本机开发环境的真实运行结果（截图中包含测试数据）：
-
-| 仪表盘                                    | 看板编辑器                                       |
-| ----------------------------------------- | ------------------------------------------------ |
-| ![仪表盘](docs/screenshots/dashboard.png) | ![看板编辑器](docs/screenshots/board-editor.png) |
-
-| 应用管理                               | 系统设置                                   |
-| -------------------------------------- | ------------------------------------------ |
-| ![应用管理](docs/screenshots/apps.png) | ![系统设置](docs/screenshots/settings.png) |
+当前版本 `0.1.0` 是**工程基础 + 核心纵向切片**：认证、群组权限、应用 CRUD、审计、设置、健康检查等主流程已接通；未完成项在[实施状态](#实施状态与边界)中明确列出，界面上也不会展示虚假的可操作入口。
 
 ## 快速开始（本机开发）
 
@@ -74,8 +62,6 @@ docker compose --env-file .env.production up -d --build
 - API 健康检查：`GET /api/v1/health/live`（存活）与 `/api/v1/health/ready`（检查 PostgreSQL 与 Redis）。
 - 绑定域名或 HTTPS 时，把 `APP_URL`、`BETTER_AUTH_URL` 改成外部地址，并让可信上游终止 TLS。
 
-安全提示：`.env.production.example` 是模板，复制后**必须**替换所有示例值。建议用 `openssl rand -hex 24` 生成 Postgres/Redis 密码（不要含 URL 保留字符），`openssl rand -base64 48` 生成 `BETTER_AUTH_SECRET`，`openssl rand -base64 32` 生成 `INTEGRATION_ENCRYPTION_KEY` 与 `SETUP_TOKEN`。
-
 ## 项目结构
 
 ```text
@@ -86,13 +72,13 @@ docker compose --env-file .env.production up -d --build
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
 │   │   ├── src/modules/
 │   │   │   ├── access/         # users、groups、permissions、sessions、setup
-│   │   │   ├── workspace/      # apps、boards、dashboard、icons
+│   │   │   ├── workspace/      # apps、dashboard、icons
 │   │   │   └── operations/     # audit、settings、health、jobs
 │   │   └── test/
 │   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 9 + Tailwind v4
 │       └── src/
 │           ├── app/            # React 根、主题与全局 Provider
-│           ├── components/     # common / layout / widgets 可复用组件
+│           ├── components/     # common / layout 可复用组件
 │           ├── pages/          # <域>/<页面>/index.tsx，按业务域组织页面实现
 │           ├── routes/         # config.tsx 为路由+菜单唯一配置，index.tsx 生成 Router
 │           └── hooks/ lib/ styles/
@@ -101,7 +87,6 @@ docker compose --env-file .env.production up -d --build
 │   ├── auth/                   # Better Auth 配置与 Prisma/Session/Redis 集成
 │   ├── redis/                  # ioredis 客户端与 key 前缀
 │   ├── permissions/            # 唯一权限目录、内置群组、默认权限
-│   ├── widgets/                # 5 个代码注册组件与 Zod 配置 Schema
 │   ├── contracts/              # 共享 DTO + OpenAPI 生成脚本 / openapi.d.ts
 │   └── config/                 # 预留（公共 TS 配置目前直接放根目录）
 ├── docker/                     # api.Dockerfile、web.Dockerfile、nginx.conf
@@ -135,47 +120,38 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ### 2. 群组权限与资源 ACL
 
-- 共享权限目录（`packages/permissions`）共 32 项、10 个分组；不创建 Role/RolePermission 表或页面。
-- 内置 `Administrators`（全部权限）、`Members`（8 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
+- 共享权限目录（`packages/permissions`）共 23 项、7 个分组；不创建 Role/RolePermission 表或页面。
+- 内置 `Administrators`（全部权限）、`Members`（4 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
 - `@RequirePermissions()` + 全局 `AuthGuard` / `PermissionsGuard` / `OriginGuard`；默认拒绝、未知权限拒绝；所有状态变更请求校验 `Origin`。
 - 有效权限 = 所有群组权限并集，带 `permissionVersion` 的版本化 Redis 缓存；授权/成员变更在 PostgreSQL 事务内递增版本，旧缓存立即失效；缓存读取失败时回源数据库。
-- 应用与看板分别有群组 ACL（VIEW/EDIT/MANAGE）；列表查询在数据库层按“所有者 / 全局 manage-all / 群组 ACL”过滤，详情与修改再做资源级检查。
+- 应用有群组 ACL（VIEW/EDIT/MANAGE）；列表查询在数据库层按“所有者 / 全局 manage-all / 群组 ACL”过滤，详情与修改再做资源级检查。
 - 最后一名有效管理员受 PG advisory lock 保护；禁用用户会撤销其全部 Session，且 Better Auth 的 `session.create.before` 会拒绝被禁用账号建立新会话。
 - 群组权限/成员/资源授权变更校验不能授予高于操作者自身的权限，写入审计。
 
 ### 3. 应用、分类、图标
 
-- 应用：服务端分页、搜索、分类过滤、仅收藏过滤；CRUD；所有者/群组 ACL 权限判定；收藏；群组授权编辑；被组件引用时拒绝删除。
+- 应用：服务端分页、搜索、分类过滤、仅收藏过滤；CRUD；所有者/群组 ACL 权限判定；收藏；群组授权编辑。
 - 分类：列表、创建/修改/删除（有应用引用时拒绝删除）。
 - 图标：本地磁盘 + `media_assets` 元数据，真实文件魔数校验（PNG/JPEG/WebP/GIF）、2 MB 上限、拒绝 SVG、随机存储名、通过受认证与权限保护的 `/api/v1/icons/:id/content` 读取；不直接暴露媒体目录。
 
-### 4. 看板与组件
+### 4. 审计、设置、运维
 
-- 看板：搜索、分页、创建/编辑/删除、公开只读可见性、群组 ACL、所有者与全局管理权限。
-- 四种屏幕断点（lg/md/sm/xs）；React Grid Layout v2 拖拽/缩放，按断点保存布局。
-- 布局使用 `revision` 乐观并发控制；冲突返回 `409 BOARD_REVISION_CONFLICT` 与最新 revision，不静默覆盖。
-- 服务端校验布局组件归属、重复项、最小尺寸、列边界与断点；组件删除自动清理布局项。
-- 组件注册表（代码）：应用入口、时钟、日期、文本、Markdown；配置由共享 Zod Schema 校验并版本化。Markdown 用 `react-markdown` 且 `skipHtml`，不执行原始 HTML。
-- 看板编辑页支持添加组件、配置、拖拽、保存、共享、编辑信息与只读访问。
-
-### 5. 审计、设置、运维
-
-- 自定义 `AuditModule`：登录/退出、初始化、用户、群组、授权、应用/看板、设置、任务等事件；成功审计与业务写入同一 PostgreSQL 事务；失败记录独立写入。
+- 自定义 `AuditModule`：登录/退出、初始化、用户、群组、授权、应用、设置、任务等事件；成功审计与业务写入同一 PostgreSQL 事务；失败记录独立写入。
 - 审计快照经敏感键递归脱敏、日期规范化为 ISO；列表/详情/CSV 导出；导出本身也审计；不提供修改或删除审计日志的 API。
 - 系统设置：白名单 Schema、默认值、类型校验、拒绝未知 key；当前真正持久化并生效 4 项：站点名称、站点描述、默认主题、主色。主题颜色实时重新生成 Mantine 色阶。
 - 健康检查：公开 liveness/readiness；受 `system:read` 保护的详细运行时、延迟、内存信息。
 - 系统日志：Pino JSON stdout 的进程内环形缓冲（最近 300 条），界面明确提示非持久化；不会记录请求体、Cookie、Authorization。
 - 任务：`cleanup-expired-sessions` 可手动触发的维护任务，执行历史 + 结果摘要 + 审计。
 
-### 6. 前端
+### 5. 前端
 
-- React Router 7 配置式路由：`routes/config.tsx` 中每条记录同时声明 `path`、页面、菜单标签、图标、权限和菜单分组；路由表、侧栏菜单与菜单搜索都从这一份配置派生，不再单独维护菜单路径。页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；14 个菜单入口按权限过滤。
-- 后端 `modules/` 按 `access`（身份与授权）、`workspace`（应用/看板等）、`operations`（审计/设置/运维）三个领域聚合，每个领域有聚合 module；较大的 service 按职责拆分，单文件保持在约 300 行以内（样例数据/类型定义等声明除外）。
+- React Router 7 配置式路由：`routes/config.tsx` 中每条记录同时声明 `path`、页面、菜单标签、图标、权限和菜单分组；路由表与侧栏菜单都从这一份配置派生，不再单独维护菜单路径。页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；12 个菜单入口按权限过滤。
+- 后端 `modules/` 按 `access`（身份与授权）、`workspace`（应用等）、`operations`（审计/设置/运维）三个领域聚合，每个领域有聚合 module；较大的 service 按职责拆分，单文件保持在约 300 行以内（样例数据/类型定义等声明除外）。
 - 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
-- 顶部：菜单搜索（Popover 结果）、主题切换（浅色/深色/跟随系统）、用户菜单与退出。
+- 顶部：主题切换（浅色/深色/跟随系统）、用户菜单与退出。
 - Mantine 9.9.1 + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
-- 页面：仪表盘、应用、看板编辑器、组件、服务集成（P1 状态页）、图标、用户、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
+- 页面：仪表盘、应用、图标、用户、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
 - 加载、错误、空数据、无权限提示；删除与敏感操作确认；Toast 反馈；请求错误带请求 ID。
 - 图标管理页按权限显示上传/删除；业务按钮按权限隐藏，但真正的授权始终在服务端执行。
 
@@ -196,8 +172,6 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 | 应用     | `GET/POST /apps`、`GET/PATCH/DELETE /apps/:id`、`PUT /apps/:id/access`、`POST/DELETE /apps/:id/favorite`                            |
 | 分类     | `GET/POST /categories`、`PATCH/DELETE /categories/:id`                                                                              |
 | 图标     | `GET/POST /icons`、`GET /icons/:id/content`、`DELETE /icons/:id`                                                                    |
-| 看板     | `GET/POST /boards`、`GET/PATCH/DELETE /boards/:id`、`PUT /boards/:id/layout`、`PUT /boards/:id/access`                              |
-| 组件     | `GET /widgets/definitions`、`POST /boards/:id/widgets`、`PATCH/DELETE /widgets/:id`                                                 |
 | 用户     | `GET/PATCH/DELETE /users`（含 `/users/:id`）                                                                                        |
 | 群组     | `GET/POST /groups`、`GET/PATCH/DELETE /groups/:id`、`PUT /groups/:id/members`、`PUT /groups/:id/permissions`、`GET /groups/options` |
 | 会话     | `GET /sessions`、`DELETE /sessions/:id`                                                                                             |
@@ -207,10 +181,9 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ## 数据层
 
-- Prisma 7 多文件 Schema：认证、用户、群组、看板、组件、应用、分类、集成、媒体、审计、设置、任务；已生成并应用 2 个迁移。
-- 核心表与文档一致；`Integration*` 等 P1 表已建好但尚无业务接口。
+- Prisma 7 多文件 Schema：认证、用户、群组、应用、分类、媒体、审计、设置、任务；已生成并应用 5 个迁移。
 - `GroupPermission` 只存权限字符串；`AuditLog` 无外键保存操作人/资源名称快照；资源 ACL 使用各自的关联表。
-- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 32 项权限与 Members 的 8 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
+- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 23 项权限与 Members 的 4 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
 
 ## 环境变量
 
@@ -221,7 +194,6 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 | `APP_URL` / `BETTER_AUTH_URL`                                           | 浏览器访问 Workspace 的公开地址（生产通常是同一地址）                                                 |
 | `DATABASE_URL` / `REDIS_URL`                                            | 开发用连接串；Compose 生产配置由 compose 从组件生成                                                   |
 | `BETTER_AUTH_SECRET`                                                    | ≥ 32 字符；生产必须随机                                                                               |
-| `INTEGRATION_ENCRYPTION_KEY`                                            | base64 编码的 32 字节主密钥（为 P1 集成预留，当前只校验不调用）                                       |
 | `SETUP_TOKEN`                                                           | 首次初始化的一次性令牌；成功后建议移除                                                                |
 | `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` / `INITIAL_ADMIN_NAME` | 仅在 `users` 为空时由 seed 用于创建初始管理员；默认 `admin@workspace.local` / `123456` / `系统管理员` |
 | `TRUSTED_ORIGINS`                                                       | 额外可信来源，逗号分隔（非浏览器客户端不在此列）                                                      |
@@ -237,7 +209,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 上传文件不信任 MIME 头，按魔数识别，不使用原始文件名作为路径，拒绝 SVG。
 - 应用 URL 只允许 http/https。应用健康检查的服务端出站访问**尚未实现**，因此目前没有可发起 SSRF 的抓取入口。
 - 生产错误不返回堆栈/连接串；统一错误体带 `requestId`。
-- 权限缓存版本、事务内审计、最后管理员保护、看板 revision。
+- 权限缓存版本、事务内审计、最后管理员保护。
 
 ## 实施状态与边界
 
@@ -246,21 +218,19 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 工程：Bun Workspaces、TS、ESLint/Prettier、Docker 多阶段镜像、Compose（含基础设施开发文件）、Nginx、环境校验与随机密钥初始化脚本。
 - 后端基础设施：NestJS、Prisma 7 + `@prisma/adapter-pg`、PostgreSQL 迁移、Redis、Pino、CLS、Throttler+Redis、class-validator、Swagger、统一错误过滤器。
 - 认证与访问控制：初始化、登录/退出、用户、群组、权限、会话、资源 ACL、权限缓存失效、审计。
-- 业务：应用/分类/图标/看板/组件配置与布局；设置；健康检查；系统日志缓冲；两项维护任务。
-- 前端：14 个路由、响应式三段式导航、主题、完整列表与编辑界面、看板拖拽编辑器。
-- 验证：类型检查、ESLint、10 个单元测试、API/Web 构建、真实浏览器登录与逐页导航、看板拖拽/保存/添加组件、RBAC/ACL 与固定视口滚动检查。
+- 业务：应用/分类/图标；设置；健康检查；系统日志缓冲；维护任务。
+- 前端：12 个菜单入口、响应式三段式导航、主题与完整管理界面。
+- 验证：类型检查、ESLint、单元测试、API/Web 构建、真实浏览器登录与逐页导航、RBAC/ACL 与固定视口滚动检查。
 
 ### 尚未实现 / 后续阶段
 
 | 项目                                         | 当前状态                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 服务集成 Portainer/Jellyfin 等               | 页面为 P1 规划页；数据表预留，无外部调用、凭据加密写入、连接测试接口                                         |
 | 应用健康检查 / `service-status` 组件         | 未实现；`App.healthCheckConfig` 已预留但无抓取任务与允许列表策略                                             |
 | 图标与应用的绑定                             | 图标可独立上传/管理；应用的 `iconId` 选择器与上传图标预览尚未接入，应用列表用名称缩写                        |
 | 邮箱发送                                     | 当前不发送邮件；邀请功能已移除                                                                               |
 | 密码重置、OAuth、2FA、Better Auth Admin 插件 | 未启用                                                                                                       |
-| 更多系统设置分类                             | 认证/安全/看板/邮件/存储/日志/备份仅以说明呈现；当前只有 4 个真实持久化设置                                  |
-| Guests 匿名公开访问                          | 未启用；`PUBLIC` 看板目前仅对已登录且拥有 `board:list` 的用户只读                                            |
+| 更多系统设置分类                             | 认证/安全/邮件/存储/日志/备份仅以说明呈现；当前只有 4 个真实持久化设置                                       |
 | 系统日志持久化/查询后端                      | 仅进程内最近 300 条，重启清空                                                                                |
 | BullMQ、备份恢复、SSE、高级任务调度          | 未实现                                                                                                       |
 | 更完整自动化                                 | 现有 Bun 单元测试与手工/Playwright 冒烟；尚无持久化的 CI Playwright E2E 套件与 PostgreSQL/Redis 集成测试夹具 |

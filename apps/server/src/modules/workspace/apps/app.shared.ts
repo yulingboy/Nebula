@@ -29,7 +29,6 @@ export function appInclude(userId: string) {
       orderBy: { group: { name: 'asc' as const } },
     },
     favorites: { where: { userId }, select: { userId: true }, take: 1 },
-    _count: { select: { widgetInstances: true } },
   };
 }
 
@@ -94,7 +93,6 @@ export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
       level: grant.level,
     })),
     isFavorite: app.favorites.length > 0,
-    widgetUsageCount: app._count.widgetInstances,
     canEdit: access.canEdit,
     canManage: access.canManage,
   };
