@@ -1,0 +1,46 @@
+{
+  "name": "workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workspace 自托管应用管理平台",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run db:generate && bun run --parallel --filter @workspace/api --filter @workspace/web dev",
+    "dev:api": "bun run db:generate && bun run --filter @workspace/api dev",
+    "dev:web": "bun run --filter @workspace/web dev",
+    "dev:infra": "docker compose -f compose.dev.yaml up -d",
+    "env:init": "bun scripts/init-dev-env.ts",
+    "build": "bun run --filter @workspace/database db:generate && bun run --filter @workspace/api build && bun run --filter @workspace/web build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run lint && bun run test && bun run build",
+    "db:generate": "bun run --filter @workspace/database db:generate",
+    "db:migrate": "bun run --filter @workspace/database db:migrate",
+    "db:deploy": "bun run --filter @workspace/database db:deploy",
+    "db:seed": "bun run --filter @workspace/database db:seed",
+    "db:studio": "bun run --filter @workspace/database db:studio"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.1",
+    "@types/bun": "1.3.9",
+    "@types/node": "22.19.2",
+    "eslint": "9.39.1",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "globals": "16.5.0",
+    "playwright-core": "1.58.2",
+    "prettier": "3.7.4",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.48.1"
+  },
+  "packageManager": "bun@1.3.9",
+  "engines": {
+    "bun": ">=1.3.0",
+    "node": ">=22.0.0"
+  }
+}

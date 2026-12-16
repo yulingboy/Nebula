@@ -1,0 +1,66 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import type { AuthUser } from '../../common/types/auth-user';
+import { AppQueryDto, CreateAppDto, SetAppAccessDto, UpdateAppDto } from './dto/apps.dto';
+import { AppsService } from './apps.service';
+
+@ApiTags('应用')
+@Controller('v1/apps')
+export class AppsController {
+  constructor(private readonly apps: AppsService) {}
+
+  @Get()
+  @RequirePermissions('app:list')
+  @ApiOperation({ summary: '查询当前用户可见的应用（服务端 ACL 过滤）' })
+  list(@CurrentUser() user: AuthUser, @Query() query: AppQueryDto) {
+    return this.apps.list(user.id, query);
+  }
+
+  @Post()
+  @RequirePermissions('app:create')
+  create(@CurrentUser() actor: AuthUser, @Body() input: CreateAppDto) {
+    return this.apps.create(actor, input);
+  }
+
+  @Put(':id/access')
+  @RequirePermissions('app:list')
+  setAccess(
+    @CurrentUser() actor: AuthUser,
+    @Param('id') id: string,
+    @Body() input: SetAppAccessDto,
+  ) {
+    return this.apps.setAccess(actor, id, input);
+  }
+
+  @Post(':id/favorite')
+  @RequirePermissions('app:list')
+  favorite(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.apps.setFavorite(user.id, id, true);
+  }
+
+  @Delete(':id/favorite')
+  @RequirePermissions('app:list')
+  unfavorite(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.apps.setFavorite(user.id, id, false);
+  }
+
+  @Get(':id')
+  @RequirePermissions('app:list')
+  findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.apps.findOne(user.id, id);
+  }
+
+  @Patch(':id')
+  @RequirePermissions('app:list')
+  update(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body() input: UpdateAppDto) {
+    return this.apps.update(actor, id, input);
+  }
+
+  @Delete(':id')
+  @RequirePermissions('app:list')
+  remove(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
+    return this.apps.remove(actor, id);
+  }
+}

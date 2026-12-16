@@ -1,0 +1,29 @@
+model MediaAsset {
+  id           String   @id @default(uuid())
+  storageKey   String   @unique
+  mimeType     String
+  size         Int
+  originalName String
+  width        Int?
+  height       Int?
+  uploadedById String?
+  uploadedBy   User?    @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  apps         App[]
+  createdAt    DateTime @default(now())
+
+  @@index([mimeType])
+  @@index([createdAt])
+  @@map("media_assets")
+}
+
+model SearchEngine {
+  id          String   @id @default(uuid())
+  name        String
+  urlTemplate String
+  icon        String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("search_engines")
+}

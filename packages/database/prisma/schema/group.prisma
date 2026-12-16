@@ -1,0 +1,43 @@
+enum GroupType {
+  SYSTEM
+  CUSTOM
+}
+
+model Group {
+  id                String            @id @default(uuid())
+  name              String            @unique
+  systemKey         String?           @unique
+  description       String?
+  color             String?
+  type              GroupType         @default(CUSTOM)
+  members           GroupMember[]
+  permissions       GroupPermission[]
+  boardAccess       BoardGroupAccess[]
+  appAccess         AppGroupAccess[]
+  integrationAccess IntegrationGroupAccess[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@map("groups")
+}
+
+model GroupMember {
+  groupId   String
+  userId    String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([groupId, userId])
+  @@index([userId])
+  @@map("group_members")
+}
+
+model GroupPermission {
+  groupId    String
+  permission String
+  group      Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, permission])
+  @@map("group_permissions")
+}

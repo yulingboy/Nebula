@@ -1,0 +1,32 @@
+enum AuditStatus {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  actorId      String?
+  actorName    String?
+  actorType    String
+  action       String
+  resourceType String
+  resourceId   String?
+  resourceName String?
+  status       AuditStatus
+  description  String?
+  before       Json?
+  after        Json?
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  requestId    String?
+  createdAt    DateTime    @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId])
+  @@index([action, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

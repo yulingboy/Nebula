@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "baseUrl": ".",
+    "paths": {
+      "@workspace/permissions": ["packages/permissions/src/index.ts"],
+      "@workspace/widgets": ["packages/widgets/src/index.ts"],
+      "@workspace/database": ["packages/database/src/index.ts"],
+      "@workspace/database/*": ["packages/database/src/*"],
+      "@workspace/contracts": ["packages/contracts/src/index.ts"],
+      "@workspace/auth": ["packages/auth/src/index.ts"],
+      "@workspace/redis": ["packages/redis/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "build"]
+}

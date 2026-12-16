@@ -1,0 +1,66 @@
+enum AppAccessLevel {
+  VIEW
+  EDIT
+  MANAGE
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  color     String?
+  sortOrder Int      @default(0)
+  apps      App[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model App {
+  id                String            @id @default(uuid())
+  name              String
+  description       String?
+  url               String
+  icon              String?
+  categoryId        String?
+  iconId            String?
+  healthCheckConfig Json?
+  createdById       String
+  createdBy         User              @relation("AppCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  category          Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  iconAsset         MediaAsset?       @relation(fields: [iconId], references: [id], onDelete: SetNull)
+  groupAccess       AppGroupAccess[]
+  favorites         AppFavorite[]
+  widgetInstances   WidgetInstance[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([createdById])
+  @@map("apps")
+}
+
+model AppGroupAccess {
+  appId String
+  groupId String
+  level AppAccessLevel
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([appId, groupId])
+  @@index([groupId])
+  @@map("app_group_access")
+}
+
+model AppFavorite {
+  userId    String
+  appId     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@id([userId, appId])
+  @@index([appId])
+  @@map("app_favorites")
+}

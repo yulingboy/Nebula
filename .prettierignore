@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+coverage
+bun.lock
+packages/database/generated
+packages/contracts/src/openapi.d.ts
+Workspace-Architecture.md
+docs

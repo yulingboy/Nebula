@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { notifications } from '@mantine/notifications';
+import { IconAlertCircle, IconLogin2, IconMarkdown } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate } from '@tanstack/react-router';
+import { AuthLayout } from '@/components/AuthLayout';
+import { LoadingState } from '@/components/ui';
+import { api, getErrorMessage } from '@/lib/api-client';
+import { authClient } from '@/lib/auth-client';
+import type { SetupStatusDto } from '@/lib/types';
+
+export function LoginPage() {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const setupQuery = useQuery({
+    queryKey: ['setup-status'],
+    queryFn: () => api.get<SetupStatusDto>('/setup/status'),
+    staleTime: 0,
+  });
+  const session = authClient.useSession();
+  const form = useForm({
+    initialValues: { email: '', password: '' },
+    validate: {
+      email: (value) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? null : '请输入有效的邮箱地址',
+      password: (value) => (value.length > 0 ? null : '请输入密码'),
+    },
+  });
+
+  useEffect(() => {
+    if (session.data?.user) window.location.assign('/dashboard');
+  }, [session.data]);
+
+  if (setupQuery.isPending) {
+    return (
+      <AuthLayout title="欢迎回来">
+        <LoadingState label="正在检查系统状态…" />
+      </AuthLayout>
+    );
+  }
+  if (setupQuery.isError) {
+    return (
+      <AuthLayout title="无法连接服务">
+        <Alert color="red" icon={<IconAlertCircle size={18} />}>
+          {getErrorMessage(setupQuery.error, '无法读取初始化状态')}
+        </Alert>
+        <Button mt="md" variant="light" onClick={() => void setupQuery.refetch()}>
+          重试
+        </Button>
+      </AuthLayout>
+    );
+  }
+  if (!setupQuery.data.initialized) {
+    return <Navigate to="/setup" replace />;
+  }
+
+  const submit = form.onSubmit(async (values) => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await authClient.signIn.email({
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
+        rememberMe: true,
+      });
+      if (result.error) {
+        setSubmitError(result.error.message ?? '邮箱或密码不正确');
+        return;
+      }
+      notifications.show({ title: '登录成功', message: '正在进入 Workspace', color: 'green' });
+      window.location.assign('/dashboard');
+    } catch (error) {
+      setSubmitError(getErrorMessage(error, '登录失败，请稍后重试'));
+    } finally {
+      setSubmitting(false);
+    }
+  });
+
+  return (
+    <AuthLayout
+      title="登录 Workspace"
+      description="使用管理员分配给你的账号登录。公开注册默认关闭。"
+      footer={
+        <Group justify="center" gap={4}>
+          <IconMarkdown size={13} />
+          <span>没有账号？请联系管理员发送邀请链接。</span>
+        </Group>
+      }
+    >
+      <form onSubmit={submit}>
+        <Stack>
+          {submitError ? (
+            <Alert color="red" variant="light" icon={<IconAlertCircle size={17} />}>
+              {submitError}
+            </Alert>
+          ) : null}
+          <TextInput
+            label="邮箱"
+            placeholder="you@example.com"
+            autoComplete="email"
+            autoFocus
+            required
+            {...form.getInputProps('email')}
+          />
+          <TextInput
+            label="密码"
+            type="password"
+            placeholder="输入密码"
+            autoComplete="current-password"
+            required
+            {...form.getInputProps('password')}
+          />
+          <Button
+            type="submit"
+            mt="sm"
+            loading={submitting}
+            leftSection={<IconLogin2 size={17} />}
+            fullWidth
+          >
+            登录
+          </Button>
+        </Stack>
+      </form>
+      <Text size="xs" c="dimmed" ta="center" mt="md">
+        登录即表示你正在访问受保护的内部系统。
+      </Text>
+    </AuthLayout>
+  );
+}
