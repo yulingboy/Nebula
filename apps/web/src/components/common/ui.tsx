@@ -190,6 +190,7 @@ export function TableRegion({
       <ScrollArea
         className="min-h-0 flex-1"
         classNames={{ viewport: 'ws-table-region', scrollbar: 'ws-table-scrollbar' }}
+        scrollbarSize={8}
         scrollbars="xy"
         type="always"
         viewportProps={{
