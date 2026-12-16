@@ -1,18 +1,7 @@
 import type { ReactNode } from 'react';
-import {
-  Alert,
-  Button,
-  Center,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
-import { IconAlertCircle, IconInbox, IconRefresh } from '@tabler/icons-react';
-import { getErrorMessage } from '@/lib/api-client';
+import { Button, Center, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { IconAlertCircle, IconInbox, IconRefresh, IconWifiOff } from '@tabler/icons-react';
+import { getErrorMessage, isNetworkError } from '@/lib/api-client';
 
 const widths = { compact: 800, wide: 1280 } as const;
 
@@ -82,28 +71,39 @@ export function LoadingState({ label = '加载中…' }: { label?: string }) {
 export function ErrorState({
   error,
   onRetry,
-  title = '加载失败',
+  title,
 }: {
   error: unknown;
   onRetry?: () => void;
   title?: string;
 }) {
+  const networkError = isNetworkError(error);
+  const heading = title ?? (networkError ? '无法连接到服务器' : '加载失败');
+
   return (
-    <Alert color="red" variant="light" title={title} icon={<IconAlertCircle size={18} />}>
-      <Text size="sm">{getErrorMessage(error)}</Text>
-      {onRetry ? (
-        <Button
-          mt="sm"
-          size="xs"
-          variant="light"
-          color="red"
-          leftSection={<IconRefresh size={14} />}
-          onClick={onRetry}
-        >
-          重试
-        </Button>
-      ) : null}
-    </Alert>
+    <Paper p="lg" maw={720} role="alert" aria-live="assertive">
+      <Group wrap="nowrap" align="flex-start" gap="md">
+        <ThemeIcon size={40} radius="md" variant="light" color={networkError ? 'orange' : 'red'}>
+          {networkError ? <IconWifiOff size={21} /> : <IconAlertCircle size={21} />}
+        </ThemeIcon>
+        <Stack gap={4} className="min-w-0 flex-1">
+          <Title order={3}>{heading}</Title>
+          <Text size="sm">{getErrorMessage(error)}</Text>
+          {onRetry ? (
+            <Group mt="sm">
+              <Button
+                size="sm"
+                variant="default"
+                leftSection={<IconRefresh size={14} />}
+                onClick={onRetry}
+              >
+                重试
+              </Button>
+            </Group>
+          ) : null}
+        </Stack>
+      </Group>
+    </Paper>
   );
 }
 

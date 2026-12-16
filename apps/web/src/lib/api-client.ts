@@ -13,6 +13,17 @@ export class ApiError extends Error {
   }
 }
 
+export const NETWORK_ERROR_MESSAGE =
+  '无法连接到服务器，请检查网络连接，并确认后端服务正在运行后重试。';
+
+export function isNetworkError(error: unknown): boolean {
+  if (error instanceof ApiError) return error.code === 'NETWORK_ERROR';
+  return (
+    error instanceof Error &&
+    /failed to fetch|networkerror|load failed|fetch failed/i.test(error.message)
+  );
+}
+
 function queryString(params: Record<string, unknown> | undefined): string {
   if (!params) return '';
   const search = new URLSearchParams();
@@ -28,12 +39,19 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (init.body && !(init.body instanceof FormData) && !headers.has('content-type')) {
     headers.set('content-type', 'application/json');
   }
-  const response = await fetch(`/api/v1${path}`, {
-    credentials: 'include',
-    ...init,
-    headers,
-  });
-  const text = await response.text();
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      credentials: 'include',
+      ...init,
+      headers,
+    });
+    text = await response.text();
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new ApiError(NETWORK_ERROR_MESSAGE, 0, 'NETWORK_ERROR');
+  }
   let payload: unknown = undefined;
   if (text) {
     try {
@@ -99,6 +117,7 @@ export function getErrorMessage(error: unknown, fallback = '操作失败，请�
   if (error instanceof ApiError) {
     return error.requestId ? `${error.message}（请求 ID：${error.requestId}）` : error.message;
   }
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE;
   if (error instanceof Error) return error.message;
   return fallback;
 }

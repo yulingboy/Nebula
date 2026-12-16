@@ -81,14 +81,16 @@ export function SystemStatusPage() {
         title="系统状态"
         description="API、PostgreSQL、Redis 的就绪状态与运行时信息。敏感详情仅对有 system:read 权限的用户开放。"
         actions={
-          <Button
-            variant="default"
-            leftSection={<IconRefresh size={15} />}
-            onClick={() => void query.refetch()}
-            loading={query.isFetching}
-          >
-            重新检查
-          </Button>
+          query.isError ? undefined : (
+            <Button
+              variant="default"
+              leftSection={<IconRefresh size={15} />}
+              onClick={() => void query.refetch()}
+              loading={query.isFetching}
+            >
+              重新检查
+            </Button>
+          )
         }
       />
       {query.isPending ? (
