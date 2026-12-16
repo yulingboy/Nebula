@@ -114,6 +114,14 @@ docker compose --env-file .env.production up -d --build
 
 > 说明：架构文档中列出的 `packages/config` 暂未单独建立，公共 TypeScript/ESLint/Prettier 配置目前位于根目录，后续拆分即可。
 
+## AI 编码助手
+
+AI 助手配置见 [AGENTS.md](AGENTS.md)。项目当前固定使用 Mantine 8.3.18，因此接入的是
+版本匹配的 v8 LLM 文档入口 <https://v8.mantine.dev/llms.txt>。官网当前指南提供的
+`@mantine/mcp-server` 只索引 v9 文档，暂不适用于本项目。
+
+UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
+
 ## 已实现的核心能力
 
 ### 1. 认证与会话
