@@ -1,5 +1,16 @@
 import type { ReactNode } from 'react';
-import { Button, Center, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import {
+  Button,
+  Center,
+  Group,
+  Loader,
+  Paper,
+  ScrollArea,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from '@mantine/core';
 import { IconAlertCircle, IconInbox, IconRefresh, IconWifiOff } from '@tabler/icons-react';
 import { getErrorMessage, isNetworkError } from '@/lib/api-client';
 
@@ -176,14 +187,19 @@ export function TableRegion({
 }) {
   return (
     <Paper p={0} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${className}`}>
-      <div
-        className="ws-table-region min-h-0 flex-1 overflow-auto"
-        role="region"
-        aria-label="可滚动数据表格"
-        tabIndex={0}
+      <ScrollArea
+        className="min-h-0 flex-1"
+        classNames={{ viewport: 'ws-table-region' }}
+        scrollbars="xy"
+        type="always"
+        viewportProps={{
+          role: 'region',
+          'aria-label': '可滚动数据表格',
+          tabIndex: 0,
+        }}
       >
         {children}
-      </div>
+      </ScrollArea>
     </Paper>
   );
 }

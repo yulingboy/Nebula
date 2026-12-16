@@ -117,29 +117,6 @@
   background: var(--mantine-color-body);
 }
 
-.ws-table-region {
-  scrollbar-width: thin;
-  scrollbar-color: var(--mantine-color-gray-4) transparent;
-}
-
-.ws-table-region::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.ws-table-region::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--mantine-color-gray-4);
-}
-
-[data-mantine-color-scheme='dark'] .ws-table-region {
-  scrollbar-color: var(--mantine-color-dark-4) transparent;
-}
-
-[data-mantine-color-scheme='dark'] .ws-table-region::-webkit-scrollbar-thumb {
-  background: var(--mantine-color-dark-4);
-}
-
 .ws-code-block {
   margin: 0;
   max-height: 360px;

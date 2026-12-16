@@ -10,8 +10,8 @@
 以及由同一配置驱动的路由与菜单，基础较好；以下按投入回报排序。
 
 依赖已升级到 Mantine 9.9.1（React 19.2.9）。官方 `mantine-ui` skill 的静态检查器
-当前报告 **160 error / 35 warning**，集中在 `dimmed-text`（92）、`light-variant`（65）、
-`inline-style`（21）、`default-prop`（12）、`badge-case`（3）与 `native-scroll`（2）。
+当前报告 **159 error / 36 warning**，集中在 `dimmed-text`（92）、`light-variant`（64）、
+`inline-style`（21）、`default-prop`（13）、`badge-case`（3）与 `native-scroll`（2）。
 这些是视觉规范类提示，不是运行时缺陷；其中“禁用 light/subtle 变体”属于该 skill 的
 强主张，建议作为统一视觉决策评估，不要机械批量修改。`badge-case` 的 3 项来自群组
 专有名词保留原大小写的刻意调整。其余问题更能直接改善可用性，见下。
