@@ -38,7 +38,6 @@ jobs:
       DATABASE_URL: postgresql://workspace:workspace@localhost:5432/workspace
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: ci-only-auth-secret-not-for-production-0123456789
-      INTEGRATION_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       SETUP_TOKEN: ci-only-setup-token-not-for-production
     steps:
       - uses: actions/checkout@v4

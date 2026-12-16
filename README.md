@@ -107,6 +107,7 @@ AI 助手配置见 [AGENTS.md](AGENTS.md)。项目使用 Mantine 9.9.1，已接�
 `.agents/skills/`，由 `skills-lock.json` 锁定版本。
 
 UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
+现有功能完整性与优先级审阅见 [docs/feature-review.md](docs/feature-review.md)。
 
 ## 已实现的核心能力
 
