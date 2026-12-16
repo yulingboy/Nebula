@@ -186,7 +186,7 @@ export function TableRegion({
   className?: string;
 }) {
   return (
-    <Paper p={0} className={`flex min-h-0 flex-1 flex-col overflow-hidden ${className}`}>
+    <Paper p={0} className={`flex min-h-0 flex-1 flex-col overflow-auto ${className}`}>
       <ScrollArea
         className="min-h-0 flex-1"
         classNames={{ viewport: 'ws-table-region', scrollbar: 'ws-table-scrollbar' }}
