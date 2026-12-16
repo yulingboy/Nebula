@@ -29,7 +29,7 @@ import {
 } from '@/components/common/ui';
 import { AppRow } from './AppRow';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { AppItem, CategoriesResponse, Paginated } from '@/lib/types';
 
 export function AppsPage() {

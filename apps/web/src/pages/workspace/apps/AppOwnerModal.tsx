@@ -3,7 +3,7 @@ import { Button, Group, Modal, Select, Stack, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { AppItem, Paginated, UserItem } from '@/lib/types';
 
 export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => void }) {

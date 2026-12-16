@@ -13,7 +13,7 @@ import {
 import { IconActivity, IconDatabase, IconRefresh, IconServer, IconWifi } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import { formatBytes, formatDateTime, formatDuration } from '@/lib/format';
 
 interface Check {

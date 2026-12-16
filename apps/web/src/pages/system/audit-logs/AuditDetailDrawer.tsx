@@ -1,7 +1,7 @@
 import { Badge, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '@/components/common/ui';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
 import type { AuditLogItem } from '@/lib/types';

@@ -13,7 +13,7 @@ import {
 } from '@/components/common/ui';
 import { RecentActivitySection } from './RecentActivitySection';
 import { useCan, useMe } from '@/hooks/use-me';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import { initials, safeExternalUrl } from '@/lib/format';
 import type { AppItem, DashboardResponse, Paginated } from '@/lib/types';
 

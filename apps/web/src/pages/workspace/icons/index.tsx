@@ -25,7 +25,7 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import { formatBytes, formatDate } from '@/lib/format';
 import type { Paginated } from '@/lib/types';
 

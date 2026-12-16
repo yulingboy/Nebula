@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import { authClient } from '@/lib/auth-client';
 import type { SetupStatusDto } from '@/lib/types';
 

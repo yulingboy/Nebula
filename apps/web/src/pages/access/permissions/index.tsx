@@ -13,7 +13,7 @@ import {
 import { PermissionMatrix } from './PermissionMatrix';
 import { groupDefinitions, PermissionList } from './permission-helpers';
 import { useCan } from '@/hooks/use-me';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import type {
   AppItem,
   GroupsResponse,

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import type { SettingsResponse } from '@/lib/types';
 
 const DEFAULT_SITE_NAME = 'Workspace';

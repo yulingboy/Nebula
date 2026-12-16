@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import type { SetupStatusDto } from '@/lib/types';
 
 export function AuthLayout({

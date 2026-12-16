@@ -15,6 +15,7 @@
     "verbatimModuleSyntax": false,
     "baseUrl": ".",
     "paths": {
+      "@workspace/api-client": ["packages/api-client/src/index.ts"],
       "@workspace/permissions": ["packages/permissions/src/index.ts"],
       "@workspace/database": ["packages/database/src/index.ts"],
       "@workspace/database/*": ["packages/database/src/*"],

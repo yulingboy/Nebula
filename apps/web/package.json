@@ -17,6 +17,7 @@
     "@mantine/notifications": "9.9.1",
     "@tabler/icons-react": "3.59.0",
     "@tanstack/react-query": "5.108.7",
+    "@workspace/api-client": "workspace:*",
     "@workspace/contracts": "workspace:*",
     "@workspace/permissions": "workspace:*",
     "better-auth": "1.7.30",

@@ -15,7 +15,7 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { CategoriesResponse, CategoryItem } from '@/lib/types';
 
 export function CategoriesModal({ onClose }: { onClose: () => void }) {

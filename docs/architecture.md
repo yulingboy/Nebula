@@ -241,11 +241,11 @@ apps/web/src/
 ├── widgets/               # 各组件渲染实现与 registry
 ├── hooks/
 ├── stores/
-├── lib/                   # api-client、auth-client、query-client
+├── lib/                   # auth-client、query-client 等浏览器端工具
 └── styles/                # CSS layers、全局主题样式
 ```
 
-`database`、`auth`、`redis` 仅供服务端使用；`integrations` 的实际外部调用及凭据解密不得从浏览器可见入口导出。前端不引入 locales 或 i18next。
+公共的 `@workspace/api-client` 位于 `packages/api-client`，提供 fetch 封装和 `createApiClient` 工厂，供当前 Web 及后续前端项目复用。`database`、`auth`、`redis` 仅供服务端使用；`integrations` 的实际外部调用及凭据解密不得从浏览器可见入口导出。前端不引入 locales 或 i18next。
 
 ## 5. 后台菜单与路由
 

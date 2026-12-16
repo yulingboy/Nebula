@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Button, Center, Loader, Paper, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
-import { ApiError, api } from '@/lib/api-client';
+import { ApiError, api } from '@workspace/api-client';
 import type { MeResponse } from '@/lib/types';
 
 const MeContext = createContext<MeResponse | null>(null);

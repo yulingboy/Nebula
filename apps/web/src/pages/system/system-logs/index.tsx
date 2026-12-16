@@ -10,7 +10,7 @@ import {
   PageHeader,
   TableRegion,
 } from '@/components/common/ui';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import { formatDateTime } from '@/lib/format';
 
 interface LogEntry {

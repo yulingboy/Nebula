@@ -25,7 +25,7 @@ import {
 } from '@/components/common/ui';
 import { AuditDetailDrawer, statusColors } from './AuditDetailDrawer';
 import { useCan } from '@/hooks/use-me';
-import { api, downloadFromApi, getErrorMessage } from '@/lib/api-client';
+import { api, downloadFromApi, getErrorMessage } from '@workspace/api-client';
 import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
 import { formatDateTime } from '@/lib/format';
 import type { AuditLogItem, Paginated } from '@/lib/types';

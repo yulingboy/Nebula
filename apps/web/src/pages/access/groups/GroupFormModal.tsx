@@ -2,7 +2,7 @@ import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } fr
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { GroupDetail } from '@/lib/types';
 
 type GroupForm = { name: string; description: string; color: string };

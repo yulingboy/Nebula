@@ -70,6 +70,7 @@
         "@mantine/notifications": "9.9.1",
         "@tabler/icons-react": "3.59.0",
         "@tanstack/react-query": "5.108.7",
+        "@workspace/api-client": "workspace:*",
         "@workspace/contracts": "workspace:*",
         "@workspace/permissions": "workspace:*",
         "better-auth": "1.7.30",
@@ -84,6 +85,13 @@
         "@vitejs/plugin-react": "5.2.0",
         "tailwindcss": "4.3.5",
         "vite": "7.3.8",
+      },
+    },
+    "packages/api-client": {
+      "name": "@workspace/api-client",
+      "version": "0.1.0",
+      "dependencies": {
+        "@workspace/contracts": "workspace:*",
       },
     },
     "packages/auth": {
@@ -737,6 +745,8 @@
     "@webassemblyjs/wast-printer": ["@webassemblyjs/wast-printer@1.14.1", "", { "dependencies": { "@webassemblyjs/ast": "1.14.1", "@xtuc/long": "4.2.2" } }, "sha512-kPSSXE6De1XOR820C90RIo2ogvZG+c3KiHzqUoO/F34Y2shGzesfqv7o57xrxovZJH/MetF5UjroJ/R/3isoiw=="],
 
     "@workspace/api": ["@workspace/api@workspace:apps/server"],
+
+    "@workspace/api-client": ["@workspace/api-client@workspace:packages/api-client"],
 
     "@workspace/auth": ["@workspace/auth@workspace:packages/auth"],
 

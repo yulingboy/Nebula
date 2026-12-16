@@ -4,7 +4,7 @@ import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { authClient } from '@/lib/auth-client';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import { queryClient } from '@/lib/query-client';
 import type { SettingsResponse } from '@/lib/types';
 import { createWorkspaceTheme } from './theme';

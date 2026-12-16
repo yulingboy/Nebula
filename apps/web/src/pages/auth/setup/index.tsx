@@ -24,7 +24,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { SetupStatusDto } from '@/lib/types';
 
 export function SetupPage() {

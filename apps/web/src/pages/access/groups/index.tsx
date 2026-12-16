@@ -15,7 +15,7 @@ import {
 import { GroupDetailDrawer } from './GroupDetailDrawer';
 import { GroupFormModal } from './GroupFormModal';
 import { useCan, useMe } from '@/hooks/use-me';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type {
   GroupDetail,
   GroupsResponse,

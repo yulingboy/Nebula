@@ -13,7 +13,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { api, getErrorMessage } from '@/lib/api-client';
+import { api, getErrorMessage } from '@workspace/api-client';
 import type { AccessGrantWithGroup, GroupSummary } from '@/lib/types';
 
 type Level = 'VIEW' | 'EDIT' | 'MANAGE';

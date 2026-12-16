@@ -1,17 +1,7 @@
 import type { ReactNode } from 'react';
-import {
-  Button,
-  Center,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Button, Center, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { IconAlertCircle, IconInbox, IconRefresh, IconWifiOff } from '@tabler/icons-react';
-import { getErrorMessage, isNetworkError } from '@/lib/api-client';
+import { getErrorMessage, isNetworkError } from '@workspace/api-client';
 
 const widths = { compact: 800, wide: 1280 } as const;
 

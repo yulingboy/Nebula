@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AccessEditorModal } from '@/components/common/AccessEditorModal';
-import { api } from '@/lib/api-client';
+import { api } from '@workspace/api-client';
 import type { AppItem } from '@/lib/types';
 
 export function AppAccessModal({ app, onClose }: { app: AppItem; onClose: () => void }) {
