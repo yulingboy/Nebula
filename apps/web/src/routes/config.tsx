@@ -19,7 +19,7 @@ import { SessionsPage } from '@/pages/access/sessions';
 import { UsersPage } from '@/pages/access/users';
 import { LoginPage } from '@/pages/auth/login';
 import { SetupPage } from '@/pages/auth/setup';
-import { HomeRedirect } from '@/pages/misc/home';
+import { HomePage } from '@/pages/home';
 import { NotFoundPage } from '@/pages/misc/not-found';
 import { AuditLogsPage } from '@/pages/system/audit-logs';
 import { JobsPage } from '@/pages/system/jobs';
@@ -29,6 +29,8 @@ import { SystemStatusPage } from '@/pages/system/system-status';
 import { AppsPage } from '@/pages/workspace/apps';
 import { DashboardPage } from '@/pages/workspace/dashboard';
 import { IconsPage } from '@/pages/workspace/icons';
+import { MeProvider } from '@/hooks/use-me';
+import { Navigate } from 'react-router';
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -67,18 +69,18 @@ export const appRouteSections: AppRouteSection[] = [
     label: '工作空间',
     routes: [
       {
-        path: '/dashboard',
+        path: '/admin',
         element: <DashboardPage />,
         menu: { label: '仪表盘', icon: IconLayoutDashboard },
       },
       {
-        path: '/apps',
+        path: '/admin/apps',
         element: <AppsPage />,
         permission: 'app:list',
         menu: { label: '应用管理', icon: IconAppWindow },
       },
       {
-        path: '/icons',
+        path: '/admin/icons',
         element: <IconsPage />,
         permission: 'icon:read',
         menu: { label: '图标管理', icon: IconPhoto },
@@ -89,25 +91,25 @@ export const appRouteSections: AppRouteSection[] = [
     label: '访问控制',
     routes: [
       {
-        path: '/users',
+        path: '/admin/users',
         element: <UsersPage />,
         permission: 'user:read',
         menu: { label: '用户管理', icon: IconUsers },
       },
       {
-        path: '/groups',
+        path: '/admin/groups',
         element: <GroupsPage />,
         permission: 'group:read',
         menu: { label: '群组管理', icon: IconHierarchy },
       },
       {
-        path: '/permissions',
+        path: '/admin/permissions',
         element: <PermissionsPage />,
         permission: 'permission:read',
         menu: { label: '权限管理', icon: IconKey },
       },
       {
-        path: '/sessions',
+        path: '/admin/sessions',
         element: <SessionsPage />,
         permission: 'session:read',
         menu: { label: '会话管理', icon: IconDeviceDesktop },
@@ -118,31 +120,31 @@ export const appRouteSections: AppRouteSection[] = [
     label: '系统管理',
     routes: [
       {
-        path: '/audit-logs',
+        path: '/admin/audit-logs',
         element: <AuditLogsPage />,
         permission: 'audit:read',
         menu: { label: '审计日志', icon: IconClipboardList },
       },
       {
-        path: '/system-logs',
+        path: '/admin/system-logs',
         element: <SystemLogsPage />,
         permission: 'log:read',
         menu: { label: '系统日志', icon: IconLogs },
       },
       {
-        path: '/system-status',
+        path: '/admin/system-status',
         element: <SystemStatusPage />,
         permission: 'system:read',
         menu: { label: '系统状态', icon: IconActivity },
       },
       {
-        path: '/jobs',
+        path: '/admin/jobs',
         element: <JobsPage />,
         permission: 'job:read',
         menu: { label: '任务管理', icon: IconClock },
       },
       {
-        path: '/settings',
+        path: '/admin/settings',
         element: <SettingsPage />,
         permission: 'settings:read',
         menu: { label: '系统设置', icon: IconSettings },
@@ -151,8 +153,16 @@ export const appRouteSections: AppRouteSection[] = [
   },
 ];
 
+export const homeRoute: AppRouteConfig = {
+  path: '/',
+  element: (
+    <MeProvider>
+      <HomePage />
+    </MeProvider>
+  ),
+};
+
 export const publicRoutes: AppRouteConfig[] = [
-  { path: '/', element: <HomeRedirect /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/setup', element: <SetupPage /> },
 ];
@@ -162,7 +172,25 @@ export const fallbackRoute: AppRouteConfig = {
   element: <NotFoundPage />,
 };
 
-export const protectedRoutes = [...appRouteSections.flatMap((section) => section.routes)];
+const legacyAdminRoutes: AppRouteConfig[] = [
+  { path: '/dashboard', element: <Navigate to="/admin" replace /> },
+  { path: '/apps', element: <Navigate to="/admin/apps" replace /> },
+  { path: '/icons', element: <Navigate to="/admin/icons" replace /> },
+  { path: '/users', element: <Navigate to="/admin/users" replace /> },
+  { path: '/groups', element: <Navigate to="/admin/groups" replace /> },
+  { path: '/permissions', element: <Navigate to="/admin/permissions" replace /> },
+  { path: '/sessions', element: <Navigate to="/admin/sessions" replace /> },
+  { path: '/audit-logs', element: <Navigate to="/admin/audit-logs" replace /> },
+  { path: '/system-logs', element: <Navigate to="/admin/system-logs" replace /> },
+  { path: '/system-status', element: <Navigate to="/admin/system-status" replace /> },
+  { path: '/jobs', element: <Navigate to="/admin/jobs" replace /> },
+  { path: '/settings', element: <Navigate to="/admin/settings" replace /> },
+];
+
+export const protectedRoutes = [
+  ...appRouteSections.flatMap((section) => section.routes),
+  ...legacyAdminRoutes,
+];
 
 /** 菜单由同一条路由配置生成，to 不再单独维护。 */
 export const menuSections: NavSection[] = appRouteSections.map((section) => ({

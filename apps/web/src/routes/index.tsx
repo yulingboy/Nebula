@@ -1,7 +1,13 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
 import { ProtectedLayout } from '@/layouts/ProtectedLayout';
 import { RequirePermission } from '@/layouts/RequirePermission';
-import { fallbackRoute, protectedRoutes, publicRoutes, type AppRouteConfig } from './config';
+import {
+  fallbackRoute,
+  homeRoute,
+  protectedRoutes,
+  publicRoutes,
+  type AppRouteConfig,
+} from './config';
 import { RouteErrorPage } from './RouteErrorPage';
 
 /** 用配置中的 permission 同时保护路由；菜单与路由共享这一份权限来源。 */
@@ -18,6 +24,7 @@ const router = createBrowserRouter([
   {
     errorElement: <RouteErrorPage />,
     children: [
+      { path: homeRoute.path, element: homeRoute.element },
       ...publicRoutes.map((route) => ({ path: route.path, element: route.element })),
       {
         element: <ProtectedLayout />,

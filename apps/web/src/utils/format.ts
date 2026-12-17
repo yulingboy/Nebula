@@ -12,6 +12,14 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   }).format(date);
 }
 
+export function greetingForHour(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 6) return '夜深了';
+  if (hour < 12) return '早上好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+}
+
 export const formatDate = formatDateTime;
 
 export function formatRelative(value: string | Date | null | undefined): string {

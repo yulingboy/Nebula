@@ -30,8 +30,8 @@ export function RequirePermission({
                 {permission}
               </Text>
             </Text>
-            <Button component={Link} to="/dashboard" variant="default" mt="sm">
-              返回仪表盘
+            <Button component={Link} to="/" variant="default" mt="sm">
+              返回首页
             </Button>
           </Stack>
         </Paper>

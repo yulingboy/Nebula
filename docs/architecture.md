@@ -283,20 +283,19 @@ Workspace
 
 | 分组 | 菜单 | 前端路由 | 后端模块 | Tabler 图标建议 |
 | --- | --- | --- | --- | --- |
-| 工作空间 | 仪表盘 | `/dashboard` | DashboardModule / BoardsModule | IconLayoutDashboard |
-| | 应用管理 | `/apps` | AppsModule | IconAppWindow |
-| | 组件管理 | `/widgets` | WidgetsModule | IconLayoutGrid |
-| | 服务集成 | `/integrations` | IntegrationsModule | IconPlug |
-| | 图标管理 | `/icons` | IconsModule | IconPhoto |
-| 访问控制 | 用户管理 | `/users` | UsersModule | IconUsers |
-| | 群组管理 | `/groups` | GroupsModule | IconHierarchy |
-| | 权限管理 | `/permissions` | AuthorizationModule | IconKey |
-| | 会话管理 | `/sessions` | SessionsModule | IconDeviceDesktop |
-| 系统管理 | 审计日志 | `/audit-logs` | AuditModule | IconClipboardList |
-| | 系统日志 | `/system-logs` | LogsModule | IconLogs |
-| | 系统状态 | `/system-status` | HealthModule | IconActivity |
-| | 任务管理 | `/jobs` | JobsModule | IconClock |
-| | 系统设置 | `/settings` | SettingsModule | IconSettings |
+| | 首页 | `/` | AppsModule | — |
+| 工作空间 | 后台概览 | `/admin` | DashboardModule | IconLayoutDashboard |
+| | 应用管理 | `/admin/apps` | AppsModule | IconAppWindow |
+| | 图标管理 | `/admin/icons` | IconsModule | IconPhoto |
+| 访问控制 | 用户管理 | `/admin/users` | UsersModule | IconUsers |
+| | 群组管理 | `/admin/groups` | GroupsModule | IconHierarchy |
+| | 权限管理 | `/admin/permissions` | AuthorizationModule | IconKey |
+| | 会话管理 | `/admin/sessions` | SessionsModule | IconDeviceDesktop |
+| 系统管理 | 审计日志 | `/admin/audit-logs` | AuditModule | IconClipboardList |
+| | 系统日志 | `/admin/system-logs` | LogsModule | IconLogs |
+| | 系统状态 | `/admin/system-status` | HealthModule | IconActivity |
+| | 任务管理 | `/admin/jobs` | JobsModule | IconClock |
+| | 系统设置 | `/admin/settings` | SettingsModule | IconSettings |
 
 细分页面不增加一级菜单：用户邀请归入用户管理；分类与收藏归入应用管理；看板列表与编辑归入仪表盘；媒体资源归入图标管理或相关资源选择器；备份恢复归入系统设置。
 

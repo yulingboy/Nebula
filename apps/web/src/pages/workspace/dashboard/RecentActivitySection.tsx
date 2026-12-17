@@ -12,7 +12,7 @@ export function RecentActivitySection({ items }: { items: AuditSummary[] }) {
       <SectionTitle
         title="最近动态"
         extra={
-          <Link to="/audit-logs" className="text-sm text-[var(--mantine-color-dimmed)]">
+          <Link to="/admin/audit-logs" className="text-sm text-[var(--mantine-color-dimmed)]">
             查看全部
           </Link>
         }

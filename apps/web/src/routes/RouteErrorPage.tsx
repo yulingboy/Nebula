@@ -24,8 +24,8 @@ export function RouteErrorPage() {
             <Button variant="default" onClick={() => window.location.reload()}>
               刷新页面
             </Button>
-            <Button component={Link} to="/dashboard">
-              返回仪表盘
+            <Button component={Link} to="/">
+              返回首页
             </Button>
           </Group>
         </Stack>

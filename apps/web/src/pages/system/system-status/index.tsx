@@ -197,7 +197,7 @@ export function SystemStatusPage() {
                 </Text>
                 <Button
                   component="a"
-                  href="/system-logs"
+                  href="/admin/system-logs"
                   variant="light"
                   size="xs"
                   className="self-start"

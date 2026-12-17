@@ -40,7 +40,7 @@ export function LoginPage() {
   });
 
   useEffect(() => {
-    if (session.data?.user) void navigate('/dashboard', { replace: true });
+    if (session.data?.user) void navigate('/', { replace: true });
   }, [navigate, session.data]);
 
   if (setupQuery.isPending) {
@@ -84,7 +84,7 @@ export function LoginPage() {
         return;
       }
       notifications.show({ title: '登录成功', message: '正在进入 Workspace', color: 'green' });
-      await navigate('/dashboard', { replace: true });
+      await navigate('/', { replace: true });
     } catch (error) {
       setSubmitError(getErrorMessage(error, '登录失败，请稍后重试'));
     } finally {

@@ -18,6 +18,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDeviceDesktop,
+  IconHome,
   IconLogout,
   IconLock,
   IconMoon,
@@ -178,13 +179,16 @@ export function AdminShell() {
                 </Text>
               </Box>
               <Divider />
+              <Menu.Item leftSection={<IconHome size={15} />} onClick={() => void navigate('/')}>
+                返回首页
+              </Menu.Item>
               <Menu.Item leftSection={<IconLock size={15} />} onClick={() => setPasswordOpen(true)}>
                 修改密码
               </Menu.Item>
               {can('permission:read') ? (
                 <Menu.Item
                   leftSection={<IconUserCircle size={15} />}
-                  onClick={() => void navigate('/permissions')}
+                  onClick={() => void navigate('/admin/permissions')}
                 >
                   我的有效权限
                 </Menu.Item>

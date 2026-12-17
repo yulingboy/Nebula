@@ -14,15 +14,7 @@ import {
 import { RecentActivitySection } from './RecentActivitySection';
 import { useCan, useMe } from '@/hooks/use-me';
 import { getDashboard, listApps } from '@/api';
-import { initials, safeExternalUrl } from '@/utils/format';
-
-function greeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 6) return '夜深了';
-  if (hour < 12) return '早上好';
-  if (hour < 18) return '下午好';
-  return '晚上好';
-}
+import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 
 const statLabels: Record<string, string> = {
   apps: '应用',
@@ -70,7 +62,7 @@ export function DashboardPage() {
   return (
     <PageContainer size="wide">
       <PageHeader
-        title={`${greeting()}，${me.user.name}`}
+        title={`${greetingForHour()}，${me.user.name}`}
         description="这是当前工作空间的概览。只展示你有权访问的应用与系统信息。"
       />
 
@@ -81,7 +73,7 @@ export function DashboardPage() {
           title="快捷入口"
           extra={
             can('app:list') ? (
-              <Link to="/apps" className="text-sm text-[var(--mantine-color-dimmed)]">
+              <Link to="/admin/apps" className="text-sm text-[var(--mantine-color-dimmed)]">
                 管理应用
               </Link>
             ) : null
@@ -98,7 +90,7 @@ export function DashboardPage() {
               can('app:create') ? (
                 <Button
                   component={Link}
-                  to="/apps"
+                  to="/admin/apps"
                   size="xs"
                   variant="light"
                   leftSection={<IconPlus size={14} />}

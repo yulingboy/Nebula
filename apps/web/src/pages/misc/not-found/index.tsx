@@ -18,8 +18,8 @@ export function NotFoundPage() {
             </Text>
             。它可能已被移动，或链接输入有误。
           </Text>
-          <Button component={Link} to="/dashboard">
-            返回仪表盘
+          <Button component={Link} to="/">
+            返回首页
           </Button>
         </Stack>
       </Paper>
