@@ -15,7 +15,6 @@ import {
 import {
   IconAppWindow,
   IconArrowUpRight,
-  IconExternalLink,
   IconHome,
   IconSearch,
   IconStarFilled,
@@ -624,22 +623,6 @@ export function HomePage() {
       </div>
       {activeApp ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-4 py-1.5">
-            <Text size="xs" truncate>
-              {activeApp.name} · {activeApp.path ?? activeApp.url}
-            </Text>
-            <Button
-              component="a"
-              href={activeApp.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              size="xs"
-              variant="default"
-              leftSection={<IconExternalLink size={13} />}
-            >
-              新窗口打开
-            </Button>
-          </div>
           <iframe
             key={activeApp.id}
             ref={iframeRef}
