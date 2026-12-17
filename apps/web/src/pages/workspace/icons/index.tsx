@@ -40,7 +40,6 @@ export function IconsPage() {
   });
 
   const upload = useMutation({
-    meta: { errorTitle: '上传失败' },
     mutationFn: (file: File) => uploadIcon(file),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
@@ -48,7 +47,6 @@ export function IconsPage() {
     },
   });
   const remove = useMutation({
-    meta: { errorTitle: '删除失败' },
     mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });

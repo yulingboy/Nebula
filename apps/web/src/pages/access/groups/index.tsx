@@ -15,7 +15,6 @@ import {
 import { GroupDetailDrawer } from './GroupDetailDrawer';
 import { GroupFormModal } from './GroupFormModal';
 import { useCan, useMe } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import {
   deleteGroup as deleteGroupRequest,
   listGroups,
@@ -99,7 +98,6 @@ export function GroupsPage() {
   };
 
   const saveMembers = useMutation({
-    meta: { errorTitle: '成员保存失败' },
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
       return updateGroupMembers(selectedGroup.id, memberIds);
@@ -114,7 +112,6 @@ export function GroupsPage() {
     },
   });
   const savePermissions = useMutation({
-    meta: { errorTitle: '权限保存失败' },
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
       return updateGroupPermissions(selectedGroup.id, permissionIds);
@@ -141,8 +138,8 @@ export function GroupsPage() {
           await refreshAll();
           setSelectedId(null);
           notifications.show({ title: '群组已删除', message: '操作已完成', color: 'green' });
-        } catch (error) {
-          notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' });
+        } catch {
+          // API 客户端已统一提示错误。
         }
       },
     });

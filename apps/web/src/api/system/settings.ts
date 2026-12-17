@@ -1,4 +1,4 @@
-import { api } from '@workspace/api-client';
+import { api } from '@/api/client';
 import type { SettingsResponse } from '@/lib/types';
 
 export function getSettings(): Promise<SettingsResponse> {

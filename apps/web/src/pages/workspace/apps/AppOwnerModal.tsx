@@ -22,7 +22,6 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
       }),
   });
   const mutation = useMutation({
-    meta: { errorTitle: '转移失败' },
     mutationFn: () => transferAppOwner(app.id, ownerId ?? ''),
     onSuccess: async () => {
       await Promise.all([

@@ -1,4 +1,4 @@
-import { api } from '@workspace/api-client';
+import { api } from '@/api/client';
 import type { PermissionDefinitionDto, UserItem } from '@/lib/types';
 
 export interface PermissionsResponse {

@@ -29,7 +29,6 @@ import {
 } from '@/components/common/ui';
 import { AppRow } from './AppRow';
 import { useCan } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { deleteApp as deleteAppRequest, listApps, listCategories, setAppFavorite } from '@/api';
 import type { AppItem } from '@/lib/types';
 
@@ -70,7 +69,6 @@ export function AppsPage() {
   };
 
   const favoriteMutation = useMutation({
-    meta: { errorTitle: '操作失败' },
     mutationFn: (app: AppItem) => setAppFavorite(app.id, !app.isFavorite),
     onSuccess: refreshApps,
   });
@@ -87,8 +85,8 @@ export function AppsPage() {
           await deleteAppRequest(app.id);
           await refreshApps();
           notifications.show({ title: '应用已删除', message: app.name, color: 'green' });
-        } catch (error) {
-          notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' });
+        } catch {
+          // API 客户端已统一提示错误。
         }
       },
     });

@@ -35,7 +35,6 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
-import { getErrorMessage } from '@workspace/api-client';
 import { deleteUser as deleteUserRequest, listUsers, updateUser as updateUserRequest } from '@/api';
 import { formatDateTime } from '@/lib/format';
 import type { UserItem } from '@/lib/types';
@@ -68,7 +67,6 @@ export function UsersPage() {
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
   const updateUser = useMutation({
-    meta: { errorTitle: '操作失败' },
     mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
       updateUserRequest(id, { disabled }),
     onSuccess: async (_data, variables) => {
@@ -102,8 +100,8 @@ export function UsersPage() {
             message: '用户账号已从系统移除',
             color: 'green',
           });
-        } catch (error) {
-          notifications.show({ title: '删除失败', message: getErrorMessage(error), color: 'red' });
+        } catch {
+          // API 客户端已统一提示错误。
         }
       },
     });

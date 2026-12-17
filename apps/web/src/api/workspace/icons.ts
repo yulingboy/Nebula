@@ -1,4 +1,4 @@
-import { api } from '@workspace/api-client';
+import { api } from '@/api/client';
 import type { Paginated } from '@/lib/types';
 
 export interface IconAsset {

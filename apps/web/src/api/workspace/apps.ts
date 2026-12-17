@@ -1,4 +1,4 @@
-import { api } from '@workspace/api-client';
+import { api } from '@/api/client';
 import type { AppAccessLevel } from '@workspace/contracts';
 import type { AppItem, Paginated } from '@/lib/types';
 

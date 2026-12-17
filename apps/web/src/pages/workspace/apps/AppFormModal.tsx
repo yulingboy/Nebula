@@ -48,7 +48,6 @@ export function AppFormModal({
     },
   });
   const saveApp = useMutation({
-    meta: { errorTitle: '保存失败' },
     mutationFn: (values: AppFormValues) => {
       const payload = {
         name: values.name.trim(),

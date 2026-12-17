@@ -46,7 +46,6 @@ export function UserFormModal({
     },
   });
   const mutation = useMutation({
-    meta: { errorTitle: '保存失败' },
     mutationFn: async (values: UserFormValues) => {
       if (editing) {
         await updateUser(editing.id, { name: values.name.trim() });

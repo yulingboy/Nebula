@@ -54,7 +54,6 @@ export function JobsPage() {
     queryFn: () => listJobs({ page, pageSize: 12 }),
   });
   const run = useMutation({
-    meta: { errorTitle: '任务执行失败' },
     mutationFn: (id: string) => runJob(id),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ['jobs'] });

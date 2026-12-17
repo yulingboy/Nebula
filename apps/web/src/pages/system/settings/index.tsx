@@ -88,7 +88,6 @@ export function SettingsPage() {
   }, [query.data]);
 
   const save = useMutation({
-    meta: { errorTitle: '保存失败' },
     mutationFn: (values: Record<string, unknown>) => updateSettings(values),
     onSuccess: async (result) => {
       setValues(result.values);

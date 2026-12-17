@@ -49,7 +49,6 @@ export function SessionsPage() {
     placeholderData: keepPreviousData,
   });
   const revoke = useMutation({
-    meta: { errorTitle: '撤销失败' },
     mutationFn: (session: SessionItem) => revokeSession(session.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });

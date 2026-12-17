@@ -248,7 +248,7 @@ apps/web/src/
 └── styles/                # CSS layers、全局主题样式
 ```
 
-公共的 `@workspace/api-client` 位于 `packages/api-client`，提供 fetch 封装和 `createApiClient` 工厂，供当前 Web 及后续前端项目复用。Web 的 `apps/web/src/api` 继续按 `auth / access / workspace / system` 领域分组，页面只从 `@/api` 导入语义化请求函数。查询错误由页面 `ErrorState` 展示，mutation 错误由 `QueryClient` 的 `MutationCache` 统一提示，401 统一跳转登录。`database`、`auth`、`redis` 仅供服务端使用；`integrations` 的实际外部调用及凭据解密不得从浏览器可见入口导出。前端不引入 locales 或 i18next。
+公共的 `@workspace/api-client` 位于 `packages/api-client`，提供 fetch 封装和 `createApiClient` 工厂，供当前 Web 及后续前端项目复用。Web 的 `apps/web/src/api` 继续按 `auth / access / workspace / system` 领域分组，页面只从 `@/api` 导入语义化请求函数。Web 在 `apps/web/src/api/client.ts` 配置 `onError` 拦截器：写操作错误统一 toast，401 统一跳转登录；GET 查询错误由页面 `ErrorState` 展示，避免重复提示。`database`、`auth`、`redis` 仅供服务端使用；`integrations` 的实际外部调用及凭据解密不得从浏览器可见入口导出。前端不引入 locales 或 i18next。
 
 ## 5. 后台菜单与路由
 

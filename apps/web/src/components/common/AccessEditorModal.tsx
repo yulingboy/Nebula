@@ -58,8 +58,8 @@ export function AccessEditorModal({
       );
       notifications.show({ title: '授权已更新', message: '资源访问权限立即生效', color: 'green' });
       onClose();
-    } catch (error) {
-      notifications.show({ title: '保存失败', message: getErrorMessage(error), color: 'red' });
+    } catch {
+      // API 客户端已统一提示错误。
     } finally {
       setSaving(false);
     }

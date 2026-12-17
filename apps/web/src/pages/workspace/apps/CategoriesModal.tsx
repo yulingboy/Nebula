@@ -30,7 +30,6 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     queryFn: listCategories,
   });
   const createCategory = useMutation({
-    meta: { errorTitle: '创建失败' },
     mutationFn: () => createCategoryRequest(name.trim()),
     onSuccess: async () => {
       setName('');
@@ -39,7 +38,6 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     },
   });
   const deleteCategory = useMutation({
-    meta: { errorTitle: '删除失败' },
     mutationFn: (category: CategoryItem) => deleteCategoryRequest(category.id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['categories'] });

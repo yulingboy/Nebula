@@ -29,7 +29,6 @@ export function GroupFormModal({
     },
   });
   const saveGroup = useMutation({
-    meta: { errorTitle: '保存失败' },
     mutationFn: (values: GroupForm) => {
       const payload = {
         ...(editingGroup?.type === 'CUSTOM' ? { name: values.name.trim() } : {}),

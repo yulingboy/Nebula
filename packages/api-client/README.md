@@ -48,6 +48,9 @@ export const api = createApiClient({
   baseUrl: 'https://api.example.com/api/v2',
   credentials: 'include',
   headers: { 'x-client': 'another-app' },
+  onError: (error, context) => {
+    console.error(`${context.method} ${context.path}`, error);
+  },
 });
 ```
 
@@ -64,3 +67,4 @@ const api = createApiClient({ baseUrl: '/api', fetch: myFetch });
 - `apiFetch`：默认实例的通用请求方法
 - `downloadFromApi`：默认实例的文件下载方法
 - `ApiError`、`getErrorMessage`、`isNetworkError`、`NETWORK_ERROR_MESSAGE`
+- `ApiClientOptions.onError`：所有请求错误在被抛出前统一回调，用来接入各项目的错误提示、登录跳转或上报

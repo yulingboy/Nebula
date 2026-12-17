@@ -38,6 +38,11 @@ export type ApiQueryParams = Record<string, unknown>;
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+export interface ApiErrorContext {
+  path: string;
+  method: string;
+}
+
 export interface ApiClientOptions {
   /** API base URL for this client. Defaults to `/api/v1`. */
   baseUrl?: string;
@@ -47,6 +52,8 @@ export interface ApiClientOptions {
   headers?: HeadersInit;
   /** Custom fetch implementation, useful for tests or non-browser runtimes. */
   fetch?: FetchLike;
+  /** Global error interceptor. Called before the rejected request reaches the caller. */
+  onError?: (error: ApiError, context: ApiErrorContext) => void;
 }
 
 export interface ApiClient {
@@ -64,6 +71,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const defaultCredentials = options.credentials ?? 'include';
   const defaultHeaders = options.headers;
   const fetchImpl = options.fetch ?? globalThis.fetch;
+  const notifyError = (error: ApiError, path: string, method: string) => {
+    try {
+      options.onError?.(error, { path, method });
+    } catch {
+      // 拦截器异常不能掩盖原始请求错误。
+    }
+  };
 
   const urlFor = (path: string) => `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
 
@@ -74,6 +88,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   };
 
   const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+    const method = (init.method ?? 'GET').toUpperCase();
     const headers = headersFor(init.headers);
     if (init.body && !(init.body instanceof FormData) && !headers.has('content-type')) {
       headers.set('content-type', 'application/json');
@@ -89,7 +104,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       text = await response.text();
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') throw error;
-      throw new ApiError(NETWORK_ERROR_MESSAGE, 0, 'NETWORK_ERROR');
+      const networkError = new ApiError(NETWORK_ERROR_MESSAGE, 0, 'NETWORK_ERROR');
+      notifyError(networkError, path, method);
+      throw networkError;
     }
     let payload: unknown = undefined;
     if (text) {
@@ -109,13 +126,15 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
           : Array.isArray(body.message)
             ? body.message.join('；')
             : `请求失败（HTTP ${response.status}）`;
-      throw new ApiError(
+      const apiError = new ApiError(
         message,
         response.status,
         body.code ?? 'REQUEST_FAILED',
         body.requestId ?? response.headers.get('x-request-id') ?? undefined,
         body.details,
       );
+      notifyError(apiError, path, method);
+      throw apiError;
     }
     return payload as T;
   };
@@ -155,7 +174,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') throw error;
-      throw new ApiError(NETWORK_ERROR_MESSAGE, 0, 'NETWORK_ERROR');
+      const networkError = new ApiError(NETWORK_ERROR_MESSAGE, 0, 'NETWORK_ERROR');
+      notifyError(networkError, path, 'GET');
+      throw networkError;
     }
     if (!response.ok) {
       let message = '导出失败';
@@ -167,7 +188,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       } catch {
         // 非 JSON 错误响应。
       }
-      throw new ApiError(message, response.status, 'DOWNLOAD_FAILED', requestId);
+      const apiError = new ApiError(message, response.status, 'DOWNLOAD_FAILED', requestId);
+      notifyError(apiError, path, 'GET');
+      throw apiError;
     }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);

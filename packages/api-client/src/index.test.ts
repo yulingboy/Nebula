@@ -52,9 +52,13 @@ describe('createApiClient', () => {
   });
 
   test('wraps failed fetch calls in ApiError', async () => {
+    const intercepted: string[] = [];
     const client = createApiClient({
       fetch: async () => {
         throw new TypeError('Failed to fetch');
+      },
+      onError: (error, context) => {
+        intercepted.push(`${context.method} ${context.path} ${error.code}`);
       },
     });
 
@@ -63,5 +67,27 @@ describe('createApiClient', () => {
       status: 0,
       message: NETWORK_ERROR_MESSAGE,
     });
+    expect(intercepted).toEqual(['GET /projects NETWORK_ERROR']);
+  });
+
+  test('calls the onError interceptor before rejecting HTTP errors', async () => {
+    const intercepted: string[] = [];
+    const client = createApiClient({
+      fetch: async () =>
+        new Response(JSON.stringify({ message: '名称已存在', code: 'NAME_TAKEN' }), {
+          status: 409,
+          headers: { 'content-type': 'application/json' },
+        }),
+      onError: (error, context) => {
+        intercepted.push(`${context.method} ${context.path} ${error.code}`);
+      },
+    });
+
+    await expect(client.post('/projects', { name: 'demo' })).rejects.toMatchObject({
+      message: '名称已存在',
+      status: 409,
+      code: 'NAME_TAKEN',
+    });
+    expect(intercepted).toEqual(['POST /projects NAME_TAKEN']);
   });
 });

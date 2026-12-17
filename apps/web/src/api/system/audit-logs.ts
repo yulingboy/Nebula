@@ -1,4 +1,4 @@
-import { api, downloadFromApi } from '@workspace/api-client';
+import { api } from '@/api/client';
 import type { AuditLogItem, Paginated } from '@/lib/types';
 
 export interface AuditLogListParams {
@@ -26,7 +26,7 @@ export function exportAuditLogs(filters: AuditLogFilters): Promise<void> {
   if (filters.search) params.set('search', filters.search);
   if (filters.status) params.set('status', filters.status);
   const suffix = params.toString() ? `?${params.toString()}` : '';
-  return downloadFromApi(
+  return api.download(
     `/audit-logs/export${suffix}`,
     `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
   );
