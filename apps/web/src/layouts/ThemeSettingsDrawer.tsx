@@ -1,7 +1,7 @@
 import {
   Button,
   Group,
-  Modal,
+  Drawer,
   SimpleGrid,
   Stack,
   Text,
@@ -11,6 +11,7 @@ import {
   useMantineColorScheme,
 } from '@mantine/core';
 import { IconCheck, IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react';
+import type { CSSProperties } from 'react';
 import { THEME_COLOR_SWATCHES } from '@/app/theme';
 import { useThemeSettings } from '@/app/theme-settings-context';
 
@@ -20,12 +21,12 @@ const colorSchemeOptions = [
   { value: 'auto', label: '跟随系统', description: '自动匹配系统外观', icon: IconDeviceDesktop },
 ] as const;
 
-export function ThemeSettingsModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+export function ThemeSettingsDrawer({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const { primaryColor, setUserPrimaryColor } = useThemeSettings();
 
   return (
-    <Modal opened={opened} onClose={onClose} title="主题设置" centered size="lg">
+    <Drawer opened={opened} onClose={onClose} title="主题设置" position="right" size={480}>
       <Stack gap="lg">
         <div>
           <Text fw={600} mb="xs">
@@ -47,19 +48,14 @@ export function ThemeSettingsModal({ opened, onClose }: { opened: boolean; onClo
                   }`}
                 >
                   <Group gap="xs">
-                    <ThemeIcon
-                      size={30}
-                      radius="md"
-                      variant={active ? 'filled' : 'light'}
-                      color="brand"
-                    >
+                    <ThemeIcon size={30} variant={active ? 'filled' : 'default'} color="brand">
                       <Icon size={16} />
                     </ThemeIcon>
                     <Text size="sm" fw={600}>
                       {option.label}
                     </Text>
                   </Group>
-                  <Text size="xs" c="dimmed" mt={6}>
+                  <Text size="xs" mt={6}>
                     {option.description}
                   </Text>
                 </UnstyledButton>
@@ -88,8 +84,8 @@ export function ThemeSettingsModal({ opened, onClose }: { opened: boolean; onClo
                     }`}
                   >
                     <span
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: color }}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--swatch-color)] text-white"
+                      style={{ '--swatch-color': color } as CSSProperties}
                     >
                       {active ? <IconCheck size={15} stroke={3} /> : null}
                     </span>
@@ -99,10 +95,10 @@ export function ThemeSettingsModal({ opened, onClose }: { opened: boolean; onClo
             })}
           </Group>
         </div>
-        <Text size="xs" c="dimmed">
+        <Text size="xs">
           主色仅保存在当前浏览器中；管理员在系统设置里配置的全局主色仍是其他用户的默认值。
         </Text>
       </Stack>
-    </Modal>
+    </Drawer>
   );
 }

@@ -20,6 +20,7 @@ import { SessionsPage } from '@/pages/access/sessions';
 import { UsersPage } from '@/pages/access/users';
 import { LoginPage } from '@/pages/auth/login';
 import { SetupPage } from '@/pages/auth/setup';
+import { AppsDirectoryPage } from '@/pages/apps';
 import { HomePage } from '@/pages/home';
 import { NotFoundPage } from '@/pages/misc/not-found';
 import { AuditLogsPage } from '@/pages/system/audit-logs';
@@ -32,6 +33,7 @@ import { DashboardPage } from '@/pages/workspace/dashboard';
 import { IconsPage } from '@/pages/workspace/icons';
 import { HomeWidgetsPage } from '@/pages/workspace/widgets';
 import { MeProvider } from '@/hooks/use-me';
+import { RequirePermission } from '@/layouts/RequirePermission';
 import { Navigate } from 'react-router';
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
@@ -162,14 +164,26 @@ export const appRouteSections: AppRouteSection[] = [
   },
 ];
 
-export const homeRoute: AppRouteConfig = {
-  path: '/',
-  element: (
-    <MeProvider>
-      <HomePage />
-    </MeProvider>
-  ),
-};
+export const homeRoutes: AppRouteConfig[] = [
+  {
+    path: '/',
+    element: (
+      <MeProvider>
+        <HomePage />
+      </MeProvider>
+    ),
+  },
+  {
+    path: '/apps',
+    element: (
+      <MeProvider>
+        <RequirePermission permission="app:list">
+          <AppsDirectoryPage />
+        </RequirePermission>
+      </MeProvider>
+    ),
+  },
+];
 
 export const publicRoutes: AppRouteConfig[] = [
   { path: '/login', element: <LoginPage /> },
@@ -183,7 +197,6 @@ export const fallbackRoute: AppRouteConfig = {
 
 const legacyAdminRoutes: AppRouteConfig[] = [
   { path: '/dashboard', element: <Navigate to="/admin" replace /> },
-  { path: '/apps', element: <Navigate to="/admin/apps" replace /> },
   { path: '/icons', element: <Navigate to="/admin/icons" replace /> },
   { path: '/users', element: <Navigate to="/admin/users" replace /> },
   { path: '/groups', element: <Navigate to="/admin/groups" replace /> },

@@ -3,7 +3,7 @@ import { ProtectedLayout } from '@/layouts/ProtectedLayout';
 import { RequirePermission } from '@/layouts/RequirePermission';
 import {
   fallbackRoute,
-  homeRoute,
+  homeRoutes,
   protectedRoutes,
   publicRoutes,
   type AppRouteConfig,
@@ -24,7 +24,7 @@ const router = createBrowserRouter([
   {
     errorElement: <RouteErrorPage />,
     children: [
-      { path: homeRoute.path, element: homeRoute.element },
+      ...homeRoutes.map((route) => ({ path: route.path, element: route.element })),
       ...publicRoutes.map((route) => ({ path: route.path, element: route.element })),
       {
         element: <ProtectedLayout />,

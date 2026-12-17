@@ -21,20 +21,17 @@ import {
   IconPhoto,
   IconSearch,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router';
-import { listApps } from '@/api';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/app/auth-client';
 import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
 import { resolveAvatarSrc } from '@/utils/avatar';
-import { safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
 import { Brand } from './Brand';
 import { AvatarPickerModal } from './AvatarPickerModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { QuickSearchModal } from './QuickSearchModal';
-import { ThemeSettingsModal } from './ThemeSettingsModal';
+import { ThemeSettingsDrawer } from './ThemeSettingsDrawer';
 
 export function AppHeader({
   isMobile = false,
@@ -54,13 +51,6 @@ export function AppHeader({
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  const appsQuery = useQuery({
-    queryKey: ['quick-search-apps'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
-    enabled: can('app:list'),
-    staleTime: 30_000,
-  });
-  const apps = appsQuery.data?.items ?? [];
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -150,37 +140,9 @@ export function AppHeader({
               </Box>
               <Divider />
               {can('app:list') ? (
-                <>
-                  <Menu.Label>我的应用</Menu.Label>
-                  {appsQuery.isPending ? (
-                    <Text size="xs" c="dimmed" px="sm" pb="xs">
-                      正在加载…
-                    </Text>
-                  ) : apps.length === 0 ? (
-                    <Text size="xs" c="dimmed" px="sm" pb="xs">
-                      暂无可用应用
-                    </Text>
-                  ) : (
-                    <div className="max-h-56 overflow-y-auto">
-                      {apps.map((app) => (
-                        <Menu.Item
-                          key={app.id}
-                          leftSection={<IconAppWindow size={15} />}
-                          onClick={() => {
-                            if (onOpenApp) onOpenApp(app);
-                            else {
-                              const href = safeExternalUrl(app.url);
-                              if (href) window.open(href, '_blank', 'noopener,noreferrer');
-                            }
-                          }}
-                        >
-                          {app.name}
-                        </Menu.Item>
-                      ))}
-                    </div>
-                  )}
-                  <Divider />
-                </>
+                <Menu.Item component={Link} to="/apps" leftSection={<IconAppWindow size={15} />}>
+                  应用列表
+                </Menu.Item>
               ) : null}
               {inAdmin ? (
                 <Menu.Item leftSection={<IconHome size={15} />} onClick={() => void navigate('/')}>
@@ -221,7 +183,7 @@ export function AppHeader({
         onClose={() => setSearchOpen(false)}
         onOpenApp={onOpenApp}
       />
-      <ThemeSettingsModal opened={themeOpen} onClose={() => setThemeOpen(false)} />
+      <ThemeSettingsDrawer opened={themeOpen} onClose={() => setThemeOpen(false)} />
     </>
   );
 }

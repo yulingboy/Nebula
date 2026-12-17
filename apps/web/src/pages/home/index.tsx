@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActionIcon,
   Badge,
@@ -20,6 +20,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router';
 import { listApps } from '@/api';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
@@ -263,7 +264,7 @@ export function HomePage() {
     }
   }, [openTabs, tabsStorageKey]);
 
-  const openApp = (app: AppItem) => {
+  const openApp = useCallback((app: AppItem) => {
     const url = safeExternalUrl(app.url);
     if (!url) return;
     setOpenTabs((current) => {
@@ -271,7 +272,7 @@ export function HomePage() {
       return [...current, { id: app.id, name: app.name, url, icon: app.icon }];
     });
     setActiveAppId(app.id);
-  };
+  }, []);
   const closeAppTab = (id: string) => {
     const index = openTabs.findIndex((tab) => tab.id === id);
     const next = openTabs.filter((tab) => tab.id !== id);
@@ -288,6 +289,17 @@ export function HomePage() {
     enabled: canBrowse,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const requested = searchParams.get('open');
+    if (!requested || query.isPending) return;
+    const requestedApp = apps.find((app) => app.id === requested);
+    if (requestedApp) openApp(requestedApp);
+    const next = new URLSearchParams(searchParams);
+    next.delete('open');
+    setSearchParams(next, { replace: true });
+  }, [apps, openApp, query.isPending, searchParams, setSearchParams]);
   const categories = useMemo(() => {
     const map = new Map<
       string,
@@ -320,58 +332,63 @@ export function HomePage() {
     >
       <AppHeader onOpenApp={openApp} />
       <div className="shrink-0 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
-        <div className="flex items-stretch gap-1 overflow-x-auto px-3">
-          <button
-            type="button"
-            onClick={() => setActiveAppId(null)}
-            className={`flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm ${
-              activeAppId === null
-                ? 'border-[var(--mantine-primary-color-filled)] font-medium text-[var(--mantine-color-text)]'
-                : 'border-transparent text-[var(--mantine-color-dimmed)]'
-            }`}
-          >
-            <IconHome size={15} />
-            首页
-          </button>
-          {openTabs.map((tab) => (
-            <div
-              key={tab.id}
-              className={`flex shrink-0 items-center border-b-2 ${
-                activeAppId === tab.id
-                  ? 'border-[var(--mantine-primary-color-filled)] text-[var(--mantine-color-text)]'
-                  : 'border-transparent text-[var(--mantine-color-dimmed)]'
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center px-5 md:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-[var(--ws-subtle)] p-1">
+            <button
+              type="button"
+              onClick={() => setActiveAppId(null)}
+              aria-current={activeAppId === null ? 'page' : undefined}
+              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors ${
+                activeAppId === null
+                  ? 'bg-[var(--mantine-color-body)] font-medium text-[var(--mantine-color-text)] shadow-sm'
+                  : 'text-[var(--mantine-color-dimmed)] hover:bg-[var(--mantine-color-body)] hover:text-[var(--mantine-color-text)]'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => setActiveAppId(tab.id)}
-                className="flex h-10 items-center gap-2 px-2 text-sm"
-                aria-label={`打开 ${tab.name} 标签页`}
+              <IconHome size={15} />
+              首页
+            </button>
+            {openTabs.map((tab) => (
+              <div
+                key={tab.id}
+                className={`flex h-8 max-w-[250px] shrink-0 items-center rounded-lg transition-colors ${
+                  activeAppId === tab.id
+                    ? 'bg-[var(--mantine-color-body)] text-[var(--mantine-color-text)] shadow-sm'
+                    : 'text-[var(--mantine-color-dimmed)] hover:bg-[var(--mantine-color-body)] hover:text-[var(--mantine-color-text)]'
+                }`}
               >
-                {tab.icon ? (
-                  <img src={tab.icon} alt="" className="h-4 w-4 object-contain" />
-                ) : (
-                  <IconAppWindow size={15} />
-                )}
-                <span className="max-w-[180px] truncate">{tab.name}</span>
-              </button>
-              <ActionIcon
-                size="xs"
-                variant="subtle"
-                color="gray"
-                aria-label={`关闭 ${tab.name}`}
-                onClick={() => closeAppTab(tab.id)}
-              >
-                <IconX size={13} />
-              </ActionIcon>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveAppId(tab.id)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-sm"
+                  aria-label={`打开 ${tab.name} 标签页`}
+                  aria-current={activeAppId === tab.id ? 'page' : undefined}
+                >
+                  {tab.icon ? (
+                    <img src={tab.icon} alt="" className="h-4 w-4 object-contain" />
+                  ) : (
+                    <IconAppWindow size={15} />
+                  )}
+                  <span className="max-w-[170px] truncate">{tab.name}</span>
+                </button>
+                <ActionIcon
+                  size="xs"
+                  variant="transparent"
+                  color="gray"
+                  aria-label={`关闭 ${tab.name}`}
+                  onClick={() => closeAppTab(tab.id)}
+                  className="mr-1 shrink-0"
+                >
+                  <IconX size={13} />
+                </ActionIcon>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       {activeApp ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-4 py-1.5">
-            <Text size="xs" c="dimmed" truncate>
+            <Text size="xs" truncate>
               {activeApp.name} · {activeApp.url}
             </Text>
             <Button
