@@ -10,18 +10,15 @@ import {
   Text,
   Tooltip,
   UnstyledButton,
-  useMantineColorScheme,
 } from '@mantine/core';
 import {
-  IconDeviceDesktop,
   IconHome,
   IconLayoutDashboard,
   IconLock,
   IconLogout,
-  IconMoon,
+  IconPalette,
   IconPhoto,
   IconSearch,
-  IconSun,
   IconUserCircle,
 } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router';
@@ -33,6 +30,7 @@ import { Brand } from './Brand';
 import { AvatarPickerModal } from './AvatarPickerModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { QuickSearchModal } from './QuickSearchModal';
+import { ThemeSettingsModal } from './ThemeSettingsModal';
 
 export function AppHeader({
   isMobile = false,
@@ -45,10 +43,10 @@ export function AppHeader({
   const can = useCan();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { colorScheme, setColorScheme } = useMantineColorScheme();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
 
   useEffect(() => {
@@ -67,15 +65,6 @@ export function AppHeader({
     queryClient.clear();
     await navigate('/login', { replace: true });
   };
-
-  const themeIcon =
-    colorScheme === 'dark' ? (
-      <IconMoon size={17} />
-    ) : colorScheme === 'light' ? (
-      <IconSun size={17} />
-    ) : (
-      <IconDeviceDesktop size={17} />
-    );
 
   return (
     <>
@@ -105,39 +94,16 @@ export function AppHeader({
               <IconSearch size={18} />
             </ActionIcon>
           </Tooltip>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <Tooltip label="主题模式">
-                <ActionIcon variant="subtle" color="gray" aria-label="切换主题模式">
-                  {themeIcon}
-                </ActionIcon>
-              </Tooltip>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>主题模式</Menu.Label>
-              <Menu.Item
-                leftSection={<IconSun size={15} />}
-                onClick={() => setColorScheme('light')}
-                fw={colorScheme === 'light' ? 600 : undefined}
-              >
-                浅色
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconMoon size={15} />}
-                onClick={() => setColorScheme('dark')}
-                fw={colorScheme === 'dark' ? 600 : undefined}
-              >
-                深色
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconDeviceDesktop size={15} />}
-                onClick={() => setColorScheme('auto')}
-                fw={colorScheme === 'auto' ? 600 : undefined}
-              >
-                跟随系统
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <Tooltip label="主题设置">
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="主题设置"
+              onClick={() => setThemeOpen(true)}
+            >
+              <IconPalette size={18} />
+            </ActionIcon>
+          </Tooltip>
           <Menu position="bottom-end" withinPortal width={240}>
             <Menu.Target>
               <UnstyledButton
@@ -188,6 +154,9 @@ export function AppHeader({
               <Menu.Item leftSection={<IconPhoto size={15} />} onClick={() => setAvatarOpen(true)}>
                 更换头像
               </Menu.Item>
+              <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => setThemeOpen(true)}>
+                主题设置
+              </Menu.Item>
               {can('permission:read') ? (
                 <Menu.Item
                   leftSection={<IconUserCircle size={15} />}
@@ -210,6 +179,7 @@ export function AppHeader({
       <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <AvatarPickerModal opened={avatarOpen} onClose={() => setAvatarOpen(false)} />
       <QuickSearchModal opened={searchOpen} onClose={() => setSearchOpen(false)} />
+      <ThemeSettingsModal opened={themeOpen} onClose={() => setThemeOpen(false)} />
     </>
   );
 }

@@ -37,6 +37,15 @@ export function buildBrandShades(primaryColor: string): MantineColorsTuple {
   ] as unknown as MantineColorsTuple;
 }
 
+export const THEME_COLOR_SWATCHES = [
+  '#ED4B50',
+  '#228BE6',
+  '#12B886',
+  '#7950F2',
+  '#F08C00',
+  '#212529',
+];
+
 export function createWorkspaceTheme(primaryColor: string) {
   const color = /^#[0-9a-fA-F]{6}$/.test(primaryColor) ? primaryColor : '#ED4B50';
   return createTheme({

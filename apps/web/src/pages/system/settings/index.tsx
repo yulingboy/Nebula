@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import { getSettings, updateSettings } from '@/api';
+import { THEME_COLOR_SWATCHES } from '@/app/theme';
 import type { SettingsItem } from '@/types';
 
 function SettingField({
@@ -53,7 +54,7 @@ function SettingField({
         value={typeof value === 'string' ? value : '#ED4B50'}
         onChange={onChange}
         format="hex"
-        swatches={['#ED4B50', '#228BE6', '#12B886', '#7950F2', '#F08C00', '#212529']}
+        swatches={THEME_COLOR_SWATCHES}
         maw={360}
       />
     );

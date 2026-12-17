@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MantineProvider, useMantineColorScheme } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
@@ -7,10 +7,13 @@ import { authClient } from '@/app/auth-client';
 import { getSettings } from '@/api';
 import { queryClient } from '@/app/query-client';
 import { createWorkspaceTheme } from './theme';
-
-const COLOR_SCHEME_KEY = 'mantine-color-scheme-value';
-const PRIMARY_KEY = 'workspace-primary-color';
-const DEFAULT_PRIMARY = '#ED4B50';
+import {
+  COLOR_SCHEME_KEY,
+  DEFAULT_PRIMARY,
+  PRIMARY_KEY,
+  USER_PRIMARY_KEY,
+  ThemeSettingsContext,
+} from './theme-settings-context';
 
 function RuntimeSettingsSync({
   onPrimaryColorChange,
@@ -53,33 +56,55 @@ function RuntimeSettingsSync({
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  const [primaryColor, setPrimaryColor] = useState(() => {
+  const [systemPrimaryColor, setSystemPrimaryColor] = useState(() => {
     try {
       return window.localStorage.getItem(PRIMARY_KEY) ?? DEFAULT_PRIMARY;
     } catch {
       return DEFAULT_PRIMARY;
     }
   });
+  const [userPrimaryColor, setUserPrimaryColorState] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(USER_PRIMARY_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const primaryColor = userPrimaryColor ?? systemPrimaryColor;
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(PRIMARY_KEY, primaryColor);
+      window.localStorage.setItem(PRIMARY_KEY, systemPrimaryColor);
     } catch {
       // 忽略存储失败。
     }
-  }, [primaryColor]);
+  }, [systemPrimaryColor]);
 
   const theme = useMemo(() => createWorkspaceTheme(primaryColor), [primaryColor]);
+  const setUserPrimaryColor = useCallback((color: string | null) => {
+    setUserPrimaryColorState(color);
+    try {
+      if (color) {
+        window.localStorage.setItem(USER_PRIMARY_KEY, color);
+      } else {
+        window.localStorage.removeItem(USER_PRIMARY_KEY);
+      }
+    } catch {
+      // localStorage 不可用时仅保留内存主题状态。
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MantineProvider theme={theme} defaultColorScheme="auto">
-        <ModalsProvider>
-          <Notifications position="top-right" limit={4} />
-          <RuntimeSettingsSync onPrimaryColorChange={setPrimaryColor} />
-          {children}
-        </ModalsProvider>
-      </MantineProvider>
+      <ThemeSettingsContext.Provider value={{ primaryColor, setUserPrimaryColor }}>
+        <MantineProvider theme={theme} defaultColorScheme="auto">
+          <ModalsProvider>
+            <Notifications position="top-right" limit={4} />
+            <RuntimeSettingsSync onPrimaryColorChange={setSystemPrimaryColor} />
+            {children}
+          </ModalsProvider>
+        </MantineProvider>
+      </ThemeSettingsContext.Provider>
     </QueryClientProvider>
   );
 }
