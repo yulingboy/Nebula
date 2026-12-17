@@ -105,7 +105,7 @@ export function SettingsPage() {
     <PageContainer size="compact">
       <PageHeader
         title="系统设置"
-        description="只接受代码白名单中声明的配置键与类型。密钥与基础设施连接信息不在此处配置，也不通过 API 返回。"
+        description="只接受白名单中声明的配置键与类型；密钥和基础设施连接信息不在此处配置或返回。"
         actions={
           can('settings:update') ? (
             <Button loading={save.isPending} disabled={!dirty} onClick={() => save.mutate(values)}>

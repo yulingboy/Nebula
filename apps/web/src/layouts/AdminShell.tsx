@@ -161,7 +161,7 @@ export function AdminShell() {
                   <Text size="xs" fw={600} lh={1.15}>
                     {me.user.name}
                   </Text>
-                  <Text size="10px" c="dimmed" lh={1.15}>
+                  <Text size="xs" c="dimmed" lh={1.15}>
                     {me.user.email}
                   </Text>
                 </Box>

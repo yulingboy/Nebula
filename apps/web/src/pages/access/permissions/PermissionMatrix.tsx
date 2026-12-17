@@ -21,7 +21,7 @@ export function PermissionMatrix({
                   <Text size="xs" fw={600} ta="center">
                     {group.name}
                   </Text>
-                  <Text size="10px" c="dimmed" ta="center">
+                  <Text size="xs" c="dimmed" ta="center">
                     {group.members.length} 人
                   </Text>
                 </Table.Th>
@@ -35,7 +35,7 @@ export function PermissionMatrix({
                   <Text size="xs" fw={500}>
                     {permission.name}
                   </Text>
-                  <Text size="10px" c="dimmed" ff="monospace">
+                  <Text size="xs" c="dimmed" ff="monospace">
                     {permission.id}
                   </Text>
                 </Table.Td>

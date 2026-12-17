@@ -32,7 +32,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4">
+    <div className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-4 md:flex-nowrap">
       <div className="min-w-0">
         <Title order={1}>{title}</Title>
         {description ? (
@@ -180,7 +180,7 @@ export function TableRegion({
       role="region"
       aria-label="可滚动数据表格"
       tabIndex={0}
-      className={`ws-table-region flex min-h-0 flex-1 flex-col overflow-auto ${className}`}
+      className={`ws-table-region flex min-h-0 flex-col overflow-auto ${className}`}
     >
       {children}
     </Paper>

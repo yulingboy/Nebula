@@ -157,7 +157,7 @@ export function AuditLogsPage() {
                   </Table.Td>
                   <Table.Td>
                     <Text size="xs">{log.actorName ?? '系统'}</Text>
-                    <Text size="10px" c="dimmed">
+                    <Text size="xs" c="dimmed">
                       {log.actorType}
                     </Text>
                   </Table.Td>
@@ -168,7 +168,7 @@ export function AuditLogsPage() {
                   </Table.Td>
                   <Table.Td>
                     <Text size="xs">{log.resourceName ?? '—'}</Text>
-                    <Text size="10px" c="dimmed">
+                    <Text size="xs" c="dimmed">
                       {log.resourceType}
                     </Text>
                   </Table.Td>
