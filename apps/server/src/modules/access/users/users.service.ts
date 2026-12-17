@@ -6,6 +6,7 @@ import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
+import { randomDefaultAvatar } from '../../../common/utils/default-avatar';
 import { AuditService } from '../../operations/audit/audit.service';
 import type { CreateUserDto, UpdateMeDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
 
@@ -98,6 +99,7 @@ export class UsersService {
           id: userId,
           name,
           email,
+          image: randomDefaultAvatar(),
           emailVerified: true,
           accounts: {
             create: { accountId: userId, providerId: 'credential', password: passwordHash },
@@ -229,7 +231,8 @@ export class UsersService {
   }
 
   async updateMe(actor: AuthUser, input: UpdateMeDto) {
-    const image = input.image ?? null;
+    const image =
+      input.image === null ? randomDefaultAvatar() : (input.image ?? actor.image ?? null);
     return this.prisma.db.$transaction(async (tx) => {
       const user = await tx.user.update({ where: { id: actor.id }, data: { image } });
       await this.audit.record(

@@ -14,6 +14,7 @@ import {
 import { hashPassword } from '@workspace/auth';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../../../core/database/prisma.service';
+import { randomDefaultAvatar } from '../../../common/utils/default-avatar';
 import { AuditService } from '../../operations/audit/audit.service';
 import { SettingsService } from '../../operations/settings/settings.service';
 import type { InitializeSetupDto } from './setup.dto';
@@ -124,6 +125,7 @@ export class SetupService {
             id: userId,
             name,
             email,
+            image: randomDefaultAvatar(),
             emailVerified: true,
             accounts: {
               create: {

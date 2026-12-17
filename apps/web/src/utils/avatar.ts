@@ -20,13 +20,6 @@ export const DEFAULT_AVATARS: DefaultAvatar[] = [
   { path: '/avatars/avatar-12.svg', name: '小兔' },
 ];
 
-/** 未设置头像的用户按用户 ID 稳定分配一个默认头像，避免每次刷新随机变化。 */
-export function defaultAvatarForUser(userId: string): string {
-  let hash = 0;
-  for (const char of userId) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return DEFAULT_AVATAR_PATHS[Math.abs(hash) % DEFAULT_AVATAR_PATHS.length]!;
-}
-
 export function resolveAvatarSrc(user: { id: string; image?: string | null }): string {
-  return user.image || defaultAvatarForUser(user.id);
+  return user.image || DEFAULT_AVATAR_PATHS[0]!;
 }

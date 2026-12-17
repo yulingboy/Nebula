@@ -6,7 +6,8 @@ import {
   SYSTEM_GROUPS,
   SYSTEM_GROUP_KEYS,
 } from '@workspace/permissions';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+import { DEFAULT_AVATAR_PATHS } from '@workspace/contracts';
 import { PrismaClient } from '../../generated/client/client';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -86,6 +87,8 @@ async function main() {
           id: userId,
           name: admin.name,
           email: admin.email,
+          image:
+            DEFAULT_AVATAR_PATHS[randomInt(DEFAULT_AVATAR_PATHS.length)] ?? DEFAULT_AVATAR_PATHS[0],
           emailVerified: true,
           accounts: {
             create: {

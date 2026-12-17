@@ -20,6 +20,8 @@
       "@workspace/database": ["packages/database/src/index.ts"],
       "@workspace/database/*": ["packages/database/src/*"],
       "@workspace/contracts": ["packages/contracts/src/index.ts"],
+      "@workspace/app-sdk": ["packages/app-sdk/src/index.ts"],
+      "@workspace/app-sdk/vue": ["packages/app-sdk/src/vue.ts"],
       "@workspace/auth": ["packages/auth/src/index.ts"],
       "@workspace/redis": ["packages/redis/src/index.ts"]
     }

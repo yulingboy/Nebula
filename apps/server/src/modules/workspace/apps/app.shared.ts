@@ -6,6 +6,7 @@ export const groupSummarySelect = { id: true, name: true, color: true, systemKey
 
 export function appSnapshot(app: {
   name: string;
+  slug: string;
   description: string | null;
   url: string;
   icon: string | null;
@@ -13,6 +14,7 @@ export function appSnapshot(app: {
 }) {
   return {
     name: app.name,
+    slug: app.slug,
     description: app.description,
     url: app.url,
     icon: app.icon,
@@ -80,6 +82,7 @@ export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
   return {
     id: app.id,
     name: app.name,
+    slug: app.slug,
     description: app.description,
     url: app.url,
     icon: app.icon,

@@ -12,6 +12,7 @@ export interface AppListParams {
 
 export interface AppUpsertInput {
   name: string;
+  slug: string;
   url: string;
   description: string | null;
   categoryId: string | null;

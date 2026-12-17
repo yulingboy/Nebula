@@ -40,6 +40,14 @@ export class CreateAppDto {
   @Length(1, 100)
   name!: string;
 
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Length(2, 48)
+  @Matches(/^[a-z][a-z0-9-]+$/, {
+    message: '英文标识只能包含小写字母、数字和连字符，且必须以字母开头',
+  })
+  slug!: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -65,6 +73,15 @@ export class UpdateAppDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Length(1, 100)
   name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
+  @Length(2, 48)
+  @Matches(/^[a-z][a-z0-9-]+$/, {
+    message: '英文标识只能包含小写字母、数字和连字符，且必须以字母开头',
+  })
+  slug?: string;
 
   @IsOptional()
   @IsString()

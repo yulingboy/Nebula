@@ -47,7 +47,7 @@ bun run preview
 ## iframe 通信
 
 子应用在 Vue Router 的 `afterEach` 中通过 `postMessage` 把当前路由和页面标题通知 Nebula。
-父框架收到后会更新标签标题、保存最近路径，并在切换标签、刷新或重新登录后恢复路由。
+父框架收到后会更新浏览器 URL（`/apps/nebula-demo/<子路由>`）并保存最近路径；tab 始终显示中文名称。刷新、切换标签或重新登录后会按 URL 恢复路由。
 消息类型和运行时校验在 `@workspace/contracts` 的 `iframe-bridge.ts` 中与父框架共享。
 
 开发环境允许 `http://localhost:5173` / `http://127.0.0.1:5173` 作为父框架 origin；
@@ -60,7 +60,8 @@ bun run preview
 
 在 Nebula 的「应用管理」中添加应用：
 
-- 名称：`Nebula Demo`
+- 中文名称：`星云演示台`
+- 英文名称（slug）：`nebula-demo`
 - 地址：`http://127.0.0.1:4179`
 - 图标（可选）：`http://127.0.0.1:4179/favicon.svg`
 

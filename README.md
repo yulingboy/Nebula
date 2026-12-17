@@ -90,6 +90,7 @@ docker compose --env-file .env.production up -d --build
 │           ├── utils/          # 格式化等工具函数
 │           └── hooks/ styles/
 ├── packages/
+│   ├── app-sdk/                # iframe 通信 SDK：消息校验、桥接运行时、Vue Router 适配器
 │   ├── database/               # 多文件 Prisma Schema、迁移、seed、生成 Client
 │   ├── auth/                   # Better Auth 配置与 Prisma/Session/Redis 集成
 │   ├── redis/                  # ioredis 客户端与 key 前缀

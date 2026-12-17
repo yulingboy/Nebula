@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
 import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
@@ -33,6 +38,7 @@ export class AppsService {
         {
           OR: [
             { name: { contains: query.search, mode: 'insensitive' } },
+            { slug: { contains: query.search, mode: 'insensitive' } },
             { description: { contains: query.search, mode: 'insensitive' } },
             { url: { contains: query.search, mode: 'insensitive' } },
           ],
@@ -88,12 +94,29 @@ export class AppsService {
     }
   }
 
+  private async assertSlugAvailable(slug: string, excludeId?: string) {
+    const existing = await this.prisma.db.app.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    if (existing && existing.id !== excludeId) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'APP_SLUG_TAKEN',
+        message: '该英文标识已被使用',
+      });
+    }
+  }
+
   async create(actor: AuthUser, input: CreateAppDto) {
     await this.assertCategory(input.categoryId);
+    const slug = input.slug.trim().toLowerCase();
+    await this.assertSlugAvailable(slug);
     return this.prisma.db.$transaction(async (tx) => {
       const app = await tx.app.create({
         data: {
           name: input.name.trim(),
+          slug,
           description: input.description?.trim() || null,
           url: input.url,
           icon: input.icon?.trim() || null,
@@ -123,6 +146,9 @@ export class AppsService {
 
   async update(actor: AuthUser, id: string, input: UpdateAppDto) {
     if (input.categoryId) await this.assertCategory(input.categoryId);
+    if (input.slug !== undefined) {
+      await this.assertSlugAvailable(input.slug.trim().toLowerCase(), id);
+    }
     return this.prisma.db.$transaction(async (tx) => {
       const app = await tx.app.findUnique({
         where: { id },
@@ -144,6 +170,7 @@ export class AppsService {
         where: { id },
         data: {
           ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug.trim().toLowerCase() } : {}),
           ...(input.description !== undefined
             ? { description: input.description?.trim() || null }
             : {}),

@@ -59,6 +59,9 @@ export function AppRow({
           <Text fw={600} size="sm" truncate>
             {app.name}
           </Text>
+          <Text size="xs" c="dimmed" ff="monospace">
+            /{app.slug}
+          </Text>
           {category ? (
             <Badge size="xs" variant="light" color={category.color ?? 'gray'}>
               {category.name}

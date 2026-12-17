@@ -10,7 +10,8 @@
       "@/*": ["apps/web/src/*"],
       "@workspace/api-client": ["packages/api-client/src/index.ts"],
       "@workspace/permissions": ["packages/permissions/src/index.ts"],
-      "@workspace/contracts": ["packages/contracts/src/index.ts"]
+      "@workspace/contracts": ["packages/contracts/src/index.ts"],
+      "@workspace/app-sdk": ["packages/app-sdk/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"]

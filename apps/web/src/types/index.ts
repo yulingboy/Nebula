@@ -56,6 +56,7 @@ export interface AccessGrantWithGroup extends AccessGrant {
 export interface AppItem {
   id: string;
   name: string;
+  slug: string;
   description?: string | null;
   url: string;
   icon?: string | null;

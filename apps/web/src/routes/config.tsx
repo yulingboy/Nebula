@@ -21,7 +21,6 @@ import { UsersPage } from '@/pages/access/users';
 import { LoginPage } from '@/pages/auth/login';
 import { SetupPage } from '@/pages/auth/setup';
 import { Navigate } from 'react-router';
-import { HomePage } from '@/pages/home';
 import { NotFoundPage } from '@/pages/misc/not-found';
 import { AuditLogsPage } from '@/pages/system/audit-logs';
 import { JobsPage } from '@/pages/system/jobs';
@@ -32,8 +31,6 @@ import { AppsPage } from '@/pages/workspace/apps';
 import { DashboardPage } from '@/pages/workspace/dashboard';
 import { IconsPage } from '@/pages/workspace/icons';
 import { HomeWidgetsPage } from '@/pages/workspace/widgets';
-import { MeProvider } from '@/hooks/use-me';
-import { RequirePermission } from '@/layouts/RequirePermission';
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -160,27 +157,6 @@ export const appRouteSections: AppRouteSection[] = [
         menu: { label: '系统设置', icon: IconSettings },
       },
     ],
-  },
-];
-
-export const homeRoutes: AppRouteConfig[] = [
-  {
-    path: '/',
-    element: (
-      <MeProvider>
-        <HomePage />
-      </MeProvider>
-    ),
-  },
-  {
-    path: '/apps',
-    element: (
-      <MeProvider>
-        <RequirePermission permission="app:list">
-          <Navigate to="/?tab=apps" replace />
-        </RequirePermission>
-      </MeProvider>
-    ),
   },
 ];
 

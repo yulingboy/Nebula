@@ -16,7 +16,7 @@ function PageAppCard({ app }: { app: AppItem }) {
   }
   return (
     <Link
-      to={`/?open=${encodeURIComponent(app.id)}`}
+      to={`/apps/${encodeURIComponent(app.slug)}`}
       className="group block h-full text-[var(--mantine-color-text)] no-underline focus-visible:outline-none"
       aria-label={`打开 ${app.name}`}
     >
@@ -77,7 +77,7 @@ export function AppsDirectoryContent() {
         .filter((app) =>
           !needle
             ? true
-            : [app.name, app.description, app.url, app.category?.name]
+            : [app.name, app.slug, app.description, app.url, app.category?.name]
                 .filter(Boolean)
                 .join('\n')
                 .toLowerCase()

@@ -7,6 +7,7 @@ import type { AppItem, CategoryItem } from '@/types';
 
 type AppFormValues = {
   name: string;
+  slug: string;
   url: string;
   description: string;
   categoryId: string | null;
@@ -29,12 +30,20 @@ export function AppFormModal({
   const form = useForm<AppFormValues>({
     initialValues: {
       name: editing?.name ?? '',
+      slug: editing?.slug ?? '',
       url: editing?.url ?? '',
       description: editing?.description ?? '',
       categoryId: editing?.categoryId ?? defaultCategoryId,
     },
     validate: {
       name: (value) => (value.trim().length >= 1 ? null : '请输入应用名称'),
+      slug: (value) => {
+        const slug = value.trim().toLowerCase();
+        if (slug.length < 2 || slug.length > 48) return '英文标识长度需为 2–48 个字符';
+        return /^[a-z][a-z0-9-]+$/.test(slug)
+          ? null
+          : '只能包含小写字母、数字和连字符，且以字母开头';
+      },
       url: (value) => {
         try {
           const parsed = new URL(value);
@@ -51,6 +60,7 @@ export function AppFormModal({
     mutationFn: (values: AppFormValues) => {
       const payload = {
         name: values.name.trim(),
+        slug: values.slug.trim().toLowerCase(),
         url: values.url.trim(),
         description: values.description.trim(),
         categoryId: values.categoryId,
@@ -74,15 +84,22 @@ export function AppFormModal({
       <form onSubmit={form.onSubmit((values) => saveApp.mutate(values))}>
         <Stack>
           <TextInput
-            label="应用名称"
-            placeholder="例如：Portainer"
+            label="中文名称"
+            placeholder="例如：容器管理"
             required
             {...form.getInputProps('name')}
           />
           <TextInput
+            label="英文名称"
+            placeholder="例如：portainer-prod"
+            description="唯一标识，用于工作区路由和子应用匹配；只能包含小写字母、数字和连字符"
+            required
+            {...form.getInputProps('slug')}
+          />
+          <TextInput
             label="访问地址"
             placeholder="https://service.example.com"
-            description="仅支持 http/https 协议，会在新标签页打开"
+            description="仅支持 http/https 协议，会作为 iframe 在工作区标签页打开"
             required
             {...form.getInputProps('url')}
           />

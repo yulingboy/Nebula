@@ -19,6 +19,7 @@ model Category {
 model App {
   id                String            @id @default(uuid())
   name              String
+  slug              String            @unique
   description       String?
   url               String
   icon              String?

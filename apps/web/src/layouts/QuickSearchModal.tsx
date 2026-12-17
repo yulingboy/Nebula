@@ -34,7 +34,7 @@ export function QuickSearchModal({
   const appResults = word
     ? apps
         .filter((app) =>
-          [app.name, app.description, app.url, app.category?.name]
+          [app.name, app.slug, app.description, app.url, app.category?.name]
             .filter(Boolean)
             .join('\n')
             .toLowerCase()

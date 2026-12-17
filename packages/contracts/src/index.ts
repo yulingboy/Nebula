@@ -45,6 +45,7 @@ export type AppAccessLevel = AccessGrant['level'];
 export interface AppDto {
   id: string;
   name: string;
+  slug: string;
   description?: string | null;
   url: string;
   icon?: string | null;
@@ -95,5 +96,3 @@ export const DEFAULT_AVATAR_PATHS = [
 ] as const;
 
 export type DefaultAvatarPath = (typeof DEFAULT_AVATAR_PATHS)[number];
-
-export * from './iframe-bridge';

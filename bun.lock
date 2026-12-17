@@ -22,7 +22,7 @@
       "name": "@workspace/demo-app",
       "version": "0.1.0",
       "dependencies": {
-        "@workspace/contracts": "workspace:*",
+        "@workspace/app-sdk": "workspace:*",
         "lucide-vue-next": "^1.0.0",
         "vue": "^3.5.47",
         "vue-router": "^4.6.5",
@@ -87,6 +87,7 @@
         "@tabler/icons-react": "3.59.0",
         "@tanstack/react-query": "5.108.7",
         "@workspace/api-client": "workspace:*",
+        "@workspace/app-sdk": "workspace:*",
         "@workspace/contracts": "workspace:*",
         "@workspace/permissions": "workspace:*",
         "better-auth": "1.7.30",
@@ -108,6 +109,18 @@
       "version": "0.1.0",
       "dependencies": {
         "@workspace/contracts": "workspace:*",
+      },
+    },
+    "packages/app-sdk": {
+      "name": "@workspace/app-sdk",
+      "version": "0.1.0",
+      "devDependencies": {
+        "vue": "^3.5.47",
+        "vue-router": "^4.6.5",
+      },
+      "peerDependencies": {
+        "vue": "^3.5.0",
+        "vue-router": "^4.6.0",
       },
     },
     "packages/auth": {
@@ -132,6 +145,7 @@
       "dependencies": {
         "@prisma/adapter-pg": "7.10.1",
         "@prisma/client": "7.10.1",
+        "@workspace/contracts": "workspace:*",
         "@workspace/permissions": "workspace:*",
         "better-auth": "1.7.30",
         "dotenv": "17.2.3",
@@ -795,6 +809,8 @@
     "@workspace/api": ["@workspace/api@workspace:apps/server"],
 
     "@workspace/api-client": ["@workspace/api-client@workspace:packages/api-client"],
+
+    "@workspace/app-sdk": ["@workspace/app-sdk@workspace:packages/app-sdk"],
 
     "@workspace/auth": ["@workspace/auth@workspace:packages/auth"],
 

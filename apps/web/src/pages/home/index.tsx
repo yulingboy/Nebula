@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  NEBULA_BRIDGE_VERSION,
-  NEBULA_HOST_SOURCE,
-  isNebulaAppMessage,
-} from '@workspace/contracts';
+import { NEBULA_BRIDGE_VERSION, NEBULA_HOST_SOURCE, isNebulaAppMessage } from '@workspace/app-sdk';
 import {
   ActionIcon,
   Badge,
@@ -25,7 +21,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
+import { matchPath, useLocation, useNavigate } from 'react-router';
 import { listApps } from '@/api';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
@@ -43,6 +39,7 @@ type WorkspaceTab =
       name: string;
       kind: 'app';
       url: string;
+      slug: string;
       icon?: string | null;
       path?: string;
       pageTitle?: string;
@@ -261,6 +258,7 @@ export function HomePage() {
           kind?: unknown;
           url?: unknown;
           icon?: unknown;
+          slug?: unknown;
           path?: unknown;
           pageTitle?: unknown;
         };
@@ -276,6 +274,7 @@ export function HomePage() {
             name: tab.name,
             kind: 'app' as const,
             url: tab.url,
+            slug: typeof tab.slug === 'string' ? tab.slug : '',
             icon: typeof tab.icon === 'string' ? tab.icon : null,
             path: path ?? undefined,
             pageTitle: typeof tab.pageTitle === 'string' ? tab.pageTitle : undefined,
@@ -291,6 +290,8 @@ export function HomePage() {
   const activeApp = activeTab?.kind === 'app' ? activeTab : null;
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const redirectingRef = useRef(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     try {
@@ -300,24 +301,77 @@ export function HomePage() {
     }
   }, [openTabs, tabsStorageKey]);
 
+  const canBrowse = can('app:list');
+  const query = useQuery({
+    queryKey: ['home-apps'],
+    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    enabled: canBrowse,
+  });
+  const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
+
+  // 兼容旧版 localStorage，并让 tab 显示最新的中文名称。
+  useEffect(() => {
+    if (query.isPending) return;
+    setOpenTabs((current) => {
+      let changed = false;
+      const next = current.map((tab) => {
+        if (tab.kind !== 'app') return tab;
+        const app = apps.find((item) => item.id === tab.id);
+        if (!app || (tab.slug === app.slug && tab.name === app.name)) return tab;
+        changed = true;
+        return { ...tab, name: app.name, slug: app.slug, icon: app.icon };
+      });
+      return changed ? next : current;
+    });
+  }, [apps, query.isPending]);
+
   const openApp = useCallback((app: AppItem, initialPath?: string | null) => {
     const url = safeExternalUrl(app.url);
     if (!url) return;
     const path = normalizeChildPath(url, initialPath);
     setOpenTabs((current) => {
-      if (current.some((tab) => tab.id === app.id)) {
-        if (!path) return current;
+      const existing = current.find((tab) => tab.id === app.id);
+      if (existing) {
+        if (existing.kind !== 'app') return current;
+        const nextPath = path ?? existing.path;
+        const pathChanged = Boolean(path) && path !== existing.path;
+        if (
+          existing.slug === app.slug &&
+          existing.url === url &&
+          existing.name === app.name &&
+          nextPath === existing.path
+        ) {
+          return current;
+        }
         return current.map((tab) =>
-          tab.id === app.id && tab.kind === 'app' ? { ...tab, path, pageTitle: undefined } : tab,
+          tab.id === app.id && tab.kind === 'app'
+            ? {
+                ...tab,
+                name: app.name,
+                slug: app.slug,
+                url,
+                path: nextPath,
+                ...(pathChanged ? { pageTitle: undefined } : {}),
+              }
+            : tab,
         );
       }
       return [
         ...current,
-        { id: app.id, name: app.name, kind: 'app', url, icon: app.icon, path: path ?? undefined },
+        {
+          id: app.id,
+          name: app.name,
+          kind: 'app',
+          url,
+          slug: app.slug,
+          icon: app.icon,
+          path: path ?? undefined,
+        },
       ];
     });
     setActiveTabId(app.id);
   }, []);
+
   const openAppsTab = useCallback(() => {
     const id = 'apps-directory';
     setOpenTabs((current) => {
@@ -326,42 +380,69 @@ export function HomePage() {
     });
     setActiveTabId(id);
   }, []);
+
+  const tabUrl = (tab: WorkspaceTab | null) => {
+    if (!tab) return '/';
+    if (tab.kind === 'app-list') return '/apps';
+    const slug = tab.slug || apps.find((app) => app.id === tab.id)?.slug;
+    if (!slug) return '/';
+    return `/apps/${encodeURIComponent(slug)}${tab.path ?? ''}`;
+  };
+
   const closeAppTab = (id: string) => {
     const index = openTabs.findIndex((tab) => tab.id === id);
     const next = openTabs.filter((tab) => tab.id !== id);
     setOpenTabs(next);
     if (activeTabId === id) {
-      setActiveTabId(index > 0 ? (next[index - 1]?.id ?? null) : null);
+      const fallback = next[index - 1] ?? next[index] ?? null;
+      setActiveTabId(fallback?.id ?? null);
+      void navigate(tabUrl(fallback));
     }
   };
 
-  const canBrowse = can('app:list');
-  const query = useQuery({
-    queryKey: ['home-apps'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
-    enabled: canBrowse,
-  });
-  const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
-  const [searchParams, setSearchParams] = useSearchParams();
-
+  // 浏览器 URL 是工作区状态的来源：刷新、前进后退、直接访问都会恢复对应 tab。
   useEffect(() => {
-    const requested = searchParams.get('open');
-    const requestedPath = searchParams.get('path');
-    const requestedDirectory = searchParams.get('tab');
-    if (!requested && !requestedDirectory) return;
-    // 登录后回到 /?open=... 时应用列表可能仍在请求中，不能提前清掉参数。
-    if (requested && canBrowse && query.isPending) return;
-    if (requestedDirectory === 'apps' && can('app:list')) openAppsTab();
-    if (requested) {
-      const requestedApp = apps.find((app) => app.id === requested);
-      if (requestedApp) openApp(requestedApp, requestedPath);
+    if (location.pathname === '/') {
+      setActiveTabId(null);
+      return;
     }
-    const next = new URLSearchParams(searchParams);
-    next.delete('open');
-    next.delete('path');
-    next.delete('tab');
-    setSearchParams(next, { replace: true });
-  }, [apps, canBrowse, can, openApp, openAppsTab, query.isPending, searchParams, setSearchParams]);
+    if (location.pathname === '/apps') {
+      if (!canBrowse) {
+        void navigate('/', { replace: true });
+        return;
+      }
+      openAppsTab();
+      return;
+    }
+    const match = matchPath('/apps/:slug/*', location.pathname);
+    if (!match?.params.slug) {
+      void navigate('/', { replace: true });
+      return;
+    }
+    if (!canBrowse) {
+      void navigate('/', { replace: true });
+      return;
+    }
+    if (query.isPending) return;
+    const app = apps.find((item) => item.slug === match.params.slug);
+    if (!app) {
+      void navigate('/apps', { replace: true });
+      return;
+    }
+    const splat = match.params['*'] ?? '';
+    const childPath = splat ? `/${splat}${location.search}${location.hash}` : undefined;
+    openApp(app, childPath);
+  }, [
+    apps,
+    canBrowse,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+    openApp,
+    openAppsTab,
+    query.isPending,
+  ]);
 
   const sendInitToFrame = () => {
     const frame = iframeRef.current;
@@ -407,23 +488,25 @@ export function HomePage() {
           });
           return changed ? next : current;
         });
+        const slug = activeApp.slug || apps.find((item) => item.id === activeApp.id)?.slug;
+        if (slug) void navigate(`/apps/${encodeURIComponent(slug)}${path}`, { replace: true });
         return;
       }
 
       if (event.data.type === 'auth-required') {
         if (redirectingRef.current) return;
         redirectingRef.current = true;
-        const returnTo = new URL('/', window.location.origin);
-        returnTo.searchParams.set('open', activeApp.id);
-        const path = normalizeChildPath(activeApp.url, event.data.payload.returnTo);
-        if (path) returnTo.searchParams.set('path', path);
-        const redirect = `${returnTo.pathname}${returnTo.search}`;
-        window.location.assign(`/login?redirect=${encodeURIComponent(redirect)}&reauth=1`);
+        const slug = activeApp.slug || apps.find((item) => item.id === activeApp.id)?.slug;
+        if (!slug) return;
+        const path =
+          normalizeChildPath(activeApp.url, event.data.payload.returnTo) ?? activeApp.path;
+        const returnTo = `/apps/${encodeURIComponent(slug)}${path ?? ''}`;
+        window.location.assign(`/login?redirect=${encodeURIComponent(returnTo)}&reauth=1`);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [activeApp]);
+  }, [activeApp, apps, navigate]);
 
   useEffect(() => {
     document.title = activeApp
@@ -456,18 +539,30 @@ export function HomePage() {
     weekday: 'long',
   }).format(new Date());
 
+  const goToApp = (app: AppItem) => {
+    const existing = openTabs.find(
+      (tab): tab is Extract<WorkspaceTab, { kind: 'app' }> =>
+        tab.id === app.id && tab.kind === 'app',
+    );
+    void navigate(`/apps/${encodeURIComponent(app.slug)}${existing?.path ?? ''}`);
+  };
+  const goToApps = () => void navigate('/apps');
+
   return (
     <div
       className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--ws-subtle)]"
       style={{ paddingTop: 'var(--ws-header-height)' }}
     >
-      <AppHeader onOpenApp={openApp} onOpenApps={openAppsTab} />
+      <AppHeader onOpenApp={goToApp} onOpenApps={goToApps} />
       <div className="shrink-0 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
         <div className="flex h-12 w-full items-center px-5 md:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-[var(--ws-subtle)] p-1">
             <button
               type="button"
-              onClick={() => setActiveTabId(null)}
+              onClick={() => {
+                setActiveTabId(null);
+                void navigate('/');
+              }}
               aria-current={activeTabId === null ? 'page' : undefined}
               className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors ${
                 activeTabId === null
@@ -489,7 +584,10 @@ export function HomePage() {
               >
                 <button
                   type="button"
-                  onClick={() => setActiveTabId(tab.id)}
+                  onClick={() => {
+                    setActiveTabId(tab.id);
+                    void navigate(tabUrl(tab));
+                  }}
                   className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-sm"
                   aria-label={`打开 ${tab.name} 标签页`}
                   aria-current={activeTabId === tab.id ? 'page' : undefined}
@@ -499,12 +597,7 @@ export function HomePage() {
                   ) : (
                     <IconAppWindow size={15} />
                   )}
-                  <span className="max-w-[170px] truncate">
-                    {tab.name}
-                    {tab.kind === 'app' && tab.pageTitle ? (
-                      <span className="font-normal opacity-70"> · {tab.pageTitle}</span>
-                    ) : null}
-                  </span>
+                  <span className="max-w-[170px] truncate">{tab.name}</span>
                 </button>
                 <ActionIcon
                   size="xs"
@@ -525,8 +618,7 @@ export function HomePage() {
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-4 py-1.5">
             <Text size="xs" truncate>
-              {activeApp.name}
-              {activeApp.pageTitle ? ` · ${activeApp.pageTitle}` : ''} · {activeApp.url}
+              {activeApp.name} · {activeApp.path ?? activeApp.url}
             </Text>
             <Button
               component="a"
