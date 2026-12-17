@@ -262,7 +262,7 @@ export function HomePage() {
   }).format(new Date());
 
   return (
-    <div className="h-full overflow-y-auto bg-[var(--mantine-color-body)]">
+    <div className="h-full overflow-y-auto bg-[var(--ws-subtle)]">
       <header className="sticky top-0 z-20 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-5 md:px-8">
           <Brand />
@@ -280,28 +280,31 @@ export function HomePage() {
       </header>
 
       <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
-        <section className="ws-dot-grid rounded-2xl border border-[var(--mantine-color-default-border)] px-6 py-8 md:px-8">
-          <Text size="sm" c="dimmed">
-            {dateText}
-          </Text>
-          <Title order={1} mt={8} fw={700}>
-            {greetingForHour()}，{me.user.name}
-          </Title>
-          <Text size="sm" c="dimmed" mt="xs" className="max-w-3xl">
-            {branding.description}。搜索并打开你有权访问的应用。
-          </Text>
-          <TextInput
-            mt="lg"
-            maw={640}
-            size="md"
-            radius="md"
-            leftSection={<IconSearch size={18} />}
-            placeholder="搜索应用名称、描述、网址或分类…"
-            aria-label="搜索应用"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
+        <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
+          <Group justify="space-between" align="flex-end" gap="lg" wrap="wrap">
+            <div className="min-w-0">
+              <Text size="xs" c="dimmed">
+                {dateText}
+              </Text>
+              <Title order={1} mt={4} fw={700} fz={{ base: 28, md: 34 }}>
+                {greetingForHour()}，{me.user.name}
+              </Title>
+              <Text size="sm" c="dimmed" mt={6}>
+                {branding.description}。搜索并打开你有权访问的应用。
+              </Text>
+            </div>
+            <TextInput
+              w={{ base: '100%', md: 360 }}
+              size="md"
+              radius="md"
+              leftSection={<IconSearch size={18} />}
+              placeholder="搜索应用名称、描述、网址或分类…"
+              aria-label="搜索应用"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+            />
+          </Group>
         </section>
 
         <HomeWidgetsSection />

@@ -37,7 +37,7 @@ function ClockWidget({ widget }: { widget: HomeWidgetItem }) {
     weekday: 'long',
   }).format(now);
   return (
-    <div className="flex flex-1 flex-col justify-center">
+    <div className="flex flex-1 flex-col items-center justify-center text-center">
       <Text fw={700} fz={38} lh={1.15} className="tabular-nums">
         {time}
       </Text>
@@ -143,7 +143,7 @@ function SystemOverviewWidget() {
     );
   const stats: DashboardResponse['stats'] = query.data.stats;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
       {Object.entries(statLabels).map(([key, label]) => (
         <div
           key={key}
@@ -178,7 +178,13 @@ function WidgetContent({ widget }: { widget: HomeWidgetItem }) {
   }
 }
 
-const wideWidgets: HomeWidgetType[] = ['calendar', 'note', 'quick-links', 'system-overview'];
+const widgetSpans: Record<HomeWidgetType, string> = {
+  clock: 'md:col-span-2 xl:col-span-2',
+  calendar: 'md:col-span-2 xl:col-span-4',
+  note: 'md:col-span-1 xl:col-span-3',
+  'quick-links': 'md:col-span-1 xl:col-span-3',
+  'system-overview': 'md:col-span-2 xl:col-span-6',
+};
 
 export function HomeWidgetsSection() {
   const can = useCan();
@@ -225,7 +231,7 @@ export function HomeWidgetsSection() {
           </Group>
         </Paper>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-flow-row-dense gap-4 md:grid-cols-2 xl:grid-cols-6">
           {widgets.map((widget) => {
             const definition = getHomeWidgetDefinition(widget.type);
             const Icon = definition.icon;
@@ -235,9 +241,8 @@ export function HomeWidgetsSection() {
                 p="lg"
                 radius="lg"
                 withBorder
-                className={`flex min-h-[170px] flex-col ${
-                  wideWidgets.includes(widget.type) ? 'xl:col-span-2' : ''
-                }`}
+                shadow="xs"
+                className={`flex min-h-[170px] flex-col ${widgetSpans[widget.type]}`}
               >
                 <Group gap="xs" mb="sm">
                   <ThemeIcon size={28} radius="md" variant="light" color="brand">
