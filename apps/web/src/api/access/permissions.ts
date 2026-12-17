@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { PermissionDefinitionDto, UserItem } from '@/lib/types';
+import type { PermissionDefinitionDto, UserItem } from '@/types';
 
 export interface PermissionsResponse {
   items: PermissionDefinitionDto[];

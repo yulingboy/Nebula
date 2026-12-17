@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { AuditLogItem, Paginated } from '@/lib/types';
+import type { AuditLogItem, Paginated } from '@/types';
 
 export interface AuditLogListParams {
   page: number;

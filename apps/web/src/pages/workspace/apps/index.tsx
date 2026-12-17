@@ -30,7 +30,7 @@ import {
 import { AppRow } from './AppRow';
 import { useCan } from '@/hooks/use-me';
 import { deleteApp as deleteAppRequest, listApps, listCategories, setAppFavorite } from '@/api';
-import type { AppItem } from '@/lib/types';
+import type { AppItem } from '@/types';
 
 export function AppsPage() {
   const can = useCan();

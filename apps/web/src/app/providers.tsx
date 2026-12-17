@@ -3,9 +3,9 @@ import { MantineProvider, useMantineColorScheme } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/app/auth-client';
 import { getSettings } from '@/api';
-import { queryClient } from '@/lib/query-client';
+import { queryClient } from '@/app/query-client';
 import { createWorkspaceTheme } from './theme';
 
 const COLOR_SCHEME_KEY = 'mantine-color-scheme-value';

@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createApp, updateApp } from '@/api';
-import type { AppItem, CategoryItem } from '@/lib/types';
+import type { AppItem, CategoryItem } from '@/types';
 
 type AppFormValues = {
   name: string;

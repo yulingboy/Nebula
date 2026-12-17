@@ -11,7 +11,7 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { listSystemLogs } from '@/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/utils/format';
 
 const levelColors: Record<string, string> = {
   trace: 'gray',

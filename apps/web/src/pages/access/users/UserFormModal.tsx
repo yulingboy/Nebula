@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createUser, updateUser } from '@/api';
-import type { UserItem } from '@/lib/types';
+import type { UserItem } from '@/types';
 
 type UserFormValues = {
   name: string;

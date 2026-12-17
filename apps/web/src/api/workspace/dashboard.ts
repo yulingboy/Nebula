@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { DashboardResponse } from '@/lib/types';
+import type { DashboardResponse } from '@/types';
 
 export function getDashboard(): Promise<DashboardResponse> {
   return api.get('/dashboard');

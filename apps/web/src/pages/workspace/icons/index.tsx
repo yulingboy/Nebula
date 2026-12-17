@@ -26,7 +26,7 @@ import {
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import { deleteIcon, listIcons, uploadIcon } from '@/api';
-import { formatBytes, formatDate } from '@/lib/format';
+import { formatBytes, formatDate } from '@/utils/format';
 
 export function IconsPage() {
   const can = useCan();

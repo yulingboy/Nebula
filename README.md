@@ -77,11 +77,15 @@ docker compose --env-file .env.production up -d --build
 │   │   └── test/
 │   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 9 + Tailwind v4
 │       └── src/
-│           ├── app/            # React 根、主题与全局 Provider
-│           ├── components/     # common / layout 可复用组件
+│           ├── app/            # React 根、主题、Provider、客户端配置
+│           ├── api/            # 按领域封装的 API 请求函数
+│           ├── components/     # common 可复用组件
+│           ├── layouts/        # AdminShell、AuthLayout 等布局
 │           ├── pages/          # <域>/<页面>/index.tsx，按业务域组织页面实现
 │           ├── routes/         # config.tsx 为路由+菜单唯一配置，index.tsx 生成 Router
-│           └── hooks/ lib/ styles/
+│           ├── types/          # 前端数据类型
+│           ├── utils/          # 格式化等工具函数
+│           └── hooks/ styles/
 ├── packages/
 │   ├── database/               # 多文件 Prisma Schema、迁移、seed、生成 Client
 │   ├── auth/                   # Better Auth 配置与 Prisma/Session/Redis 集成

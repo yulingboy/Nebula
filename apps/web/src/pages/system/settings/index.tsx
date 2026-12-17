@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import { getSettings, updateSettings } from '@/api';
-import type { SettingsItem } from '@/lib/types';
+import type { SettingsItem } from '@/types';
 
 function SettingField({
   item,

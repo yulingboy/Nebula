@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Group, Modal, PasswordInput, Stack, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/app/auth-client';
 
 export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);

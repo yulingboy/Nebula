@@ -57,7 +57,7 @@
 
 ### 9. 密码弹窗回显上次输入；默认密码提示一直存在
 
-`ChangePasswordModal` 仅在成功后调用 `form.reset()`（`components/layout/ChangePasswordModal.tsx:32`）；取消/关闭后再次打开会保留上次输入的密码。提示文案始终写“默认密码 123456”，修改密码后仍出现。建议关闭时清空状态和错误，并将提示改为不暴露初始凭据的通用话术。
+`ChangePasswordModal` 仅在成功后调用 `form.reset()`（`layouts/ChangePasswordModal.tsx`）；取消/关闭后再次打开会保留上次输入的密码。提示文案始终写“默认密码 123456”，修改密码后仍出现。建议关闭时清空状态和错误，并将提示改为不暴露初始凭据的通用话术。
 
 ## P2 · 体验与可维护性
 

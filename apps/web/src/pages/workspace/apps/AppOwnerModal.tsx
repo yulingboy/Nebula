@@ -5,7 +5,7 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '@workspace/api-client';
 import { listUsers, transferAppOwner } from '@/api';
-import type { AppItem } from '@/lib/types';
+import type { AppItem } from '@/types';
 
 export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => void }) {
   const queryClient = useQueryClient();

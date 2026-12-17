@@ -15,7 +15,7 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '@workspace/api-client';
 import { listGroupOptions } from '@/api';
-import type { AccessGrantWithGroup } from '@/lib/types';
+import type { AccessGrantWithGroup } from '@/types';
 
 type Level = 'VIEW' | 'EDIT' | 'MANAGE';
 

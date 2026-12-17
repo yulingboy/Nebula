@@ -1,6 +1,6 @@
 import { Paper, Table, Text, ThemeIcon } from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
-import type { GroupDetail, PermissionDefinitionDto } from '@/lib/types';
+import type { GroupDetail, PermissionDefinitionDto } from '@/types';
 
 export function PermissionMatrix({
   groups,

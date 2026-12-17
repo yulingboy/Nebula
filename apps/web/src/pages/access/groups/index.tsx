@@ -23,7 +23,7 @@ import {
   updateGroupMembers,
   updateGroupPermissions,
 } from '@/api';
-import type { GroupDetail, PermissionDefinitionDto } from '@/lib/types';
+import type { GroupDetail, PermissionDefinitionDto } from '@/types';
 
 export function GroupsPage() {
   const me = useMe();

@@ -22,7 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { AuthLayout } from '@/components/layout/AuthLayout';
+import { AuthLayout } from '@/layouts/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
 import { getErrorMessage } from '@workspace/api-client';
 import { getSetupStatus, initializeSetup } from '@/api';

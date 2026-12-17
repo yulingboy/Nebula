@@ -15,7 +15,7 @@ import {
   Title,
 } from '@mantine/core';
 import { IconKey, IconPencil, IconTrash, IconUsers } from '@tabler/icons-react';
-import type { GroupDetail, PermissionDefinitionDto, UserItem } from '@/lib/types';
+import type { GroupDetail, PermissionDefinitionDto, UserItem } from '@/types';
 
 export interface GroupDetailDrawerProps {
   group: GroupDetail | null;

@@ -1,6 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { ProtectedLayout } from '@/components/layout/ProtectedLayout';
-import { RequirePermission } from '@/components/layout/RequirePermission';
+import { ProtectedLayout } from '@/layouts/ProtectedLayout';
+import { RequirePermission } from '@/layouts/RequirePermission';
 import { fallbackRoute, protectedRoutes, publicRoutes, type AppRouteConfig } from './config';
 import { RouteErrorPage } from './RouteErrorPage';
 

@@ -36,8 +36,8 @@ import {
 } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
 import { deleteUser as deleteUserRequest, listUsers, updateUser as updateUserRequest } from '@/api';
-import { formatDateTime } from '@/lib/format';
-import type { UserItem } from '@/lib/types';
+import { formatDateTime } from '@/utils/format';
+import type { UserItem } from '@/types';
 import { UserFormModal } from './UserFormModal';
 
 export function UsersPage() {

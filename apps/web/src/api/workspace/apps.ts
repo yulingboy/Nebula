@@ -1,6 +1,6 @@
 import { api } from '@/api/client';
 import type { AppAccessLevel } from '@workspace/contracts';
-import type { AppItem, Paginated } from '@/lib/types';
+import type { AppItem, Paginated } from '@/types';
 
 export interface AppListParams {
   page: number;

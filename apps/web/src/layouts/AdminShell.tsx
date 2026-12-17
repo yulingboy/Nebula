@@ -25,8 +25,8 @@ import {
   IconUserCircle,
 } from '@tabler/icons-react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { authClient } from '@/lib/auth-client';
-import { queryClient } from '@/lib/query-client';
+import { authClient } from '@/app/auth-client';
+import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
 import { getVisibleMenuSections } from '@/routes/config';
 import { Brand } from './Brand';

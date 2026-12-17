@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { MeResponse, Paginated, UserItem } from '@/lib/types';
+import type { MeResponse, Paginated, UserItem } from '@/types';
 
 export interface UserListParams {
   page: number;

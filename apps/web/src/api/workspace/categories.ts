@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { CategoriesResponse } from '@/lib/types';
+import type { CategoriesResponse } from '@/types';
 
 export interface CategoryMutationResult {
   id: string;

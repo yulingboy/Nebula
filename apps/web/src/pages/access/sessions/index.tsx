@@ -26,8 +26,8 @@ import {
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import { listSessions, revokeSession } from '@/api';
-import { formatDateTime, formatRelative } from '@/lib/format';
-import type { SessionItem } from '@/lib/types';
+import { formatDateTime, formatRelative } from '@/utils/format';
+import type { SessionItem } from '@/types';
 
 export function SessionsPage() {
   const can = useCan();

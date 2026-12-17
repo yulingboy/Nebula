@@ -27,7 +27,7 @@ import {
 import { useCan } from '@/hooks/use-me';
 import { listJobs, runJob } from '@/api';
 import type { JobExecution } from '@/api';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime } from '@/utils/format';
 
 function StatusBadge({ status }: { status: JobExecution['status'] }) {
   const color =

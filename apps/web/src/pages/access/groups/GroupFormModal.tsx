@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createGroup, updateGroup } from '@/api';
-import type { GroupDetail } from '@/lib/types';
+import type { GroupDetail } from '@/types';
 
 type GroupForm = { name: string; description: string; color: string };
 

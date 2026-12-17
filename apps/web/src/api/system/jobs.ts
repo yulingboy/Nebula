@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { Paginated } from '@/lib/types';
+import type { Paginated } from '@/types';
 
 export interface JobExecution {
   id: string;

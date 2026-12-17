@@ -1,6 +1,6 @@
 import { Group, Paper, SimpleGrid, Text, ThemeIcon } from '@mantine/core';
 import { IconCheck, IconMinus } from '@tabler/icons-react';
-import type { PermissionDefinitionDto } from '@/lib/types';
+import type { PermissionDefinitionDto } from '@/types';
 
 export function groupDefinitions(
   items: PermissionDefinitionDto[],

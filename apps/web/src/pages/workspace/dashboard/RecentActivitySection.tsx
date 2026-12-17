@@ -2,9 +2,9 @@ import { Badge, Paper, Stack, Text, ThemeIcon } from '@mantine/core';
 import { IconClipboardList } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import { EmptyState, ScrollRegion, SectionTitle } from '@/components/common/ui';
-import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
-import { formatRelative } from '@/lib/format';
-import type { AuditSummary } from '@/lib/types';
+import { formatAuditAction, formatAuditStatus } from '@/utils/audit-labels';
+import { formatRelative } from '@/utils/format';
+import type { AuditSummary } from '@/types';
 
 export function RecentActivitySection({ items }: { items: AuditSummary[] }) {
   return (

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import { ApiError } from '@workspace/api-client';
 import { getMe } from '@/api';
-import type { MeResponse } from '@/lib/types';
+import type { MeResponse } from '@/types';
 
 const MeContext = createContext<MeResponse | null>(null);
 

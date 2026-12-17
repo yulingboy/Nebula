@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { Paginated, SessionItem } from '@/lib/types';
+import type { Paginated, SessionItem } from '@/types';
 
 export interface SessionListParams {
   page: number;

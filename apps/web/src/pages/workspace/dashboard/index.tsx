@@ -14,7 +14,7 @@ import {
 import { RecentActivitySection } from './RecentActivitySection';
 import { useCan, useMe } from '@/hooks/use-me';
 import { getDashboard, listApps } from '@/api';
-import { initials, safeExternalUrl } from '@/lib/format';
+import { initials, safeExternalUrl } from '@/utils/format';
 
 function greeting(): string {
   const hour = new Date().getHours();

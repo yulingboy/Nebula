@@ -168,12 +168,14 @@ workspace/
 │       │   ├── app/
 │       │   ├── routes/
 │       │   ├── api/
+│       │   ├── layouts/
+│       │   ├── utils/
+│       │   ├── types/
 │       │   ├── features/
 │       │   ├── components/
 │       │   ├── widgets/
 │       │   ├── hooks/
 │       │   ├── stores/
-│       │   ├── lib/
 │       │   └── styles/
 │       ├── public/
 │       ├── package.json
@@ -233,18 +235,19 @@ apps/server/src/
 
 ```text
 apps/web/src/
-├── app/                   # providers、router、theme
+├── app/                   # providers、client 配置、theme
+├── layouts/               # AdminShell、AuthLayout 等布局
+├── utils/                 # 格式化与审计标签等工具
+├── types/                 # 前端数据类型
 ├── routes/                # 登录、仪表盘、管理后台路由
 ├── api/                   # 按领域封装的 API endpoint 函数
 ├── features/              # 各业务的 API、Hooks、表单、页面
 ├── components/
-│   ├── layout/            # AdminShell、Header、Sidebar、PageContainer
-│   ├── common/            # EntityList、DataTable、Pagination、反馈状态
+│   ├── common/            # 通用 UI 与反馈状态
 │   └── authorization/     # PermissionGate、PermissionCheckbox
 ├── widgets/               # 各组件渲染实现与 registry
 ├── hooks/
 ├── stores/
-├── lib/                   # auth-client、query-client 等浏览器端工具
 └── styles/                # CSS layers、全局主题样式
 ```
 

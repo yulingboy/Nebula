@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { GroupDetail, GroupsResponse, GroupSummary } from '@/lib/types';
+import type { GroupDetail, GroupsResponse, GroupSummary } from '@/types';
 
 export interface CreateGroupInput {
   name: string;

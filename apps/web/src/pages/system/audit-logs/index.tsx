@@ -27,8 +27,8 @@ import { AuditDetailDrawer, statusColors } from './AuditDetailDrawer';
 import { useCan } from '@/hooks/use-me';
 import { getErrorMessage } from '@workspace/api-client';
 import { exportAuditLogs, listAuditLogs } from '@/api';
-import { formatAuditAction, formatAuditStatus } from '@/lib/audit-labels';
-import { formatDateTime } from '@/lib/format';
+import { formatAuditAction, formatAuditStatus } from '@/utils/audit-labels';
+import { formatDateTime } from '@/utils/format';
 
 export function AuditLogsPage() {
   const can = useCan();

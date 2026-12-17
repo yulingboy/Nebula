@@ -5,11 +5,11 @@ import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconLogin2, IconMarkdown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router';
-import { AuthLayout } from '@/components/layout/AuthLayout';
+import { AuthLayout } from '@/layouts/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
 import { getErrorMessage } from '@workspace/api-client';
 import { getSetupStatus } from '@/api';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/app/auth-client';
 
 function normalizeAccount(value: string): string {
   const account = value.trim().toLowerCase();

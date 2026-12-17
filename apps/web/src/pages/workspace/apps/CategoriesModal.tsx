@@ -20,7 +20,7 @@ import {
   deleteCategory as deleteCategoryRequest,
   listCategories,
 } from '@/api';
-import type { CategoryItem } from '@/lib/types';
+import type { CategoryItem } from '@/types';
 
 export function CategoriesModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();

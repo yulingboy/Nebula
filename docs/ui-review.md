@@ -73,7 +73,7 @@ Dashboard、Widgets、Setup、NotFound 中存在链接包按钮（例如
 
 - `useListQueryState`：搜索防抖、URL 同步、分页与重置；覆盖 users / sessions /
   apps / icons / audit-logs / system-logs。
-- `lib/query-keys.ts` + 按领域导出的失效 helper：消除 query key 字符串和重复的
+- `utils/query-keys.ts` + 按领域导出的失效 helper：消除 query key 字符串和重复的
   `['dashboard']` 失效逻辑。
 - `ListToolbar` / `TablePagination` / `PageSection`：统一筛选条、分页条、卡片标题
   间距和响应式换行。

@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
 import { getSystemHealth } from '@/api';
 import type { Check } from '@/api';
-import { formatBytes, formatDateTime, formatDuration } from '@/lib/format';
+import { formatBytes, formatDateTime, formatDuration } from '@/utils/format';
 
 function CheckCard({
   title,

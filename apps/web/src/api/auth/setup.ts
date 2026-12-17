@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { SetupStatusDto } from '@/lib/types';
+import type { SetupStatusDto } from '@/types';
 
 export interface InitializeSetupInput {
   token: string;

@@ -19,8 +19,8 @@ import {
   IconTrash,
   IconUserCog,
 } from '@tabler/icons-react';
-import { initials, safeExternalUrl } from '@/lib/format';
-import type { AppItem } from '@/lib/types';
+import { initials, safeExternalUrl } from '@/utils/format';
+import type { AppItem } from '@/types';
 
 export function AppRow({
   app,

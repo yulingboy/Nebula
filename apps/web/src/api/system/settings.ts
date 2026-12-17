@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { SettingsResponse } from '@/lib/types';
+import type { SettingsResponse } from '@/types';
 
 export function getSettings(): Promise<SettingsResponse> {
   return api.get('/settings');
