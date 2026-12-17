@@ -44,3 +44,7 @@ export function updateUser(id: string, input: UpdateUserInput): Promise<void> {
 export function deleteUser(id: string): Promise<void> {
   return api.delete(`/users/${id}`);
 }
+
+export function updateMyAvatar(image: string | null): Promise<{ image: string | null }> {
+  return api.patch('/users/me', { image });
+}

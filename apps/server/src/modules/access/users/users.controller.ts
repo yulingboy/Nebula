@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import type { AuthUser } from '../../../common/types/auth-user';
-import { CreateUserDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
+import { CreateUserDto, UpdateMeDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('用户')
@@ -38,6 +38,11 @@ export class UsersController {
   @RequirePermissions('permission:read')
   permissions(@Param('id') id: string) {
     return this.users.permissionsFor(id);
+  }
+
+  @Patch('me')
+  updateMe(@CurrentUser() user: AuthUser, @Body() input: UpdateMeDto) {
+    return this.users.updateMe(user, input);
   }
 
   @Patch(':id')

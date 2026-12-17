@@ -7,7 +7,7 @@ import type { AuthUser } from '../../../common/types/auth-user';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import type { CreateUserDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
+import type { CreateUserDto, UpdateMeDto, UpdateUserDto, UserQueryDto } from './dto/users.dto';
 
 const userSummarySelect = {
   id: true,
@@ -225,6 +225,29 @@ export class UsersService {
         tx,
       );
       return { id: targetId, success: true };
+    });
+  }
+
+  async updateMe(actor: AuthUser, input: UpdateMeDto) {
+    const image = input.image ?? null;
+    return this.prisma.db.$transaction(async (tx) => {
+      const user = await tx.user.update({ where: { id: actor.id }, data: { image } });
+      await this.audit.record(
+        {
+          actorId: actor.id,
+          actorName: actor.name,
+          action: 'user.avatar.update',
+          resourceType: 'USER',
+          resourceId: actor.id,
+          resourceName: actor.name,
+          status: 'SUCCESS',
+          description: '更换用户头像',
+          before: { image: actor.image ?? null },
+          after: { image: user.image },
+        },
+        tx,
+      );
+      return { image: user.image };
     });
   }
 

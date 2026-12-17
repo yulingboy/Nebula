@@ -21,6 +21,7 @@ import {
   IconLock,
   IconLogout,
   IconMoon,
+  IconPhoto,
   IconSearch,
   IconSun,
   IconUserCircle,
@@ -29,7 +30,9 @@ import { useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/app/auth-client';
 import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
+import { resolveAvatarSrc } from '@/utils/avatar';
 import { Brand } from './Brand';
+import { AvatarPickerModal } from './AvatarPickerModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { QuickSearchModal } from './QuickSearchModal';
 
@@ -53,6 +56,7 @@ export function AppHeader({
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
 
   useEffect(() => {
@@ -165,9 +169,9 @@ export function AppHeader({
                 <Avatar
                   color="initials"
                   radius="xl"
-                  size={28}
+                  size={32}
                   name={me.user.name}
-                  src={me.user.image ?? undefined}
+                  src={resolveAvatarSrc(me.user)}
                   alt={me.user.name}
                 />
                 <Box visibleFrom="sm" className="text-left leading-tight">
@@ -206,6 +210,9 @@ export function AppHeader({
               <Menu.Item leftSection={<IconLock size={15} />} onClick={() => setPasswordOpen(true)}>
                 修改密码
               </Menu.Item>
+              <Menu.Item leftSection={<IconPhoto size={15} />} onClick={() => setAvatarOpen(true)}>
+                更换头像
+              </Menu.Item>
               {can('permission:read') ? (
                 <Menu.Item
                   leftSection={<IconUserCircle size={15} />}
@@ -226,6 +233,7 @@ export function AppHeader({
         </Group>
       </header>
       <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
+      <AvatarPickerModal opened={avatarOpen} onClose={() => setAvatarOpen(false)} />
       <QuickSearchModal opened={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );

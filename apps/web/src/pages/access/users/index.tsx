@@ -37,6 +37,7 @@ import {
 import { useCan, useMe } from '@/hooks/use-me';
 import { deleteUser as deleteUserRequest, listUsers, updateUser as updateUserRequest } from '@/api';
 import { formatDateTime } from '@/utils/format';
+import { resolveAvatarSrc } from '@/utils/avatar';
 import type { UserItem } from '@/types';
 import { UserFormModal } from './UserFormModal';
 
@@ -186,7 +187,7 @@ export function UsersPage() {
                             radius="xl"
                             color="initials"
                             name={user.name}
-                            src={user.image ?? undefined}
+                            src={resolveAvatarSrc(user)}
                             alt={user.name}
                           />
                           <div className="min-w-0">

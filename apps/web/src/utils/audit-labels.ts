@@ -24,6 +24,7 @@ const ACTION_LABELS: Record<string, string> = {
   'setup.failed': '初始化失败',
   'setup.initialized': '初始化完成',
   'user.create': '创建用户',
+  'user.avatar.update': '更换头像',
   'user.delete': '删除用户',
   'user.disable': '禁用用户',
   'user.enable': '启用用户',

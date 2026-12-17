@@ -78,3 +78,20 @@ export interface SetupStatusDto {
   siteName: string;
   siteDescription: string;
 }
+
+export const DEFAULT_AVATAR_PATHS = [
+  '/avatars/avatar-01.svg',
+  '/avatars/avatar-02.svg',
+  '/avatars/avatar-03.svg',
+  '/avatars/avatar-04.svg',
+  '/avatars/avatar-05.svg',
+  '/avatars/avatar-06.svg',
+  '/avatars/avatar-07.svg',
+  '/avatars/avatar-08.svg',
+  '/avatars/avatar-09.svg',
+  '/avatars/avatar-10.svg',
+  '/avatars/avatar-11.svg',
+  '/avatars/avatar-12.svg',
+] as const;
+
+export type DefaultAvatarPath = (typeof DEFAULT_AVATAR_PATHS)[number];

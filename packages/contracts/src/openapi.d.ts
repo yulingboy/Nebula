@@ -63,7 +63,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["UsersController_updateMe"];
         trace?: never;
     };
     "/api/v1/users/me/permissions": {
@@ -619,6 +619,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         CreateUserDto: Record<string, never>;
+        UpdateMeDto: Record<string, never>;
         UpdateUserDto: Record<string, never>;
         CreateGroupDto: Record<string, never>;
         UpdateGroupDto: Record<string, never>;
@@ -704,6 +705,27 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UsersController_updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

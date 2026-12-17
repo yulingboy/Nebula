@@ -1,4 +1,5 @@
 import { Transform, Type } from 'class-transformer';
+import { DEFAULT_AVATAR_PATHS } from '@workspace/contracts';
 import {
   IsBoolean,
   IsEmail,
@@ -31,6 +32,12 @@ export class UpdateUserDto {
   @IsOptional()
   @IsBoolean()
   disabled?: boolean;
+}
+
+export class UpdateMeDto {
+  @IsOptional()
+  @IsIn([...DEFAULT_AVATAR_PATHS])
+  image?: string | null;
 }
 
 export class CreateUserDto {
