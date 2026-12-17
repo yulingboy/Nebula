@@ -22,3 +22,14 @@ export function appOrigin(url: string): string | null {
     return null;
   }
 }
+
+/** iframe 首次加载时直接落到已保存的子路由，避免先从根路由再 replace。 */
+export function appFrameUrl(baseUrl: string, path: string | null | undefined): string {
+  const safePath = normalizeChildPath(baseUrl, path);
+  if (!safePath) return baseUrl;
+  try {
+    return new URL(safePath, baseUrl).toString();
+  } catch {
+    return baseUrl;
+  }
+}

@@ -88,7 +88,12 @@ export function createNebulaAppBridge({
 
       void (async () => {
         const target = message.payload.path;
-        if (target && target.startsWith('/') && !target.startsWith('//')) {
+        if (
+          target &&
+          target.startsWith('/') &&
+          !target.startsWith('//') &&
+          target !== router.getCurrentRoute().fullPath
+        ) {
           await Promise.resolve(router.replace(target)).catch(() => undefined);
         }
         send({

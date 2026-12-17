@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Group,
+  Loader,
   Paper,
   Text,
   ThemeIcon,
@@ -28,7 +29,7 @@ import { useCan, useMe } from '@/hooks/use-me';
 import { useSiteBranding } from '@/hooks/use-site-branding';
 import { AppHeader } from '@/layouts/AppHeader';
 import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
-import { appOrigin, normalizeChildPath } from '@/utils/iframe-bridge';
+import { appFrameUrl, appOrigin, normalizeChildPath } from '@/utils/iframe-bridge';
 import type { AppItem } from '@/types';
 import { AppsDirectoryContent } from '@/pages/apps';
 import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
@@ -539,6 +540,13 @@ export function HomePage() {
     weekday: 'long',
   }).format(new Date());
 
+  // 快照只随当前 tab 切换更新；子路由消息只会改浏览器 URL，不能重设 iframe src。
+  const frameSrc = useMemo(
+    () => (activeApp ? appFrameUrl(activeApp.url, activeApp.path) : ''),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeApp?.id],
+  );
+
   const goToApp = (app: AppItem) => {
     const existing = openTabs.find(
       (tab): tab is Extract<WorkspaceTab, { kind: 'app' }> =>
@@ -636,7 +644,7 @@ export function HomePage() {
             key={activeApp.id}
             ref={iframeRef}
             title={activeApp.name}
-            src={activeApp.url}
+            src={frameSrc}
             className="min-h-0 w-full flex-1 border-0 bg-white"
             onLoad={sendInitToFrame}
             allowFullScreen
@@ -645,6 +653,14 @@ export function HomePage() {
       ) : activeTab?.kind === 'app-list' ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <AppsDirectoryContent />
+        </div>
+      ) : location.pathname !== '/' ? (
+        <div
+          className="flex min-h-0 flex-1 items-center justify-center"
+          role="status"
+          aria-label="正在恢复工作区"
+        >
+          <Loader size="sm" />
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
