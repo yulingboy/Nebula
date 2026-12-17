@@ -1,19 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Badge, Button, Group, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
-import {
-  IconAppWindow,
-  IconArrowUpRight,
-  IconLayoutDashboard,
-  IconSearch,
-  IconStarFilled,
-} from '@tabler/icons-react';
+import { Badge, Button, Group, Paper, Text, ThemeIcon, Title } from '@mantine/core';
+import { IconAppWindow, IconArrowUpRight, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import { listApps } from '@/api';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
 import { useSiteBranding } from '@/hooks/use-site-branding';
-import { Brand } from '@/layouts/Brand';
+import { AppHeader } from '@/layouts/AppHeader';
 import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
 import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
@@ -89,8 +82,6 @@ function AppCard({ app }: { app: AppItem }) {
 function AppGridContent({
   canBrowse,
   query,
-  search,
-  setSearch,
   categoryId,
   setCategoryId,
   favoritesOnly,
@@ -100,8 +91,6 @@ function AppGridContent({
 }: {
   canBrowse: boolean;
   query: ReturnType<typeof useQuery<{ items: AppItem[] }>>;
-  search: string;
-  setSearch: (value: string) => void;
   categoryId: string | null;
   setCategoryId: (value: string | null) => void;
   favoritesOnly: boolean;
@@ -110,26 +99,19 @@ function AppGridContent({
   apps: AppItem[];
 }) {
   const filtered = useMemo(() => {
-    const needle = search.trim().toLowerCase();
     return apps
       .filter((app) => {
         if (favoritesOnly && !app.isFavorite) return false;
         if (categoryId && app.category?.id !== categoryId) return false;
-        if (!needle) return true;
-        return [app.name, app.description, app.url, app.category?.name]
-          .filter(Boolean)
-          .join('\n')
-          .toLowerCase()
-          .includes(needle);
+        return true;
       })
       .sort(
         (a, b) =>
           Number(b.isFavorite) - Number(a.isFavorite) || a.name.localeCompare(b.name, 'zh-CN'),
       );
-  }, [apps, categoryId, favoritesOnly, search]);
+  }, [apps, categoryId, favoritesOnly]);
 
   const clearFilters = () => {
-    setSearch('');
     setCategoryId(null);
     setFavoritesOnly(false);
   };
@@ -226,7 +208,6 @@ export function HomePage() {
   const me = useMe();
   const can = useCan();
   const branding = useSiteBranding();
-  const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const canBrowse = can('app:list');
@@ -262,49 +243,22 @@ export function HomePage() {
   }).format(new Date());
 
   return (
-    <div className="h-full overflow-y-auto bg-[var(--ws-subtle)]">
-      <header className="sticky top-0 z-20 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-5 md:px-8">
-          <Brand />
-          <div className="flex-1" />
-          <Button
-            component={Link}
-            to="/admin"
-            size="sm"
-            variant="default"
-            leftSection={<IconLayoutDashboard size={15} />}
-          >
-            管理后台
-          </Button>
-        </div>
-      </header>
-
+    <div
+      className="h-full overflow-y-auto bg-[var(--ws-subtle)]"
+      style={{ paddingTop: 'var(--ws-header-height)' }}
+    >
+      <AppHeader />
       <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
         <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
-          <Group justify="space-between" align="flex-end" gap="lg" wrap="wrap">
-            <div className="min-w-0">
-              <Text size="xs" c="dimmed">
-                {dateText}
-              </Text>
-              <Title order={1} mt={4} fw={700} fz={{ base: 28, md: 34 }}>
-                {greetingForHour()}，{me.user.name}
-              </Title>
-              <Text size="sm" c="dimmed" mt={6}>
-                {branding.description}。搜索并打开你有权访问的应用。
-              </Text>
-            </div>
-            <TextInput
-              w={{ base: '100%', md: 360 }}
-              size="md"
-              radius="md"
-              leftSection={<IconSearch size={18} />}
-              placeholder="搜索应用名称、描述、网址或分类…"
-              aria-label="搜索应用"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-          </Group>
+          <Text size="xs" c="dimmed">
+            {dateText}
+          </Text>
+          <Title order={1} mt={4} fw={700} fz={{ base: 28, md: 34 }}>
+            {greetingForHour()}，{me.user.name}
+          </Title>
+          <Text size="sm" c="dimmed" mt={6}>
+            {branding.description}。通过右上角搜索查找应用或页面。
+          </Text>
         </section>
 
         <HomeWidgetsSection />
@@ -321,8 +275,6 @@ export function HomePage() {
           <AppGridContent
             canBrowse={canBrowse}
             query={query}
-            search={search}
-            setSearch={setSearch}
             categoryId={categoryId}
             setCategoryId={setCategoryId}
             favoritesOnly={favoritesOnly}
