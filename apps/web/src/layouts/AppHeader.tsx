@@ -12,6 +12,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import {
+  IconAppWindow,
   IconHome,
   IconLayoutDashboard,
   IconLock,
@@ -19,13 +20,16 @@ import {
   IconPalette,
   IconPhoto,
   IconSearch,
-  IconUserCircle,
 } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
+import { listApps } from '@/api';
 import { authClient } from '@/app/auth-client';
 import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
 import { resolveAvatarSrc } from '@/utils/avatar';
+import { safeExternalUrl } from '@/utils/format';
+import type { AppItem } from '@/types';
 import { Brand } from './Brand';
 import { AvatarPickerModal } from './AvatarPickerModal';
 import { ChangePasswordModal } from './ChangePasswordModal';
@@ -35,9 +39,11 @@ import { ThemeSettingsModal } from './ThemeSettingsModal';
 export function AppHeader({
   isMobile = false,
   onOpenMobile,
+  onOpenApp,
 }: {
   isMobile?: boolean;
   onOpenMobile?: () => void;
+  onOpenApp?: (app: AppItem) => void;
 }) {
   const me = useMe();
   const can = useCan();
@@ -48,6 +54,13 @@ export function AppHeader({
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const appsQuery = useQuery({
+    queryKey: ['quick-search-apps'],
+    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    enabled: can('app:list'),
+    staleTime: 30_000,
+  });
+  const apps = appsQuery.data?.items ?? [];
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,6 +149,39 @@ export function AppHeader({
                 </Text>
               </Box>
               <Divider />
+              {can('app:list') ? (
+                <>
+                  <Menu.Label>我的应用</Menu.Label>
+                  {appsQuery.isPending ? (
+                    <Text size="xs" c="dimmed" px="sm" pb="xs">
+                      正在加载…
+                    </Text>
+                  ) : apps.length === 0 ? (
+                    <Text size="xs" c="dimmed" px="sm" pb="xs">
+                      暂无可用应用
+                    </Text>
+                  ) : (
+                    <div className="max-h-56 overflow-y-auto">
+                      {apps.map((app) => (
+                        <Menu.Item
+                          key={app.id}
+                          leftSection={<IconAppWindow size={15} />}
+                          onClick={() => {
+                            if (onOpenApp) onOpenApp(app);
+                            else {
+                              const href = safeExternalUrl(app.url);
+                              if (href) window.open(href, '_blank', 'noopener,noreferrer');
+                            }
+                          }}
+                        >
+                          {app.name}
+                        </Menu.Item>
+                      ))}
+                    </div>
+                  )}
+                  <Divider />
+                </>
+              ) : null}
               {inAdmin ? (
                 <Menu.Item leftSection={<IconHome size={15} />} onClick={() => void navigate('/')}>
                   返回首页
@@ -157,14 +203,6 @@ export function AppHeader({
               <Menu.Item leftSection={<IconPalette size={15} />} onClick={() => setThemeOpen(true)}>
                 主题设置
               </Menu.Item>
-              {can('permission:read') ? (
-                <Menu.Item
-                  leftSection={<IconUserCircle size={15} />}
-                  onClick={() => void navigate('/admin/permissions')}
-                >
-                  我的有效权限
-                </Menu.Item>
-              ) : null}
               <Menu.Item
                 color="red"
                 leftSection={<IconLogout size={15} />}
@@ -178,7 +216,11 @@ export function AppHeader({
       </header>
       <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <AvatarPickerModal opened={avatarOpen} onClose={() => setAvatarOpen(false)} />
-      <QuickSearchModal opened={searchOpen} onClose={() => setSearchOpen(false)} />
+      <QuickSearchModal
+        opened={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onOpenApp={onOpenApp}
+      />
       <ThemeSettingsModal opened={themeOpen} onClose={() => setThemeOpen(false)} />
     </>
   );

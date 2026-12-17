@@ -1,6 +1,24 @@
-import { useMemo, useState } from 'react';
-import { Badge, Button, Group, Paper, Text, ThemeIcon, Title } from '@mantine/core';
-import { IconAppWindow, IconArrowUpRight, IconSearch, IconStarFilled } from '@tabler/icons-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  Paper,
+  Text,
+  ThemeIcon,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
+import {
+  IconAppWindow,
+  IconArrowUpRight,
+  IconExternalLink,
+  IconHome,
+  IconSearch,
+  IconStarFilled,
+  IconX,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { listApps } from '@/api';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
@@ -11,8 +29,16 @@ import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
 import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
 
-function AppCard({ app }: { app: AppItem }) {
-  const href = safeExternalUrl(app.url);
+interface OpenAppTab {
+  id: string;
+  name: string;
+  url: string;
+  icon?: string | null;
+}
+
+const TABS_STORAGE_PREFIX = 'workspace-home-tabs:';
+
+function AppCard({ app, onOpen }: { app: AppItem; onOpen: (app: AppItem) => void }) {
   let host = app.url;
   try {
     host = new URL(app.url).host;
@@ -65,17 +91,15 @@ function AppCard({ app }: { app: AppItem }) {
     </Paper>
   );
 
-  if (!href) return card;
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group block h-full text-[var(--mantine-color-text)] no-underline focus-visible:outline-none"
+    <UnstyledButton
+      type="button"
+      onClick={() => onOpen(app)}
+      className="group block h-full w-full text-left focus-visible:outline-none"
       aria-label={`打开 ${app.name}`}
     >
       {card}
-    </a>
+    </UnstyledButton>
   );
 }
 
@@ -88,6 +112,7 @@ function AppGridContent({
   setFavoritesOnly,
   categories,
   apps,
+  onOpenApp,
 }: {
   canBrowse: boolean;
   query: ReturnType<typeof useQuery<{ items: AppItem[] }>>;
@@ -97,6 +122,7 @@ function AppGridContent({
   setFavoritesOnly: (value: boolean) => void;
   categories: Array<{ id: string; name: string; color?: string | null; count: number }>;
   apps: AppItem[];
+  onOpenApp: (app: AppItem) => void;
 }) {
   const filtered = useMemo(() => {
     return apps
@@ -196,7 +222,7 @@ function AppGridContent({
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((app) => (
-            <AppCard key={app.id} app={app} />
+            <AppCard key={app.id} app={app} onOpen={onOpenApp} />
           ))}
         </div>
       )}
@@ -210,6 +236,51 @@ export function HomePage() {
   const branding = useSiteBranding();
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const tabsStorageKey = `${TABS_STORAGE_PREFIX}${me.user.id}`;
+  const [openTabs, setOpenTabs] = useState<OpenAppTab[]>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(tabsStorageKey) ?? '[]') as unknown;
+      if (!Array.isArray(saved)) return [];
+      return saved.filter(
+        (tab): tab is OpenAppTab =>
+          Boolean(tab) &&
+          typeof (tab as OpenAppTab).id === 'string' &&
+          typeof (tab as OpenAppTab).name === 'string' &&
+          typeof (tab as OpenAppTab).url === 'string',
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [activeAppId, setActiveAppId] = useState<string | null>(null);
+  const activeApp = openTabs.find((tab) => tab.id === activeAppId) ?? null;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(tabsStorageKey, JSON.stringify(openTabs));
+    } catch {
+      // 存储不可用时仅保留当前会话的标签。
+    }
+  }, [openTabs, tabsStorageKey]);
+
+  const openApp = (app: AppItem) => {
+    const url = safeExternalUrl(app.url);
+    if (!url) return;
+    setOpenTabs((current) => {
+      if (current.some((tab) => tab.id === app.id)) return current;
+      return [...current, { id: app.id, name: app.name, url, icon: app.icon }];
+    });
+    setActiveAppId(app.id);
+  };
+  const closeAppTab = (id: string) => {
+    const index = openTabs.findIndex((tab) => tab.id === id);
+    const next = openTabs.filter((tab) => tab.id !== id);
+    setOpenTabs(next);
+    if (activeAppId === id) {
+      setActiveAppId(index > 0 ? (next[index - 1]?.id ?? null) : null);
+    }
+  };
+
   const canBrowse = can('app:list');
   const query = useQuery({
     queryKey: ['home-apps'],
@@ -244,46 +315,125 @@ export function HomePage() {
 
   return (
     <div
-      className="h-full overflow-y-auto bg-[var(--ws-subtle)]"
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--ws-subtle)]"
       style={{ paddingTop: 'var(--ws-header-height)' }}
     >
-      <AppHeader />
-      <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
-        <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
-          <Text size="xs" c="dimmed">
-            {dateText}
-          </Text>
-          <Title order={1} mt={4} fw={700} fz={{ base: 28, md: 34 }}>
-            {greetingForHour()}，{me.user.name}
-          </Title>
-          <Text size="sm" c="dimmed" mt={6}>
-            {branding.description}。通过右上角搜索查找应用或页面。
-          </Text>
-        </section>
-
-        <HomeWidgetsSection />
-
-        <section className="mt-7">
-          <Group justify="space-between" align="baseline" mb="xs">
-            <Title order={2} fw={600}>
-              我的应用
-            </Title>
-            <Text size="sm" c="dimmed">
-              {apps.length > 0 ? `共 ${apps.length} 个可用应用` : null}
+      <AppHeader onOpenApp={openApp} />
+      <div className="shrink-0 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
+        <div className="flex items-stretch gap-1 overflow-x-auto px-3">
+          <button
+            type="button"
+            onClick={() => setActiveAppId(null)}
+            className={`flex h-10 shrink-0 items-center gap-2 border-b-2 px-3 text-sm ${
+              activeAppId === null
+                ? 'border-[var(--mantine-primary-color-filled)] font-medium text-[var(--mantine-color-text)]'
+                : 'border-transparent text-[var(--mantine-color-dimmed)]'
+            }`}
+          >
+            <IconHome size={15} />
+            首页
+          </button>
+          {openTabs.map((tab) => (
+            <div
+              key={tab.id}
+              className={`flex shrink-0 items-center border-b-2 ${
+                activeAppId === tab.id
+                  ? 'border-[var(--mantine-primary-color-filled)] text-[var(--mantine-color-text)]'
+                  : 'border-transparent text-[var(--mantine-color-dimmed)]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setActiveAppId(tab.id)}
+                className="flex h-10 items-center gap-2 px-2 text-sm"
+                aria-label={`打开 ${tab.name} 标签页`}
+              >
+                {tab.icon ? (
+                  <img src={tab.icon} alt="" className="h-4 w-4 object-contain" />
+                ) : (
+                  <IconAppWindow size={15} />
+                )}
+                <span className="max-w-[180px] truncate">{tab.name}</span>
+              </button>
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                color="gray"
+                aria-label={`关闭 ${tab.name}`}
+                onClick={() => closeAppTab(tab.id)}
+              >
+                <IconX size={13} />
+              </ActionIcon>
+            </div>
+          ))}
+        </div>
+      </div>
+      {activeApp ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-4 py-1.5">
+            <Text size="xs" c="dimmed" truncate>
+              {activeApp.name} · {activeApp.url}
             </Text>
-          </Group>
-          <AppGridContent
-            canBrowse={canBrowse}
-            query={query}
-            categoryId={categoryId}
-            setCategoryId={setCategoryId}
-            favoritesOnly={favoritesOnly}
-            setFavoritesOnly={setFavoritesOnly}
-            categories={categories}
-            apps={apps}
+            <Button
+              component="a"
+              href={activeApp.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              size="xs"
+              variant="default"
+              leftSection={<IconExternalLink size={13} />}
+            >
+              新窗口打开
+            </Button>
+          </div>
+          <iframe
+            title={activeApp.name}
+            src={activeApp.url}
+            className="min-h-0 w-full flex-1 border-0 bg-white"
+            allowFullScreen
           />
-        </section>
-      </main>
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
+            <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
+              <Text size="xs" c="dimmed">
+                {dateText}
+              </Text>
+              <Title order={1} mt={4} fw={700} fz={{ base: 28, md: 34 }}>
+                {greetingForHour()}，{me.user.name}
+              </Title>
+              <Text size="sm" c="dimmed" mt={6}>
+                {branding.description}。通过右上角搜索查找可访问的应用。
+              </Text>
+            </section>
+
+            <HomeWidgetsSection />
+
+            <section className="mt-7">
+              <Group justify="space-between" align="baseline" mb="xs">
+                <Title order={2} fw={600}>
+                  我的应用
+                </Title>
+                <Text size="sm" c="dimmed">
+                  {apps.length > 0 ? `共 ${apps.length} 个可用应用` : null}
+                </Text>
+              </Group>
+              <AppGridContent
+                canBrowse={canBrowse}
+                query={query}
+                categoryId={categoryId}
+                setCategoryId={setCategoryId}
+                favoritesOnly={favoritesOnly}
+                setFavoritesOnly={setFavoritesOnly}
+                categories={categories}
+                apps={apps}
+                onOpenApp={openApp}
+              />
+            </section>
+          </main>
+        </div>
+      )}
     </div>
   );
 }
