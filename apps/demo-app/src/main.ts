@@ -1,5 +1,10 @@
 import { createApp } from 'vue';
 import App from './App.vue';
+import { initNebulaBridge } from './bridge';
+import router from './router';
 import './style.css';
 
-createApp(App).mount('#app');
+const app = createApp(App);
+app.use(router);
+initNebulaBridge(router);
+app.mount('#app');

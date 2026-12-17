@@ -6,7 +6,9 @@ let redirectingToLogin = false;
 function redirectToLogin() {
   if (window.location.pathname === '/login' || redirectingToLogin) return;
   redirectingToLogin = true;
-  window.location.replace('/login');
+  const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  const redirect = returnTo && returnTo !== '/' ? `?redirect=${encodeURIComponent(returnTo)}` : '';
+  window.location.replace(`/login${redirect}`);
 }
 
 export const api = createApiClient({

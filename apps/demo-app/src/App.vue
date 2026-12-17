@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import {
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Moon,
   NotebookPen,
   RotateCcw,
@@ -10,27 +11,31 @@ import {
   Sun,
   UsersRound,
 } from 'lucide-vue-next';
-import OverviewView from './components/OverviewView.vue';
-import TaskBoardView from './components/TaskBoardView.vue';
-import NotesView from './components/NotesView.vue';
-import TeamView from './components/TeamView.vue';
-import { resetDemo, setView, state, toggleTheme } from './store';
+import { RouterView, useRoute, useRouter } from 'vue-router';
+import { bridgeState, reportAuthRequired } from './bridge';
+import { resetDemo, state, toggleTheme } from './store';
 
 const navItems = [
-  { id: 'overview', label: '概览', icon: LayoutDashboard },
-  { id: 'board', label: '任务看板', icon: ListChecks },
-  { id: 'notes', label: '笔记', icon: NotebookPen },
-  { id: 'team', label: '团队', icon: UsersRound },
+  { to: '/overview', label: '概览', icon: LayoutDashboard },
+  { to: '/board', label: '任务看板', icon: ListChecks },
+  { to: '/notes', label: '笔记', icon: NotebookPen },
+  { to: '/team', label: '团队', icon: UsersRound },
 ] as const;
 
+const route = useRoute();
+const router = useRouter();
 const activeLabel = computed(
-  () => navItems.find((item) => item.id === state.view)?.label ?? '概览',
+  () => navItems.find((item) => item.to === route.path)?.label ?? '概览',
 );
 const dateLabel = new Intl.DateTimeFormat('zh-CN', {
   month: 'long',
   day: 'numeric',
   weekday: 'long',
 }).format(new Date());
+
+function simulateExpiredSession() {
+  reportAuthRequired(route.fullPath);
+}
 </script>
 
 <template>
@@ -48,16 +53,16 @@ const dateLabel = new Intl.DateTimeFormat('zh-CN', {
       <nav class="side-nav" aria-label="演示应用导航">
         <button
           v-for="item in navItems"
-          :key="item.id"
+          :key="item.to"
           type="button"
           class="nav-item"
-          :class="{ active: state.view === item.id }"
-          :aria-current="state.view === item.id ? 'page' : undefined"
-          @click="setView(item.id)"
+          :class="{ active: route.path === item.to }"
+          :aria-current="route.path === item.to ? 'page' : undefined"
+          @click="router.push(item.to)"
         >
           <component :is="item.icon" :size="18" :stroke-width="1.8" />
           <span>{{ item.label }}</span>
-          <span v-if="item.id === 'board'" class="nav-count">{{ state.tasks.length }}</span>
+          <span v-if="item.to === '/board'" class="nav-count">{{ state.tasks.length }}</span>
         </button>
       </nav>
 
@@ -68,6 +73,15 @@ const dateLabel = new Intl.DateTimeFormat('zh-CN', {
       </div>
 
       <div class="sidebar-footer">
+        <button
+          v-if="bridgeState.connected"
+          type="button"
+          class="reset-button session-button"
+          @click="simulateExpiredSession"
+        >
+          <LogOut :size="14" />
+          模拟会话过期
+        </button>
         <button type="button" class="reset-button" @click="resetDemo">
           <RotateCcw :size="14" />
           重置演示数据
@@ -104,11 +118,14 @@ const dateLabel = new Intl.DateTimeFormat('zh-CN', {
       </header>
 
       <main class="content">
-        <OverviewView v-if="state.view === 'overview'" />
-        <TaskBoardView v-else-if="state.view === 'board'" />
-        <NotesView v-else-if="state.view === 'notes'" />
-        <TeamView v-else />
+        <RouterView />
       </main>
     </section>
+
+    <div v-if="bridgeState.redirecting" class="redirect-overlay" role="status">
+      <span class="redirect-spinner" />
+      <strong>登录状态已过期</strong>
+      <p>正在前往统一登录页面，登录后会回到当前应用和路由。</p>
+    </div>
   </div>
 </template>

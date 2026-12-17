@@ -1,6 +1,5 @@
 import { reactive, watch } from 'vue';
 
-export type ViewName = 'overview' | 'board' | 'notes' | 'team';
 export type TaskStatus = 'todo' | 'doing' | 'done';
 export type TaskPriority = 'high' | 'medium' | 'low';
 export type Theme = 'light' | 'dark';
@@ -22,7 +21,6 @@ export interface Note {
 }
 
 export interface DemoState {
-  view: ViewName;
   theme: Theme;
   tasks: Task[];
   notes: Note[];
@@ -190,7 +188,6 @@ function write(key: string, value: unknown) {
 }
 
 export const state = reactive<DemoState>({
-  view: read<ViewName>('view', 'overview'),
   theme: read<Theme>('theme', 'light'),
   tasks: read<Task[]>('tasks', seedTasks),
   notes: read<Note[]>('notes', seedNotes),
@@ -213,17 +210,9 @@ watch(
   () => state.theme,
   (theme) => write('theme', theme),
 );
-watch(
-  () => state.view,
-  (view) => write('view', view),
-);
 
 function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-export function setView(view: ViewName) {
-  state.view = view;
 }
 
 export function toggleTheme() {
@@ -279,5 +268,4 @@ export function resetDemo() {
   state.tasks = structuredClone(seedTasks);
   state.notes = structuredClone(seedNotes);
   state.selectedNoteId = state.notes[0]?.id ?? null;
-  state.view = 'overview';
 }

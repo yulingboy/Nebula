@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   ArrowRight,
   Check,
@@ -9,8 +10,9 @@ import {
   Sparkles,
   UsersRound,
 } from 'lucide-vue-next';
-import { activities, projects, setView, state, teamMembers, toggleTask } from '../store';
+import { activities, projects, state, teamMembers, toggleTask } from '../store';
 
+const router = useRouter();
 const total = computed(() => state.tasks.length);
 const done = computed(() => state.tasks.filter((task) => task.status === 'done').length);
 const doing = computed(() => state.tasks.filter((task) => task.status === 'doing').length);
@@ -63,7 +65,7 @@ function projectColor(id: string) {
         <span class="eyebrow-light">{{ todayDate }}</span>
         <h2>{{ greeting }}，演示管理员 <Sparkles :size="22" /></h2>
         <p>今天有 {{ openToday }} 项任务等待处理，先从最重要的一件开始。</p>
-        <button type="button" class="button button-on-dark" @click="setView('board')">
+        <button type="button" class="button button-on-dark" @click="router.push('/board')">
           打开任务看板
           <ArrowRight :size="16" />
         </button>
@@ -116,7 +118,7 @@ function projectColor(id: string) {
             <h3>今日任务</h3>
             <p>先完成最有价值的一件事</p>
           </div>
-          <button type="button" class="text-button" @click="setView('board')">
+          <button type="button" class="text-button" @click="router.push('/board')">
             查看看板
             <ArrowRight :size="14" />
           </button>

@@ -3,6 +3,13 @@
 一个独立的 Vue 3 + Vite 演示子应用，用于演示 Nebula 的应用 iframe 标签页体验。
 不依赖 React，也不调用主系统接口；演示数据只保存在当前浏览器的 localStorage 中。
 
+## 页面路由
+
+- `/overview` 概览
+- `/board` 任务看板
+- `/notes` 笔记
+- `/team` 团队
+
 ## 启动
 
 ```bash
@@ -36,6 +43,18 @@ bun run preview
 - 团队：成员卡片与状态
 - 右上角可在浅色与深色主题间切换
 - 侧栏底部可以一键重置演示数据
+
+## iframe 通信
+
+子应用在 Vue Router 的 `afterEach` 中通过 `postMessage` 把当前路由和页面标题通知 Nebula。
+父框架收到后会更新标签标题、保存最近路径，并在切换标签、刷新或重新登录后恢复路由。
+消息类型和运行时校验在 `@workspace/contracts` 的 `iframe-bridge.ts` 中与父框架共享。
+
+开发环境允许 `http://localhost:5173` / `http://127.0.0.1:5173` 作为父框架 origin；
+生产构建可通过 `VITE_NEBULA_HOST_ORIGIN` 配置允许的 origin（多个用逗号分隔）。
+
+嵌入 Nebula 后，侧栏底部会出现「模拟会话过期」。点击后子应用发送 `auth-required`，
+父框架会顶层跳转登录页；重新登录后会回到原应用与原路由。
 
 ## 注册到 Nebula
 

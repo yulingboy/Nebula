@@ -61,6 +61,19 @@ export function safeExternalUrl(url: string): string | null {
   }
 }
 
+/** 登录后只允许返回站内路径，同时拒绝再次跳回登录页形成循环。 */
+export function safeInternalRedirect(value: string | null | undefined): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.origin !== window.location.origin) return '/';
+    if (url.pathname === '/login' || url.pathname === '/setup') return '/';
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return '/';
+  }
+}
+
 export function formatDuration(seconds: number): string {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);

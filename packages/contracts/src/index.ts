@@ -95,3 +95,5 @@ export const DEFAULT_AVATAR_PATHS = [
 ] as const;
 
 export type DefaultAvatarPath = (typeof DEFAULT_AVATAR_PATHS)[number];
+
+export * from './iframe-bridge';

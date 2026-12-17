@@ -4,12 +4,13 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconLogin2, IconMarkdown } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { LoadingState } from '@/components/common/ui';
 import { getErrorMessage } from '@workspace/api-client';
 import { getSetupStatus } from '@/api';
 import { authClient } from '@/app/auth-client';
+import { safeInternalRedirect } from '@/utils/format';
 
 function normalizeAccount(value: string): string {
   const account = value.trim().toLowerCase();
@@ -18,6 +19,9 @@ function normalizeAccount(value: string): string {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTarget = safeInternalRedirect(searchParams.get('redirect'));
+  const forceReauth = searchParams.get('reauth') === '1';
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const setupQuery = useQuery({
@@ -40,8 +44,8 @@ export function LoginPage() {
   });
 
   useEffect(() => {
-    if (session.data?.user) void navigate('/', { replace: true });
-  }, [navigate, session.data]);
+    if (!forceReauth && session.data?.user) void navigate(redirectTarget, { replace: true });
+  }, [forceReauth, navigate, redirectTarget, session.data]);
 
   if (setupQuery.isPending) {
     return (
@@ -84,7 +88,7 @@ export function LoginPage() {
         return;
       }
       notifications.show({ title: '登录成功', message: '正在进入 Workspace', color: 'green' });
-      await navigate('/', { replace: true });
+      await navigate(redirectTarget, { replace: true });
     } catch (error) {
       setSubmitError(getErrorMessage(error, '登录失败，请稍后重试'));
     } finally {
