@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Drawer } from '@mantine/core';
+import { Drawer, Tooltip, UnstyledButton } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Outlet, useLocation } from 'react-router';
 import { useCan } from '@/hooks/use-me';
 import { getVisibleMenuSections } from '@/routes/config';
@@ -38,17 +39,11 @@ export function AdminShell() {
 
   return (
     <div className="ws-viewport">
-      <AppHeader
-        isMobile={isMobile}
-        collapsed={collapsed}
-        showSidebarToggle
-        onToggleSidebar={() => setCollapsed((value) => !value)}
-        onOpenMobile={openMobile}
-      />
+      <AppHeader isMobile={isMobile} onOpenMobile={openMobile} />
 
       {!isMobile ? (
         <aside
-          className="fixed bottom-0 left-0 top-12 z-40 overflow-hidden border-r transition-[width] duration-200"
+          className="fixed bottom-0 left-0 top-12 z-40 flex flex-col overflow-hidden border-r transition-[width] duration-200"
           style={{
             width: collapsed ? 'var(--ws-sidebar-collapsed)' : 'var(--ws-sidebar-width)',
             top: 'var(--ws-header-height)',
@@ -56,7 +51,23 @@ export function AdminShell() {
             borderColor: 'var(--ws-border)',
           }}
         >
-          <SidebarContent sections={visibleSections} collapsed={collapsed} pathname={pathname} />
+          <div className="min-h-0 flex-1">
+            <SidebarContent sections={visibleSections} collapsed={collapsed} pathname={pathname} />
+          </div>
+          <div className="shrink-0 border-t p-2" style={{ borderColor: 'var(--ws-border)' }}>
+            <Tooltip label="展开侧边栏" disabled={!collapsed} position="right">
+              <UnstyledButton
+                aria-label={collapsed ? '展开侧边栏' : '折叠侧边栏'}
+                onClick={() => setCollapsed((value) => !value)}
+                className={`flex h-9 w-full items-center rounded-md px-2 text-sm text-[var(--mantine-color-dimmed)] hover:bg-[var(--mantine-color-default-hover)] ${
+                  collapsed ? 'justify-center' : 'gap-2'
+                }`}
+              >
+                {collapsed ? <IconChevronRight size={16} /> : <IconChevronLeft size={16} />}
+                {collapsed ? null : <span>收起侧栏</span>}
+              </UnstyledButton>
+            </Tooltip>
+          </div>
         </aside>
       ) : null}
 

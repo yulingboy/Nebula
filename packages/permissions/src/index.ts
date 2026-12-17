@@ -50,6 +50,12 @@ export const PERMISSION_DEFINITIONS = [
   { id: 'job:manage', name: '管理任务', description: '手动触发允许执行的任务', group: '系统' },
   { id: 'settings:read', name: '查看系统设置', description: '查看非敏感系统设置', group: '系统' },
   { id: 'settings:update', name: '修改系统设置', description: '更新白名单系统设置', group: '系统' },
+  {
+    id: 'admin:access',
+    name: '访问管理后台',
+    description: '进入 /admin 管理后台并使用被授权的管理页面',
+    group: '系统',
+  },
   { id: 'backup:manage', name: '备份与恢复', description: '执行系统备份与恢复', group: '系统' },
 ] as const;
 

@@ -25,9 +25,11 @@ export function QuickSearchModal({ opened, onClose }: { opened: boolean; onClose
 
   const word = search.trim().toLowerCase();
   const pages = useMemo(() => {
+    const home = { to: '/', label: '首页' };
+    if (!can('admin:access')) return [home];
     const sections = getVisibleMenuSections(can);
     return [
-      { to: '/', label: '首页' },
+      home,
       ...sections.flatMap((section) =>
         section.items.map((item) => ({ to: item.to, label: item.label })),
       ),

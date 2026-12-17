@@ -73,6 +73,8 @@ async function main() {
     await tx.groupPermission.deleteMany({
       where: { permission: { notIn: [...ALL_PERMISSION_IDS] } },
     });
+    // 新增权限后失效已有的权限缓存。
+    await tx.user.updateMany({ data: { permissionVersion: { increment: 1 } } });
 
     // 仅当数据库里还没有任何用户时创建初始管理员；已有用户时，
     // 重复执行 seed 不会重置密码，也不会在真实部署里注入默认凭据。

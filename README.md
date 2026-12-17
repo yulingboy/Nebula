@@ -125,7 +125,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ### 2. 群组权限与资源 ACL
 
-- 共享权限目录（`packages/permissions`）共 23 项、7 个分组；不创建 Role/RolePermission 表或页面。
+- 共享权限目录（`packages/permissions`）共 24 项、7 个分组；不创建 Role/RolePermission 表或页面。
 - 内置 `Administrators`（全部权限）、`Members`（4 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
 - `@RequirePermissions()` + 全局 `AuthGuard` / `PermissionsGuard` / `OriginGuard`；默认拒绝、未知权限拒绝；所有状态变更请求校验 `Origin`。
 - 有效权限 = 所有群组权限并集，带 `permissionVersion` 的版本化 Redis 缓存；授权/成员变更在 PostgreSQL 事务内递增版本，旧缓存立即失效；缓存读取失败时回源数据库。
@@ -188,7 +188,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 - Prisma 7 多文件 Schema：认证、用户、群组、应用、分类、媒体、审计、设置、任务；已生成并应用 5 个迁移。
 - `GroupPermission` 只存权限字符串；`AuditLog` 无外键保存操作人/资源名称快照；资源 ACL 使用各自的关联表。
-- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 23 项权限与 Members 的 4 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
+- seed 幂等：创建/修正 3 个系统群组，补齐 Administrators 的 24 项权限与 Members 的 4 项默认权限；不会覆盖管理员已调整的 Members 权限；仅在 `users` 为空时创建初始管理员 `admin / 123456`。
 
 ## 环境变量
 

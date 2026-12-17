@@ -13,8 +13,6 @@ import {
   useMantineColorScheme,
 } from '@mantine/core';
 import {
-  IconChevronLeft,
-  IconChevronRight,
   IconDeviceDesktop,
   IconHome,
   IconLayoutDashboard,
@@ -38,15 +36,9 @@ import { QuickSearchModal } from './QuickSearchModal';
 
 export function AppHeader({
   isMobile = false,
-  collapsed = false,
-  showSidebarToggle = false,
-  onToggleSidebar,
   onOpenMobile,
 }: {
   isMobile?: boolean;
-  collapsed?: boolean;
-  showSidebarToggle?: boolean;
-  onToggleSidebar?: () => void;
   onOpenMobile?: () => void;
 }) {
   const me = useMe();
@@ -95,24 +87,10 @@ export function AppHeader({
           borderColor: 'var(--ws-border)',
         }}
       >
-        {showSidebarToggle ? (
-          isMobile ? (
-            <Burger opened={false} size="sm" aria-label="打开导航" onClick={onOpenMobile} />
-          ) : (
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={collapsed ? '展开侧边栏' : '折叠侧边栏'}
-              onClick={onToggleSidebar}
-            >
-              {collapsed ? <IconChevronRight size={17} /> : <IconChevronLeft size={17} />}
-            </ActionIcon>
-          )
+        {isMobile ? (
+          <Burger opened={false} size="sm" aria-label="打开导航" onClick={onOpenMobile} />
         ) : null}
-        <div
-          className="flex items-center"
-          style={{ width: isMobile || !showSidebarToggle ? 'auto' : collapsed ? 'auto' : 188 }}
-        >
+        <div className="flex items-center">
           <Brand />
         </div>
         <div className="flex-1" />
@@ -178,9 +156,6 @@ export function AppHeader({
                   <Text size="xs" fw={600} lh={1.15}>
                     {me.user.name}
                   </Text>
-                  <Text size="xs" c="dimmed" lh={1.15}>
-                    {me.user.email}
-                  </Text>
                 </Box>
               </UnstyledButton>
             </Menu.Target>
@@ -199,14 +174,14 @@ export function AppHeader({
                 <Menu.Item leftSection={<IconHome size={15} />} onClick={() => void navigate('/')}>
                   返回首页
                 </Menu.Item>
-              ) : (
+              ) : can('admin:access') ? (
                 <Menu.Item
                   leftSection={<IconLayoutDashboard size={15} />}
                   onClick={() => void navigate('/admin')}
                 >
                   进入后台
                 </Menu.Item>
-              )}
+              ) : null}
               <Menu.Item leftSection={<IconLock size={15} />} onClick={() => setPasswordOpen(true)}>
                 修改密码
               </Menu.Item>

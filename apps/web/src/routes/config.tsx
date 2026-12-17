@@ -73,6 +73,7 @@ export const appRouteSections: AppRouteSection[] = [
       {
         path: '/admin',
         element: <DashboardPage />,
+        permission: 'admin:access',
         menu: { label: '仪表盘', icon: IconLayoutDashboard },
       },
       {
