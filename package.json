@@ -8,12 +8,13 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "bun run db:generate && bun run --parallel --filter @workspace/api --filter @workspace/web dev",
+    "dev": "bun run db:generate && bun run --parallel --filter @workspace/api --filter @workspace/web --filter @workspace/demo-app dev",
     "dev:api": "bun run db:generate && bun run --filter @workspace/api dev",
     "dev:web": "bun run --filter @workspace/web dev",
+    "dev:demo": "bun run --filter @workspace/demo-app dev",
     "dev:infra": "docker compose -f compose.dev.yaml up -d",
     "env:init": "bun scripts/init-dev-env.ts",
-    "build": "bun run --filter @workspace/database db:generate && bun run --filter @workspace/api build && bun run --filter @workspace/web build",
+    "build": "bun run --filter @workspace/database db:generate && bun run --filter @workspace/api build && bun run --filter @workspace/web build && bun run --filter @workspace/demo-app build",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

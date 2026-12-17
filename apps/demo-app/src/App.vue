@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import {
+  LayoutDashboard,
+  ListChecks,
+  Moon,
+  NotebookPen,
+  RotateCcw,
+  Sparkles,
+  Sun,
+  UsersRound,
+} from 'lucide-vue-next';
+import OverviewView from './components/OverviewView.vue';
+import TaskBoardView from './components/TaskBoardView.vue';
+import NotesView from './components/NotesView.vue';
+import TeamView from './components/TeamView.vue';
+import { resetDemo, setView, state, toggleTheme } from './store';
+
+const navItems = [
+  { id: 'overview', label: '概览', icon: LayoutDashboard },
+  { id: 'board', label: '任务看板', icon: ListChecks },
+  { id: 'notes', label: '笔记', icon: NotebookPen },
+  { id: 'team', label: '团队', icon: UsersRound },
+] as const;
+
+const activeLabel = computed(
+  () => navItems.find((item) => item.id === state.view)?.label ?? '概览',
+);
+const dateLabel = new Intl.DateTimeFormat('zh-CN', {
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+}).format(new Date());
+</script>
+
+<template>
+  <div class="demo-app" :data-theme="state.theme">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark"><Sparkles :size="21" /></span>
+        <div>
+          <strong>Nebula Demo</strong>
+          <span>星云演示台</span>
+        </div>
+      </div>
+
+      <p class="sidebar-label">我的工作区</p>
+      <nav class="side-nav" aria-label="演示应用导航">
+        <button
+          v-for="item in navItems"
+          :key="item.id"
+          type="button"
+          class="nav-item"
+          :class="{ active: state.view === item.id }"
+          :aria-current="state.view === item.id ? 'page' : undefined"
+          @click="setView(item.id)"
+        >
+          <component :is="item.icon" :size="18" :stroke-width="1.8" />
+          <span>{{ item.label }}</span>
+          <span v-if="item.id === 'board'" class="nav-count">{{ state.tasks.length }}</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-tip">
+        <Sparkles :size="16" />
+        <p>这是一个独立的 Vue 演示子应用。</p>
+        <span>所有改动仅保存在此浏览器</span>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="reset-button" @click="resetDemo">
+          <RotateCcw :size="14" />
+          重置演示数据
+        </button>
+        <div class="profile">
+          <span class="profile-avatar">星</span>
+          <div>
+            <strong>演示管理员</strong>
+            <span>本地演示账号</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="app-main">
+      <header class="topbar">
+        <div>
+          <span class="topbar-kicker">NEBULA DEMO</span>
+          <h1>{{ activeLabel }}</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="date-chip">{{ dateLabel }}</span>
+          <span class="demo-pill"><span class="demo-dot" />本地演示</span>
+          <button
+            type="button"
+            class="icon-button"
+            :aria-label="state.theme === 'light' ? '切换到深色主题' : '切换到浅色主题'"
+            :title="state.theme === 'light' ? '切换到深色主题' : '切换到浅色主题'"
+            @click="toggleTheme"
+          >
+            <component :is="state.theme === 'light' ? Moon : Sun" :size="18" />
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <OverviewView v-if="state.view === 'overview'" />
+        <TaskBoardView v-else-if="state.view === 'board'" />
+        <NotesView v-else-if="state.view === 'notes'" />
+        <TeamView v-else />
+      </main>
+    </section>
+  </div>
+</template>

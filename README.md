@@ -15,10 +15,11 @@ bun run dev:infra                # 可选：docker compose -f compose.dev.yaml u
 bun run db:generate              # 生成 Prisma Client（首次必需）
 bun run db:deploy                # 应用已有迁移（开发时创建新迁移用 bun run db:migrate）
 bun run db:seed                  # 准备系统群组/权限，并在 users 为空时创建初始管理员
-bun run dev                      # API :3000 + Web :5173
+bun run dev                      # API :3000 + Web :5173 + Demo :4179
 ```
 
 - 浏览器打开 <http://localhost:5173>，使用**账号 `admin`、密码 `123456`** 登录。账号会映射为 `admin@workspace.local`，也可以直接输入完整邮箱。
+- 演示子应用位于 <http://localhost:4179>，使用 Vue 3 + Vite，独立于主站并可直接作为 iframe 应用嵌入；详见 `apps/demo-app/README.md`。
 - 首次 `db:seed` 在数据库没有任何用户时会创建初始管理员（默认 `admin / 123456`），并写入 `setup.initialized` 标记；因此无需走 `/setup`。已有用户时再次 seed 不会重置密码。
 - 默认密码仅供首次登录使用，请登录后在右上角用户菜单「修改密码」中改为强密码；也可以通过 `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` / `INITIAL_ADMIN_NAME` 在 seed 前自定义。若数据库已有用户，修改这些变量不会重置已有账号。
 - `.env` 的 `APP_URL`、`BETTER_AUTH_URL` 默认是 `http://localhost:5173`，开发时 Vite 会把 `/api` 同源代理到 `:3000`。
@@ -35,12 +36,13 @@ bun run dev                      # API :3000 + Web :5173
 | ----------------------------------------------------- | --------------------------------------------------------- |
 | `bun run dev`                                         | 并行启动 NestJS API 与 Vite Web                           |
 | `bun run dev:api` / `bun run dev:web`                 | 单独启动端                                                |
+| `bun run dev:demo`                                    | 单独启动 Vue 演示子应用（:4179）                          |
 | `bun run env:init`                                    | 从模板生成本机 `.env` 与随机密钥（不覆盖已有 `.env`）     |
 | `bun run db:generate`                                 | Prisma Client 生成                                        |
 | `bun run db:migrate` / `bun run db:deploy`            | 创建迁移 / 应用既有迁移                                   |
 | `bun run db:seed` / `bun run db:studio`               | 系统群组与权限种子 / Prisma Studio                        |
 | `bun run typecheck` / `bun run lint` / `bun run test` | 类型检查 / ESLint / Bun 单元测试                          |
-| `bun run build`                                       | 生成 Prisma Client，构建 API 与 Web                       |
+| `bun run build`                                       | 生成 Prisma Client，构建 API、Web 与 Vue 演示子应用       |
 | `bun run check`                                       | typecheck → lint → test → build 的完整校验                |
 | `bun run --filter @workspace/contracts generate`      | 从运行中的 API 生成 `packages/contracts/src/openapi.d.ts` |
 
@@ -67,6 +69,7 @@ docker compose --env-file .env.production up -d --build
 ```text
 .
 ├── apps/
+│   ├── demo-app/               # Vue 3 + Vite 演示子应用（:4179，无 React 依赖）
 │   ├── server/                 # NestJS 11 + Express + Prisma + Better Auth
 │   │   ├── src/core/           # config / database / redis / auth / context / authorization
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
