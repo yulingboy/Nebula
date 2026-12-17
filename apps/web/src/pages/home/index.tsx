@@ -28,14 +28,12 @@ import { useSiteBranding } from '@/hooks/use-site-branding';
 import { AppHeader } from '@/layouts/AppHeader';
 import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
+import { AppsDirectoryContent } from '@/pages/apps';
 import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
 
-interface OpenAppTab {
-  id: string;
-  name: string;
-  url: string;
-  icon?: string | null;
-}
+type WorkspaceTab =
+  | { id: string; name: string; kind: 'app'; url: string; icon?: string | null }
+  | { id: string; name: string; kind: 'app-list' };
 
 const TABS_STORAGE_PREFIX = 'workspace-home-tabs:';
 
@@ -238,23 +236,40 @@ export function HomePage() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const tabsStorageKey = `${TABS_STORAGE_PREFIX}${me.user.id}`;
-  const [openTabs, setOpenTabs] = useState<OpenAppTab[]>(() => {
+  const [openTabs, setOpenTabs] = useState<WorkspaceTab[]>(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(tabsStorageKey) ?? '[]') as unknown;
       if (!Array.isArray(saved)) return [];
-      return saved.filter(
-        (tab): tab is OpenAppTab =>
-          Boolean(tab) &&
-          typeof (tab as OpenAppTab).id === 'string' &&
-          typeof (tab as OpenAppTab).name === 'string' &&
-          typeof (tab as OpenAppTab).url === 'string',
-      );
+      return saved.flatMap<WorkspaceTab>((value) => {
+        const tab = value as {
+          id?: unknown;
+          name?: unknown;
+          kind?: unknown;
+          url?: unknown;
+          icon?: unknown;
+        };
+        if (typeof tab.id !== 'string' || typeof tab.name !== 'string') return [];
+        if (tab.kind === 'app-list') {
+          return [{ id: tab.id, name: tab.name, kind: 'app-list' as const }];
+        }
+        if (typeof tab.url !== 'string') return [];
+        return [
+          {
+            id: tab.id,
+            name: tab.name,
+            kind: 'app' as const,
+            url: tab.url,
+            icon: typeof tab.icon === 'string' ? tab.icon : null,
+          },
+        ];
+      });
     } catch {
       return [];
     }
   });
-  const [activeAppId, setActiveAppId] = useState<string | null>(null);
-  const activeApp = openTabs.find((tab) => tab.id === activeAppId) ?? null;
+  const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const activeTab = openTabs.find((tab) => tab.id === activeTabId) ?? null;
+  const activeApp = activeTab?.kind === 'app' ? activeTab : null;
 
   useEffect(() => {
     try {
@@ -269,16 +284,24 @@ export function HomePage() {
     if (!url) return;
     setOpenTabs((current) => {
       if (current.some((tab) => tab.id === app.id)) return current;
-      return [...current, { id: app.id, name: app.name, url, icon: app.icon }];
+      return [...current, { id: app.id, name: app.name, kind: 'app', url, icon: app.icon }];
     });
-    setActiveAppId(app.id);
+    setActiveTabId(app.id);
+  }, []);
+  const openAppsTab = useCallback(() => {
+    const id = 'apps-directory';
+    setOpenTabs((current) => {
+      if (current.some((tab) => tab.kind === 'app-list')) return current;
+      return [...current, { id, name: '应用列表', kind: 'app-list' }];
+    });
+    setActiveTabId(id);
   }, []);
   const closeAppTab = (id: string) => {
     const index = openTabs.findIndex((tab) => tab.id === id);
     const next = openTabs.filter((tab) => tab.id !== id);
     setOpenTabs(next);
-    if (activeAppId === id) {
-      setActiveAppId(index > 0 ? (next[index - 1]?.id ?? null) : null);
+    if (activeTabId === id) {
+      setActiveTabId(index > 0 ? (next[index - 1]?.id ?? null) : null);
     }
   };
 
@@ -293,13 +316,18 @@ export function HomePage() {
 
   useEffect(() => {
     const requested = searchParams.get('open');
-    if (!requested || query.isPending) return;
-    const requestedApp = apps.find((app) => app.id === requested);
-    if (requestedApp) openApp(requestedApp);
+    const requestedDirectory = searchParams.get('tab');
+    if (!requested && !requestedDirectory) return;
+    if (requestedDirectory === 'apps' && can('app:list')) openAppsTab();
+    if (requested && !query.isPending) {
+      const requestedApp = apps.find((app) => app.id === requested);
+      if (requestedApp) openApp(requestedApp);
+    }
     const next = new URLSearchParams(searchParams);
     next.delete('open');
+    next.delete('tab');
     setSearchParams(next, { replace: true });
-  }, [apps, openApp, query.isPending, searchParams, setSearchParams]);
+  }, [apps, can, openApp, openAppsTab, query.isPending, searchParams, setSearchParams]);
   const categories = useMemo(() => {
     const map = new Map<
       string,
@@ -330,16 +358,16 @@ export function HomePage() {
       className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--ws-subtle)]"
       style={{ paddingTop: 'var(--ws-header-height)' }}
     >
-      <AppHeader onOpenApp={openApp} />
+      <AppHeader onOpenApp={openApp} onOpenApps={openAppsTab} />
       <div className="shrink-0 border-b border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)]">
-        <div className="mx-auto flex h-12 max-w-[1440px] items-center px-5 md:px-8">
+        <div className="flex h-12 w-full items-center px-5 md:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-[var(--ws-subtle)] p-1">
             <button
               type="button"
-              onClick={() => setActiveAppId(null)}
-              aria-current={activeAppId === null ? 'page' : undefined}
+              onClick={() => setActiveTabId(null)}
+              aria-current={activeTabId === null ? 'page' : undefined}
               className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors ${
-                activeAppId === null
+                activeTabId === null
                   ? 'bg-[var(--mantine-color-body)] font-medium text-[var(--mantine-color-text)] shadow-sm'
                   : 'text-[var(--mantine-color-dimmed)] hover:bg-[var(--mantine-color-body)] hover:text-[var(--mantine-color-text)]'
               }`}
@@ -351,19 +379,19 @@ export function HomePage() {
               <div
                 key={tab.id}
                 className={`flex h-8 max-w-[250px] shrink-0 items-center rounded-lg transition-colors ${
-                  activeAppId === tab.id
+                  activeTabId === tab.id
                     ? 'bg-[var(--mantine-color-body)] text-[var(--mantine-color-text)] shadow-sm'
                     : 'text-[var(--mantine-color-dimmed)] hover:bg-[var(--mantine-color-body)] hover:text-[var(--mantine-color-text)]'
                 }`}
               >
                 <button
                   type="button"
-                  onClick={() => setActiveAppId(tab.id)}
+                  onClick={() => setActiveTabId(tab.id)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 py-1.5 text-sm"
                   aria-label={`打开 ${tab.name} 标签页`}
-                  aria-current={activeAppId === tab.id ? 'page' : undefined}
+                  aria-current={activeTabId === tab.id ? 'page' : undefined}
                 >
-                  {tab.icon ? (
+                  {tab.kind === 'app' && tab.icon ? (
                     <img src={tab.icon} alt="" className="h-4 w-4 object-contain" />
                   ) : (
                     <IconAppWindow size={15} />
@@ -410,9 +438,13 @@ export function HomePage() {
             allowFullScreen
           />
         </div>
+      ) : activeTab?.kind === 'app-list' ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <AppsDirectoryContent />
+        </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
+          <main className="w-full px-5 pb-10 pt-6 md:px-8">
             <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
               <Text size="xs" c="dimmed">
                 {dateText}

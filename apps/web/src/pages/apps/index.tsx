@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react';
 import { Badge, Group, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { IconAppWindow, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { listApps } from '@/api';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
-import { AppHeader } from '@/layouts/AppHeader';
 import type { AppItem } from '@/types';
 
 function PageAppCard({ app }: { app: AppItem }) {
@@ -63,8 +62,7 @@ function PageAppCard({ app }: { app: AppItem }) {
   );
 }
 
-export function AppsDirectoryPage() {
-  const navigate = useNavigate();
+export function AppsDirectoryContent() {
   const [search, setSearch] = useState('');
   const query = useQuery({
     queryKey: ['home-apps'],
@@ -93,50 +91,42 @@ export function AppsDirectoryPage() {
   );
 
   return (
-    <div
-      className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--ws-subtle)]"
-      style={{ paddingTop: 'var(--ws-header-height)' }}
-    >
-      <AppHeader onOpenApp={(app) => navigate(`/?open=${encodeURIComponent(app.id)}`)} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <main className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-6 md:px-8">
-          <Group justify="space-between" align="flex-end" gap="lg" mb="lg">
-            <div>
-              <Title order={1}>应用列表</Title>
-              <Text size="sm" mt={6}>
-                这里只显示你有权限访问的应用，点击应用会在首页标签页中打开。
-              </Text>
-            </div>
-            <TextInput
-              w={{ base: '100%', md: 300 }}
-              leftSection={<IconSearch size={16} />}
-              placeholder="在应用列表中筛选…"
-              aria-label="筛选应用列表"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-          </Group>
-          {query.isPending ? (
-            <LoadingState label="正在加载应用…" />
-          ) : query.isError ? (
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          ) : filtered.length === 0 ? (
-            <EmptyState
-              icon={<IconAppWindow size={22} />}
-              title={needle ? '没有匹配的应用' : '还没有可访问的应用'}
-              description={
-                needle ? '试试其他关键词。' : '管理员添加应用并授权给你的群组后，会显示在这里。'
-              }
-            />
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((app) => (
-                <PageAppCard key={app.id} app={app} />
-              ))}
-            </div>
-          )}
-        </main>
-      </div>
-    </div>
+    <main className="w-full px-5 pb-10 pt-6 md:px-8">
+      <Group justify="space-between" align="flex-end" gap="lg" mb="lg">
+        <div>
+          <Title order={1}>应用列表</Title>
+          <Text size="sm" mt={6}>
+            这里只显示你有权限访问的应用，点击应用会在首页标签页中打开。
+          </Text>
+        </div>
+        <TextInput
+          w={{ base: '100%', md: 300 }}
+          leftSection={<IconSearch size={16} />}
+          placeholder="在应用列表中筛选…"
+          aria-label="筛选应用列表"
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+        />
+      </Group>
+      {query.isPending ? (
+        <LoadingState label="正在加载应用…" />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<IconAppWindow size={22} />}
+          title={needle ? '没有匹配的应用' : '还没有可访问的应用'}
+          description={
+            needle ? '试试其他关键词。' : '管理员添加应用并授权给你的群组后，会显示在这里。'
+          }
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((app) => (
+            <PageAppCard key={app.id} app={app} />
+          ))}
+        </div>
+      )}
+    </main>
   );
 }

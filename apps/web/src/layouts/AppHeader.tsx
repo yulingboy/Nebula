@@ -21,7 +21,7 @@ import {
   IconPhoto,
   IconSearch,
 } from '@tabler/icons-react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { authClient } from '@/app/auth-client';
 import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
@@ -37,10 +37,12 @@ export function AppHeader({
   isMobile = false,
   onOpenMobile,
   onOpenApp,
+  onOpenApps,
 }: {
   isMobile?: boolean;
   onOpenMobile?: () => void;
   onOpenApp?: (app: AppItem) => void;
+  onOpenApps?: () => void;
 }) {
   const me = useMe();
   const can = useCan();
@@ -140,7 +142,13 @@ export function AppHeader({
               </Box>
               <Divider />
               {can('app:list') ? (
-                <Menu.Item component={Link} to="/apps" leftSection={<IconAppWindow size={15} />}>
+                <Menu.Item
+                  leftSection={<IconAppWindow size={15} />}
+                  onClick={() => {
+                    if (onOpenApps) onOpenApps();
+                    else void navigate('/apps');
+                  }}
+                >
                   应用列表
                 </Menu.Item>
               ) : null}

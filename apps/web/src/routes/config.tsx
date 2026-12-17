@@ -20,7 +20,7 @@ import { SessionsPage } from '@/pages/access/sessions';
 import { UsersPage } from '@/pages/access/users';
 import { LoginPage } from '@/pages/auth/login';
 import { SetupPage } from '@/pages/auth/setup';
-import { AppsDirectoryPage } from '@/pages/apps';
+import { Navigate } from 'react-router';
 import { HomePage } from '@/pages/home';
 import { NotFoundPage } from '@/pages/misc/not-found';
 import { AuditLogsPage } from '@/pages/system/audit-logs';
@@ -34,7 +34,6 @@ import { IconsPage } from '@/pages/workspace/icons';
 import { HomeWidgetsPage } from '@/pages/workspace/widgets';
 import { MeProvider } from '@/hooks/use-me';
 import { RequirePermission } from '@/layouts/RequirePermission';
-import { Navigate } from 'react-router';
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 
@@ -178,7 +177,7 @@ export const homeRoutes: AppRouteConfig[] = [
     element: (
       <MeProvider>
         <RequirePermission permission="app:list">
-          <AppsDirectoryPage />
+          <Navigate to="/?tab=apps" replace />
         </RequirePermission>
       </MeProvider>
     ),
