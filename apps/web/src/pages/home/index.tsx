@@ -286,6 +286,7 @@ export function HomePage() {
     }
   });
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  const [loadedAppIds, setLoadedAppIds] = useState<Set<string>>(() => new Set());
   const activeTab = openTabs.find((tab) => tab.id === activeTabId) ?? null;
   const activeApp = activeTab?.kind === 'app' ? activeTab : null;
   const iframeRefs = useRef<Map<string, HTMLIFrameElement>>(new Map());
@@ -294,6 +295,14 @@ export function HomePage() {
   const redirectingRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const markAppLoaded = useCallback((id: string) => {
+    setLoadedAppIds((current) => {
+      if (current.has(id)) return current;
+      const next = new Set(current);
+      next.add(id);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     try {
@@ -396,6 +405,12 @@ export function HomePage() {
     const next = openTabs.filter((tab) => tab.id !== id);
     mountedAppIdsRef.current.delete(id);
     frameSrcByIdRef.current.delete(id);
+    setLoadedAppIds((current) => {
+      if (!current.has(id)) return current;
+      const next = new Set(current);
+      next.delete(id);
+      return next;
+    });
     setOpenTabs(next);
     if (activeTabId === id) {
       const fallback = next[index - 1] ?? next[index] ?? null;
@@ -481,6 +496,11 @@ export function HomePage() {
       if (!origin || event.origin !== origin) return;
       if (!isNebulaAppMessage(event.data)) return;
 
+      if (event.data.type === 'ready') {
+        markAppLoaded(tab.id);
+        return;
+      }
+
       if (event.data.type === 'route-change') {
         const path = normalizeChildPath(tab.url, event.data.payload.path);
         if (!path) return;
@@ -515,7 +535,7 @@ export function HomePage() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [activeTabId, apps, navigate, openTabs]);
+  }, [activeTabId, apps, markAppLoaded, navigate, openTabs]);
 
   useEffect(() => {
     document.title = activeApp
@@ -547,6 +567,7 @@ export function HomePage() {
     day: 'numeric',
     weekday: 'long',
   }).format(new Date());
+  const showRouteLoader = activeApp ? !loadedAppIds.has(activeApp.id) : location.pathname !== '/';
 
   // 应用 iframe 首次激活时快照初始地址；之后子路由只更新 URL，不重设 src。
   if (activeApp && !mountedAppIdsRef.current.has(activeApp.id)) {
@@ -637,8 +658,10 @@ export function HomePage() {
         <div
           key={tab.id}
           className="flex min-h-0 flex-1 flex-col"
-          style={{ display: activeTabId === tab.id ? 'flex' : 'none' }}
-          aria-hidden={activeTabId === tab.id ? undefined : true}
+          style={{
+            display: activeTabId === tab.id && loadedAppIds.has(tab.id) ? 'flex' : 'none',
+          }}
+          aria-hidden={activeTabId === tab.id && loadedAppIds.has(tab.id) ? undefined : true}
         >
           <iframe
             ref={(node) => {
@@ -648,7 +671,10 @@ export function HomePage() {
             title={tab.name}
             src={frameSrcByIdRef.current.get(tab.id)}
             className="min-h-0 w-full flex-1 border-0 bg-white"
-            onLoad={() => sendInitToFrame(tab)}
+            onLoad={() => {
+              sendInitToFrame(tab);
+              markAppLoaded(tab.id);
+            }}
             allowFullScreen
           />
         </div>
@@ -657,7 +683,7 @@ export function HomePage() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <AppsDirectoryContent />
         </div>
-      ) : !activeApp && location.pathname !== '/' ? (
+      ) : showRouteLoader ? (
         <div
           className="flex min-h-0 flex-1 items-center justify-center"
           role="status"
@@ -665,7 +691,7 @@ export function HomePage() {
         >
           <Loader size="sm" />
         </div>
-      ) : !activeApp ? (
+      ) : activeApp ? null : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <main className="w-full px-5 pb-10 pt-6 md:px-8">
             <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
@@ -705,7 +731,7 @@ export function HomePage() {
             </section>
           </main>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
