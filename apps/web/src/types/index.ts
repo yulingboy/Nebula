@@ -155,3 +155,16 @@ export interface SessionItem {
   active: boolean;
   isCurrent: boolean;
 }
+
+export type HomeWidgetType = 'clock' | 'calendar' | 'note' | 'quick-links' | 'system-overview';
+
+export interface HomeWidgetItem {
+  id: string;
+  type: HomeWidgetType;
+  title: string | null;
+  config: Record<string, unknown>;
+  enabled: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}

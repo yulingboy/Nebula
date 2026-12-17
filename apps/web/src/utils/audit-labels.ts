@@ -28,6 +28,9 @@ const ACTION_LABELS: Record<string, string> = {
   'user.disable': '禁用用户',
   'user.enable': '启用用户',
   'user.update': '修改用户',
+  'widget.create': '新增小组件',
+  'widget.update': '修改小组件',
+  'widget.delete': '删除小组件',
 };
 
 const STATUS_LABELS: Record<string, string> = {

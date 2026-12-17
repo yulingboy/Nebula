@@ -16,6 +16,7 @@ import { useSiteBranding } from '@/hooks/use-site-branding';
 import { Brand } from '@/layouts/Brand';
 import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
+import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
 
 function AppCard({ app }: { app: AppItem }) {
   const href = safeExternalUrl(app.url);
@@ -302,6 +303,8 @@ export function HomePage() {
             onChange={(event) => setSearch(event.currentTarget.value)}
           />
         </section>
+
+        <HomeWidgetsSection />
 
         <section className="mt-7">
           <Group justify="space-between" align="baseline" mb="xs">

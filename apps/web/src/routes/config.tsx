@@ -8,6 +8,7 @@ import {
   IconHierarchy,
   IconKey,
   IconLayoutDashboard,
+  IconLayoutGrid,
   IconLogs,
   IconPhoto,
   IconSettings,
@@ -29,6 +30,7 @@ import { SystemStatusPage } from '@/pages/system/system-status';
 import { AppsPage } from '@/pages/workspace/apps';
 import { DashboardPage } from '@/pages/workspace/dashboard';
 import { IconsPage } from '@/pages/workspace/icons';
+import { HomeWidgetsPage } from '@/pages/workspace/widgets';
 import { MeProvider } from '@/hooks/use-me';
 import { Navigate } from 'react-router';
 
@@ -84,6 +86,12 @@ export const appRouteSections: AppRouteSection[] = [
         element: <IconsPage />,
         permission: 'icon:read',
         menu: { label: '图标管理', icon: IconPhoto },
+      },
+      {
+        path: '/admin/widgets',
+        element: <HomeWidgetsPage />,
+        permission: 'settings:update',
+        menu: { label: '小组件', icon: IconLayoutGrid },
       },
     ],
   },

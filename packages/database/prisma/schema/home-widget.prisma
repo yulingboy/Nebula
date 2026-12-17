@@ -1,0 +1,13 @@
+model HomeWidget {
+  id        String   @id @default(uuid())
+  type      String
+  title     String?
+  config    Json     @default("{}")
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enabled, sortOrder])
+  @@map("home_widgets")
+}

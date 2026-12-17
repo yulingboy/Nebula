@@ -11,4 +11,5 @@ export * from './system/system-status';
 export * from './workspace/apps';
 export * from './workspace/categories';
 export * from './workspace/dashboard';
+export * from './workspace/home-widgets';
 export * from './workspace/icons';
