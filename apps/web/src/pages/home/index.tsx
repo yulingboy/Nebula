@@ -288,7 +288,9 @@ export function HomePage() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   const activeTab = openTabs.find((tab) => tab.id === activeTabId) ?? null;
   const activeApp = activeTab?.kind === 'app' ? activeTab : null;
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const iframeRefs = useRef<Map<string, HTMLIFrameElement>>(new Map());
+  const mountedAppIdsRef = useRef<Set<string>>(new Set());
+  const frameSrcByIdRef = useRef<Map<string, string>>(new Map());
   const redirectingRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -392,6 +394,8 @@ export function HomePage() {
   const closeAppTab = (id: string) => {
     const index = openTabs.findIndex((tab) => tab.id === id);
     const next = openTabs.filter((tab) => tab.id !== id);
+    mountedAppIdsRef.current.delete(id);
+    frameSrcByIdRef.current.delete(id);
     setOpenTabs(next);
     if (activeTabId === id) {
       const fallback = next[index - 1] ?? next[index] ?? null;
@@ -444,10 +448,10 @@ export function HomePage() {
     query.isPending,
   ]);
 
-  const sendInitToFrame = () => {
-    const frame = iframeRef.current;
-    if (!frame?.contentWindow || !activeApp) return;
-    const origin = appOrigin(activeApp.url);
+  const sendInitToFrame = (tab: Extract<WorkspaceTab, { kind: 'app' }>) => {
+    const frame = iframeRefs.current.get(tab.id);
+    if (!frame?.contentWindow) return;
+    const origin = appOrigin(tab.url);
     if (!origin) return;
     frame.contentWindow.postMessage(
       {
@@ -455,10 +459,10 @@ export function HomePage() {
         version: NEBULA_BRIDGE_VERSION,
         type: 'init',
         payload: {
-          appId: activeApp.id,
-          appName: activeApp.name,
-          tabId: activeApp.id,
-          path: activeApp.path ?? null,
+          appId: tab.id,
+          appName: tab.name,
+          tabId: tab.id,
+          path: tab.path ?? null,
         },
       },
       origin,
@@ -466,47 +470,52 @@ export function HomePage() {
   };
 
   useEffect(() => {
-    if (!activeApp) return;
-    const origin = appOrigin(activeApp.url);
-    if (!origin) return;
     const onMessage = (event: MessageEvent) => {
-      const frame = iframeRef.current;
-      if (!frame || event.source !== frame.contentWindow || event.origin !== origin) return;
+      const tabId = [...iframeRefs.current.entries()].find(
+        ([, frame]) => frame.contentWindow === event.source,
+      )?.[0];
+      if (!tabId) return;
+      const tab = openTabs.find((item) => item.id === tabId);
+      if (!tab || tab.kind !== 'app') return;
+      const origin = appOrigin(tab.url);
+      if (!origin || event.origin !== origin) return;
       if (!isNebulaAppMessage(event.data)) return;
 
       if (event.data.type === 'route-change') {
-        const path = normalizeChildPath(activeApp.url, event.data.payload.path);
+        const path = normalizeChildPath(tab.url, event.data.payload.path);
         if (!path) return;
-        const pageTitle = event.data.payload.title.trim().slice(0, 120) || activeApp.name;
+        const pageTitle = event.data.payload.title.trim().slice(0, 120) || tab.name;
         setOpenTabs((current) => {
           let changed = false;
-          const next = current.map((tab) => {
-            if (tab.id !== activeApp.id || tab.kind !== 'app') return tab;
-            if (tab.path === path && tab.pageTitle === pageTitle) return tab;
+          const next = current.map((item) => {
+            if (item.id !== tab.id || item.kind !== 'app') return item;
+            if (item.path === path && item.pageTitle === pageTitle) return item;
             changed = true;
-            return { ...tab, path, pageTitle };
+            return { ...item, path, pageTitle };
           });
           return changed ? next : current;
         });
-        const slug = activeApp.slug || apps.find((item) => item.id === activeApp.id)?.slug;
-        if (slug) void navigate(`/apps/${encodeURIComponent(slug)}${path}`, { replace: true });
+        // 只有当前激活的 iframe 才同步父页面 URL；隐藏的 iframe 只更新自己的记录。
+        if (activeTabId === tab.id) {
+          const slug = tab.slug || apps.find((item) => item.id === tab.id)?.slug;
+          if (slug) void navigate(`/apps/${encodeURIComponent(slug)}${path}`, { replace: true });
+        }
         return;
       }
 
       if (event.data.type === 'auth-required') {
-        if (redirectingRef.current) return;
+        if (activeTabId !== tab.id || redirectingRef.current) return;
         redirectingRef.current = true;
-        const slug = activeApp.slug || apps.find((item) => item.id === activeApp.id)?.slug;
+        const slug = tab.slug || apps.find((item) => item.id === tab.id)?.slug;
         if (!slug) return;
-        const path =
-          normalizeChildPath(activeApp.url, event.data.payload.returnTo) ?? activeApp.path;
+        const path = normalizeChildPath(tab.url, event.data.payload.returnTo) ?? tab.path;
         const returnTo = `/apps/${encodeURIComponent(slug)}${path ?? ''}`;
         window.location.assign(`/login?redirect=${encodeURIComponent(returnTo)}&reauth=1`);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [activeApp, apps, navigate]);
+  }, [activeTabId, apps, navigate, openTabs]);
 
   useEffect(() => {
     document.title = activeApp
@@ -539,11 +548,14 @@ export function HomePage() {
     weekday: 'long',
   }).format(new Date());
 
-  // 快照只随当前 tab 切换更新；子路由消息只会改浏览器 URL，不能重设 iframe src。
-  const frameSrc = useMemo(
-    () => (activeApp ? appFrameUrl(activeApp.url, activeApp.path) : ''),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeApp?.id],
+  // 应用 iframe 首次激活时快照初始地址；之后子路由只更新 URL，不重设 src。
+  if (activeApp && !mountedAppIdsRef.current.has(activeApp.id)) {
+    mountedAppIdsRef.current.add(activeApp.id);
+    frameSrcByIdRef.current.set(activeApp.id, appFrameUrl(activeApp.url, activeApp.path));
+  }
+  const mountedAppTabs = openTabs.filter(
+    (tab): tab is Extract<WorkspaceTab, { kind: 'app' }> =>
+      tab.kind === 'app' && mountedAppIdsRef.current.has(tab.id),
   );
 
   const goToApp = (app: AppItem) => {
@@ -621,23 +633,31 @@ export function HomePage() {
           </div>
         </div>
       </div>
-      {activeApp ? (
-        <div className="flex min-h-0 flex-1 flex-col">
+      {mountedAppTabs.map((tab) => (
+        <div
+          key={tab.id}
+          className="flex min-h-0 flex-1 flex-col"
+          style={{ display: activeTabId === tab.id ? 'flex' : 'none' }}
+          aria-hidden={activeTabId === tab.id ? undefined : true}
+        >
           <iframe
-            key={activeApp.id}
-            ref={iframeRef}
-            title={activeApp.name}
-            src={frameSrc}
+            ref={(node) => {
+              if (node) iframeRefs.current.set(tab.id, node);
+              else iframeRefs.current.delete(tab.id);
+            }}
+            title={tab.name}
+            src={frameSrcByIdRef.current.get(tab.id)}
             className="min-h-0 w-full flex-1 border-0 bg-white"
-            onLoad={sendInitToFrame}
+            onLoad={() => sendInitToFrame(tab)}
             allowFullScreen
           />
         </div>
-      ) : activeTab?.kind === 'app-list' ? (
+      ))}
+      {activeTab?.kind === 'app-list' ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <AppsDirectoryContent />
         </div>
-      ) : location.pathname !== '/' ? (
+      ) : !activeApp && location.pathname !== '/' ? (
         <div
           className="flex min-h-0 flex-1 items-center justify-center"
           role="status"
@@ -645,7 +665,7 @@ export function HomePage() {
         >
           <Loader size="sm" />
         </div>
-      ) : (
+      ) : !activeApp ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <main className="w-full px-5 pb-10 pt-6 md:px-8">
             <section className="rounded-2xl border border-[var(--mantine-color-default-border)] bg-[var(--mantine-color-body)] px-5 py-5 md:px-6">
@@ -685,7 +705,7 @@ export function HomePage() {
             </section>
           </main>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
