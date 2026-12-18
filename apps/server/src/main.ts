@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -12,6 +11,7 @@ import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AuthService } from './core/auth/auth.service';
+import { createValidationPipe } from './common/validation/validation';
 import { getTrustedOrigins } from './core/config/env';
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;
@@ -91,14 +91,7 @@ async function bootstrap() {
       .set('trust proxy', value === 'true' ? true : value === 'false' ? false : value);
   }
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: false },
-    }),
-  );
+  app.useGlobalPipes(createValidationPipe());
 
   const swaggerEnabled =
     config.get<string>('NODE_ENV') !== 'production' ||
