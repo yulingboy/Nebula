@@ -102,3 +102,6 @@ export const DEFAULT_AVATAR_PATHS = [
 ] as const;
 
 export type DefaultAvatarPath = (typeof DEFAULT_AVATAR_PATHS)[number];
+
+/** 权限点中代表内置框架应用的固定 appId；框架不可删除，但可拥有自定义权限点。 */
+export const FRAMEWORK_APP_KEY = '__framework__';

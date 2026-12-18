@@ -2,6 +2,7 @@ import { Button, Group, Modal, Select, Stack, Text, TextInput, Textarea } from '
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import { createAppPermissionPoint, updateAppPermissionPoint } from '@/api';
 import type { AppItem, PermissionDefinitionDto } from '@/types';
 
@@ -57,11 +58,18 @@ export function AppPermissionPointFormModal({
     },
   });
 
-  const selectedApp = apps.find((app) => app.id === form.values.appId);
+  const selectedSlug =
+    form.values.appId === FRAMEWORK_APP_KEY
+      ? 'framework'
+      : apps.find((app) => app.id === form.values.appId)?.slug;
   const code =
-    isEditing || !selectedApp
+    isEditing || !selectedSlug
       ? (editing?.id ?? '')
-      : `${selectedApp.slug}:${form.values.module.trim().toLowerCase()}:${form.values.permission.trim().toLowerCase()}`;
+      : `${selectedSlug}:${form.values.module.trim().toLowerCase()}:${form.values.permission.trim().toLowerCase()}`;
+  const appOptions = [
+    { value: FRAMEWORK_APP_KEY, label: '框架 · framework' },
+    ...apps.map((app) => ({ value: app.id, label: `${app.name} · ${app.slug}` })),
+  ];
 
   const save = useMutation({
     mutationFn: (values: AppPermissionPointValues) => {
@@ -103,7 +111,7 @@ export function AppPermissionPointFormModal({
           <Select
             label="所属应用"
             placeholder="选择应用"
-            data={apps.map((app) => ({ value: app.id, label: `${app.name} · ${app.slug}` }))}
+            data={appOptions}
             disabled={isEditing}
             required
             {...form.getInputProps('appId')}

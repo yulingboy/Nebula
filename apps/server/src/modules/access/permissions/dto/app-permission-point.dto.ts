@@ -1,10 +1,20 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
+import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 
 const PART_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 export class CreateAppPermissionPointDto {
-  @IsUUID('4', { message: '应用 ID 必须是有效的 UUID' })
+  @ValidateIf((_, value) => value !== FRAMEWORK_APP_KEY)
+  @IsUUID('4', { message: '应用 ID 必须是有效的 UUID，或框架固定标识' })
   appId!: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))

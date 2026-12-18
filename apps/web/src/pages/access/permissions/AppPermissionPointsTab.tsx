@@ -14,13 +14,12 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconApps, IconEdit, IconPlus, IconShieldLock, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import { deleteAppPermissionPoint } from '@/api';
 import { EmptyState } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import type { AppItem, PermissionDefinitionDto } from '@/types';
 import { AppPermissionPointFormModal } from './AppPermissionPointFormModal';
-
-const FRAMEWORK_ID = '__framework__';
 
 interface AppEntry {
   id: string;
@@ -40,7 +39,7 @@ export function AppPermissionPointsTab({
   const can = useCan();
   const queryClient = useQueryClient();
   const canManage = can('group:assign-permissions');
-  const [selectedAppId, setSelectedAppId] = useState<string>(FRAMEWORK_ID);
+  const [selectedAppId, setSelectedAppId] = useState<string>(FRAMEWORK_APP_KEY);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PermissionDefinitionDto | null>(null);
 
@@ -48,6 +47,10 @@ export function AppPermissionPointsTab({
   const appItems = useMemo(
     () => items.filter((item) => item.source === 'APP' && item.appId),
     [items],
+  );
+  const frameworkCustomItems = useMemo(
+    () => appItems.filter((item) => item.appId === FRAMEWORK_APP_KEY),
+    [appItems],
   );
 
   const appEntries: AppEntry[] = useMemo(() => {
@@ -57,11 +60,11 @@ export function AppPermissionPointsTab({
     }
     return [
       {
-        id: FRAMEWORK_ID,
+        id: FRAMEWORK_APP_KEY,
         name: '框架',
         slug: 'framework',
         builtin: true,
-        count: systemItems.length,
+        count: systemItems.length + frameworkCustomItems.length,
       },
       ...apps.map((app) => ({
         id: app.id,
@@ -71,11 +74,13 @@ export function AppPermissionPointsTab({
         count: counts.get(app.id) ?? 0,
       })),
     ];
-  }, [apps, appItems, systemItems]);
+  }, [apps, appItems, frameworkCustomItems, systemItems]);
 
   const selectedApp = appEntries.find((entry) => entry.id === selectedAppId) ?? appEntries[0]!;
   const isFramework = selectedApp.builtin;
-  const rows = isFramework ? systemItems : appItems.filter((item) => item.appId === selectedApp.id);
+  const rows = isFramework
+    ? [...systemItems, ...frameworkCustomItems]
+    : appItems.filter((item) => item.appId === selectedApp.id);
 
   const remove = useMutation({
     mutationFn: (item: PermissionDefinitionDto) => deleteAppPermissionPoint(item.id),
@@ -183,11 +188,11 @@ export function AppPermissionPointsTab({
             </Group>
             <Text size="xs" mt={4}>
               {isFramework
-                ? '框架内置权限由系统提供，随框架版本维护；应用功能权限点可直接管理。'
+                ? '内置系统权限随框架版本维护；也可以新增、编辑或删除框架的自定义权限点。'
                 : '管理该应用的模块、权限点名称与说明。'}
             </Text>
           </div>
-          {!isFramework && canManage ? (
+          {canManage ? (
             <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
               新增权限点
             </Button>
@@ -201,7 +206,7 @@ export function AppPermissionPointsTab({
               title="该应用还没有功能权限点"
               description="点击「新增权限点」，按模块定义这个应用提供给用户的功能权限。"
               action={
-                !isFramework && canManage ? (
+                canManage ? (
                   <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
                     新增权限点
                   </Button>
@@ -218,7 +223,7 @@ export function AppPermissionPointsTab({
                   <Table.Th>权限点</Table.Th>
                   <Table.Th>权限标识</Table.Th>
                   <Table.Th>说明</Table.Th>
-                  {!isFramework && canManage ? <Table.Th>操作</Table.Th> : null}
+                  {canManage ? <Table.Th>操作</Table.Th> : null}
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -242,27 +247,31 @@ export function AppPermissionPointsTab({
                     <Table.Td>
                       <Text size="xs">{item.description || '—'}</Text>
                     </Table.Td>
-                    {!isFramework && canManage ? (
+                    {canManage ? (
                       <Table.Td>
-                        <Group gap={2} wrap="nowrap">
-                          <ActionIcon
-                            size="sm"
-                            variant="transparent"
-                            aria-label={`编辑权限点 ${item.name}`}
-                            onClick={() => openEdit(item)}
-                          >
-                            <IconEdit size={15} />
-                          </ActionIcon>
-                          <ActionIcon
-                            size="sm"
-                            variant="transparent"
-                            color="red"
-                            aria-label={`删除权限点 ${item.name}`}
-                            onClick={() => confirmDelete(item)}
-                          >
-                            <IconTrash size={15} />
-                          </ActionIcon>
-                        </Group>
+                        {item.source === 'APP' ? (
+                          <Group gap={2} wrap="nowrap">
+                            <ActionIcon
+                              size="sm"
+                              variant="transparent"
+                              aria-label={`编辑权限点 ${item.name}`}
+                              onClick={() => openEdit(item)}
+                            >
+                              <IconEdit size={15} />
+                            </ActionIcon>
+                            <ActionIcon
+                              size="sm"
+                              variant="transparent"
+                              color="red"
+                              aria-label={`删除权限点 ${item.name}`}
+                              onClick={() => confirmDelete(item)}
+                            >
+                              <IconTrash size={15} />
+                            </ActionIcon>
+                          </Group>
+                        ) : (
+                          <Text size="xs">系统内置</Text>
+                        )}
                       </Table.Td>
                     ) : null}
                   </Table.Tr>
@@ -277,7 +286,7 @@ export function AppPermissionPointsTab({
         <AppPermissionPointFormModal
           editing={editing}
           apps={apps}
-          defaultAppId={isFramework ? undefined : selectedApp.id}
+          defaultAppId={selectedApp.id}
           onClose={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false);

@@ -129,7 +129,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ### 2. 群组权限与资源 ACL
 
-- 系统权限目录（`packages/permissions`）共 24 项、7 个分组；不创建 Role/RolePermission 表或页面。应用功能权限点存于 `app_permission_points`，按「应用 → 模块 → 权限点」在权限管理页维护，标识格式为 `<app-slug>:<module>:<permission>`。
+- 系统权限目录（`packages/permissions`）共 24 项、7 个分组；不创建 Role/RolePermission 表或页面。应用功能权限点存于 `app_permission_points`，按「应用 → 模块 → 权限点」在权限管理页维护，标识格式为 `<app-slug>:<module>:<permission>`。框架本身是内置应用，不可删除，但同样可以维护自定义权限点（标识前缀 `framework:`）。
 - 内置 `Administrators`（全部权限）、`Members`（4 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
 - `@RequirePermissions()` + 全局 `AuthGuard` / `PermissionsGuard` / `OriginGuard`；默认拒绝、未知权限拒绝；所有状态变更请求校验 `Origin`。
 - 有效权限 = 所有群组权限并集，带 `permissionVersion` 的版本化 Redis 缓存；授权/成员变更在 PostgreSQL 事务内递增版本，旧缓存立即失效；缓存读取失败时回源数据库。

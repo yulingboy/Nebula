@@ -1,3 +1,4 @@
+import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import type { PermissionDefinitionDto } from '@/types';
 
 export interface PermissionModuleGroup {
@@ -14,14 +15,12 @@ export interface PermissionAppGroup {
   modules: PermissionModuleGroup[];
 }
 
-const FRAMEWORK_KEY = '__framework__';
-
 /** 将权限目录整理成 应用 → 模块 → 权限点，框架的系统权限归到内置应用中。 */
 export function groupPermissionCatalog(items: PermissionDefinitionDto[]): PermissionAppGroup[] {
   const apps = new Map<string, PermissionAppGroup>();
   for (const item of items) {
     const isAppPoint = item.source === 'APP' && item.appId;
-    const key = isAppPoint ? item.appId! : FRAMEWORK_KEY;
+    const key = isAppPoint ? item.appId! : FRAMEWORK_APP_KEY;
     let app = apps.get(key);
     if (!app) {
       app = {

@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PERMISSION_DEFINITIONS, PERMISSION_GROUPS } from '@workspace/permissions';
+import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
@@ -33,7 +34,7 @@ export class PermissionsService {
     });
     points.sort(
       (a, b) =>
-        a.app.name.localeCompare(b.app.name, 'zh-CN') ||
+        (a.app?.name ?? '框架').localeCompare(b.app?.name ?? '框架', 'zh-CN') ||
         a.module.localeCompare(b.module) ||
         a.permission.localeCompare(b.permission),
     );
@@ -41,11 +42,11 @@ export class PermissionsService {
       id: point.id,
       name: point.name,
       description: point.description || '',
-      group: `应用功能 · ${point.app.name} / ${point.module}`,
+      group: `应用功能 · ${point.app?.name ?? '框架'} / ${point.module}`,
       source: 'APP' as const,
-      appId: point.appId,
-      appName: point.app.name,
-      appSlug: point.app.slug,
+      appId: point.appId ?? FRAMEWORK_APP_KEY,
+      appName: point.app?.name ?? '框架',
+      appSlug: point.app?.slug ?? 'framework',
       module: point.module,
       permission: point.permission,
     }));
@@ -76,9 +77,9 @@ export class PermissionsService {
   private serialize(point: Prisma.AppPermissionPointGetPayload<{ include: typeof pointInclude }>) {
     return {
       id: point.id,
-      appId: point.appId,
-      appName: point.app.name,
-      appSlug: point.app.slug,
+      appId: point.appId ?? FRAMEWORK_APP_KEY,
+      appName: point.app?.name ?? '框架',
+      appSlug: point.app?.slug ?? 'framework',
       module: point.module,
       permission: point.permission,
       name: point.name,
@@ -87,10 +88,13 @@ export class PermissionsService {
   }
 
   async create(actor: AuthUser, input: CreateAppPermissionPointDto) {
-    const app = await this.prisma.db.app.findUnique({
-      where: { id: input.appId },
-      select: { id: true, name: true, slug: true },
-    });
+    const isFramework = input.appId === FRAMEWORK_APP_KEY;
+    const app = isFramework
+      ? { id: null, name: '框架', slug: 'framework' }
+      : await this.prisma.db.app.findUnique({
+          where: { id: input.appId },
+          select: { id: true, name: true, slug: true },
+        });
     if (!app) {
       throw new BadRequestException({
         statusCode: 400,

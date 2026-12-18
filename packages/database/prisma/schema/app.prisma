@@ -45,8 +45,9 @@ model App {
 /// 应用功能权限点：id 为 `<app-slug>:<module>:<permission>`，并直接作为 GroupPermission.permission 使用。
 model AppPermissionPoint {
   id          String   @id
-  appId       String
-  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  /// null 表示框架应用（内置应用）的自定义权限点。
+  appId       String?
+  app         App?     @relation(fields: [appId], references: [id], onDelete: Cascade)
   module      String
   permission  String
   name        String
