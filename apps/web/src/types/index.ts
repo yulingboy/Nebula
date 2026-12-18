@@ -1,11 +1,21 @@
 import type {
   AccessGrant,
+  AppHealthCheckConfig,
+  AppHealthCheckResult,
   Paginated,
   PermissionDefinitionDto,
+  SearchEngineDto,
   SetupStatusDto,
 } from '@workspace/contracts';
 
-export type { Paginated, PermissionDefinitionDto, SetupStatusDto };
+export type {
+  AppHealthCheckConfig,
+  AppHealthCheckResult,
+  Paginated,
+  PermissionDefinitionDto,
+  SearchEngineDto,
+  SetupStatusDto,
+};
 
 export interface SessionUser {
   id: string;
@@ -60,6 +70,9 @@ export interface AppItem {
   description?: string | null;
   url: string;
   icon?: string | null;
+  iconId?: string | null;
+  iconUrl?: string | null;
+  healthCheckConfig?: AppHealthCheckConfig | null;
   categoryId?: string | null;
   category?: { id: string; name: string; color?: string | null } | null;
   createdById: string;
@@ -89,6 +102,10 @@ export interface SettingsItem {
   label: string;
   description: string;
   category: string;
+  inputType?: 'text' | 'number' | 'boolean' | 'select' | 'color';
+  options?: Array<{ value: string; label: string }>;
+  min?: number;
+  max?: number;
   sensitive: boolean;
   restartRequired: boolean;
   value: unknown;

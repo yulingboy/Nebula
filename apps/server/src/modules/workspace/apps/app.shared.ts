@@ -10,6 +10,8 @@ export function appSnapshot(app: {
   description: string | null;
   url: string;
   icon: string | null;
+  iconId: string | null;
+  healthCheckConfig: unknown;
   categoryId: string | null;
 }) {
   return {
@@ -18,6 +20,8 @@ export function appSnapshot(app: {
     description: app.description,
     url: app.url,
     icon: app.icon,
+    iconId: app.iconId,
+    healthCheckConfig: app.healthCheckConfig ?? null,
     categoryId: app.categoryId,
   };
 }
@@ -86,6 +90,9 @@ export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
     description: app.description,
     url: app.url,
     icon: app.icon,
+    iconId: app.iconId,
+    iconUrl: app.iconId ? `/api/v1/icons/${app.iconId}/content` : app.icon,
+    healthCheckConfig: app.healthCheckConfig ?? null,
     categoryId: app.categoryId,
     category: app.category,
     createdById: app.createdById,

@@ -1,6 +1,6 @@
 import { api } from '@/api/client';
 import type { AppAccessLevel } from '@workspace/contracts';
-import type { AppItem, Paginated } from '@/types';
+import type { AppHealthCheckConfig, AppHealthCheckResult, AppItem, Paginated } from '@/types';
 
 export interface AppListParams {
   page: number;
@@ -16,6 +16,8 @@ export interface AppUpsertInput {
   url: string;
   description: string | null;
   categoryId: string | null;
+  iconId?: string | null;
+  healthCheckConfig?: AppHealthCheckConfig | null;
 }
 
 export interface AppAccessInput {
@@ -54,4 +56,8 @@ export function updateAppAccess(id: string, grants: AppAccessInput[]): Promise<v
 
 export function transferAppOwner(id: string, ownerId: string): Promise<TransferAppOwnerResult> {
   return api.put(`/apps/${id}/owner`, { ownerId });
+}
+
+export function checkAppHealth(id: string): Promise<AppHealthCheckResult> {
+  return api.post(`/apps/${id}/health-check`);
 }

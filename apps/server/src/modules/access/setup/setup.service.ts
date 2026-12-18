@@ -41,6 +41,7 @@ export class SetupService {
       userCount,
       siteName: String(values['general.siteName'] ?? 'Workspace'),
       siteDescription: String(values['general.siteDescription'] ?? ''),
+      loginNotice: String(values['general.loginNotice'] ?? '登录即表示你正在访问受保护的内部系统。'),
     };
   }
 

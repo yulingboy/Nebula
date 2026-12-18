@@ -5,13 +5,16 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUrl,
   IsUUID,
   Length,
   Matches,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination.dto';
@@ -36,6 +39,24 @@ export class AppQueryDto extends PaginationQueryDto {
   })
   @IsBoolean({ message: '收藏筛选必须是 true 或 false' })
   favorite?: boolean;
+}
+
+export class AppHealthCheckConfigDto {
+  @IsBoolean({ message: '健康检查开关必须是布尔值' })
+  enabled!: boolean;
+
+  @IsOptional()
+  @IsString({ message: '健康检查路径必须是文本' })
+  @MaxLength(200, { message: '健康检查路径最多 200 个字符' })
+  @Matches(/^\//, { message: '健康检查路径必须以 / 开头' })
+  path?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: '超时时间必须是整数毫秒' })
+  @Min(500, { message: '超时时间不能小于 500 毫秒' })
+  @Max(10_000, { message: '超时时间不能大于 10000 毫秒' })
+  timeoutMs?: number;
 }
 
 export class CreateAppDto {
@@ -66,6 +87,15 @@ export class CreateAppDto {
   @IsString({ message: '应用图标地址必须是文本' })
   @MaxLength(60, { message: '应用图标地址最多 60 个字符' })
   icon?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: '图标标识必须是有效的 UUID' })
+  iconId?: string | null;
+
+  @IsOptional()
+  @ValidateNested({ message: '健康检查配置格式不正确' })
+  @Type(() => AppHealthCheckConfigDto)
+  healthCheckConfig?: AppHealthCheckConfigDto | null;
 
   @IsOptional()
   @IsUUID('4', { message: '分类标识必须是有效的 UUID' })
@@ -103,6 +133,15 @@ export class UpdateAppDto {
   @IsString({ message: '应用图标地址必须是文本' })
   @MaxLength(60, { message: '应用图标地址最多 60 个字符' })
   icon?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: '图标标识必须是有效的 UUID' })
+  iconId?: string | null;
+
+  @IsOptional()
+  @ValidateNested({ message: '健康检查配置格式不正确' })
+  @Type(() => AppHealthCheckConfigDto)
+  healthCheckConfig?: AppHealthCheckConfigDto | null;
 
   @IsOptional()
   @IsUUID('4', { message: '分类标识必须是有效的 UUID' })

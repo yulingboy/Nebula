@@ -66,6 +66,13 @@ export class AppsController {
     return this.apps.setFavorite(user.id, id, false);
   }
 
+  @Post(':id/health-check')
+  @RequirePermissions('app:list')
+  @ApiOperation({ summary: '执行单次应用健康检查' })
+  checkHealth(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.apps.checkHealth(user.id, id);
+  }
+
   @Get(':id')
   @RequirePermissions('app:list')
   findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {

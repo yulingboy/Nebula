@@ -42,6 +42,20 @@ export interface AccessGrant {
 
 export type AppAccessLevel = AccessGrant['level'];
 
+export interface AppHealthCheckConfig {
+  enabled: boolean;
+  path?: string;
+  timeoutMs?: number;
+}
+
+export interface AppHealthCheckResult {
+  ok: boolean;
+  statusCode: number | null;
+  latencyMs: number;
+  checkedAt: string;
+  error?: string;
+}
+
 export interface AppDto {
   id: string;
   name: string;
@@ -49,6 +63,9 @@ export interface AppDto {
   description?: string | null;
   url: string;
   icon?: string | null;
+  iconId?: string | null;
+  iconUrl?: string | null;
+  healthCheckConfig?: AppHealthCheckConfig | null;
   categoryId?: string | null;
   category?: { id: string; name: string; color?: string | null } | null;
   createdById: string;
@@ -84,6 +101,17 @@ export interface SetupStatusDto {
   userCount: number;
   siteName: string;
   siteDescription: string;
+  loginNotice?: string;
+}
+
+export interface SearchEngineDto {
+  id: string;
+  name: string;
+  urlTemplate: string;
+  icon?: string | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export const DEFAULT_AVATAR_PATHS = [

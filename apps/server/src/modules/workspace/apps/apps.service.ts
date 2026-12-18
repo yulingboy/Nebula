@@ -4,12 +4,13 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import type { Prisma } from '@workspace/database';
+import { Prisma } from '@workspace/database';
 import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
+import { SettingsService } from '../../operations/settings/settings.service';
 import type { AppQueryDto, CreateAppDto, TransferAppOwnerDto, UpdateAppDto } from './dto/apps.dto';
 import { appInclude, appNotFound, appSnapshot, getAppAccess, serializeApp } from './app.shared';
 
@@ -19,6 +20,7 @@ export class AppsService {
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(userId: string, query: AppQueryDto) {
@@ -94,6 +96,18 @@ export class AppsService {
     }
   }
 
+  private async assertIcon(iconId: string | null | undefined, tx = this.prisma.db) {
+    if (!iconId) return;
+    const asset = await tx.mediaAsset.findUnique({ where: { id: iconId }, select: { id: true } });
+    if (!asset) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'ICON_NOT_FOUND',
+        message: '所选图标不存在',
+      });
+    }
+  }
+
   private async assertSlugAvailable(slug: string, excludeId?: string) {
     const existing = await this.prisma.db.app.findUnique({
       where: { slug },
@@ -110,6 +124,7 @@ export class AppsService {
 
   async create(actor: AuthUser, input: CreateAppDto) {
     await this.assertCategory(input.categoryId);
+    await this.assertIcon(input.iconId);
     const slug = input.slug.trim().toLowerCase();
     await this.assertSlugAvailable(slug);
     return this.prisma.db.$transaction(async (tx) => {
@@ -120,6 +135,15 @@ export class AppsService {
           description: input.description?.trim() || null,
           url: input.url,
           icon: input.icon?.trim() || null,
+          iconId: input.iconId ?? null,
+          ...(input.healthCheckConfig !== undefined
+            ? {
+                healthCheckConfig:
+                  input.healthCheckConfig === null
+                    ? Prisma.JsonNull
+                    : ({ ...input.healthCheckConfig } as Prisma.InputJsonValue),
+              }
+            : {}),
           categoryId: input.categoryId ?? null,
           createdById: actor.id,
         },
@@ -146,6 +170,7 @@ export class AppsService {
 
   async update(actor: AuthUser, id: string, input: UpdateAppDto) {
     if (input.categoryId) await this.assertCategory(input.categoryId);
+    if (input.iconId) await this.assertIcon(input.iconId);
     if (input.slug !== undefined) {
       await this.assertSlugAvailable(input.slug.trim().toLowerCase(), id);
     }
@@ -186,6 +211,15 @@ export class AppsService {
             : {}),
           ...(input.url !== undefined ? { url: input.url } : {}),
           ...(input.icon !== undefined ? { icon: input.icon.trim() || null } : {}),
+          ...(input.iconId !== undefined ? { iconId: input.iconId } : {}),
+          ...(input.healthCheckConfig !== undefined
+            ? {
+                healthCheckConfig:
+                  input.healthCheckConfig === null
+                    ? Prisma.JsonNull
+                    : ({ ...input.healthCheckConfig } as Prisma.InputJsonValue),
+              }
+            : {}),
           ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
         },
         include: appInclude(actor.id),
@@ -332,5 +366,60 @@ export class AppsService {
       await this.prisma.db.appFavorite.deleteMany({ where: { userId, appId } });
     }
     return { appId: app.id, favorite };
+  }
+
+  async checkHealth(userId: string, appId: string) {
+    const { app } = await this.findAccessible(userId, appId);
+    const config = (app.healthCheckConfig ?? null) as {
+      enabled?: boolean;
+      path?: string;
+      timeoutMs?: number;
+    } | null;
+    const settingValues = await this.settings.getValues();
+    const defaultTimeout = Number(settingValues['operations.healthCheckDefaultTimeoutMs'] ?? 3000);
+    const timeoutMs = Math.min(Math.max(config?.timeoutMs ?? defaultTimeout, 500), 10_000);
+    let targetUrl: string;
+    try {
+      const base = new URL(app.url);
+      if (base.protocol !== 'http:' && base.protocol !== 'https:') {
+        throw new Error('仅支持 http/https 协议');
+      }
+      targetUrl = config?.path ? new URL(config.path, base).toString() : base.toString();
+    } catch (error) {
+      return {
+        ok: false,
+        statusCode: null,
+        latencyMs: 0,
+        checkedAt: new Date().toISOString(),
+        error: error instanceof Error ? error.message : '无效的应用地址',
+      };
+    }
+
+    const started = performance.now();
+    try {
+      const response = await fetch(targetUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const latencyMs = Math.round(performance.now() - started);
+      const ok = response.status >= 200 && response.status < 400;
+      return {
+        ok,
+        statusCode: response.status,
+        latencyMs,
+        checkedAt: new Date().toISOString(),
+        ...(ok ? {} : { error: `HTTP ${response.status}` }),
+      };
+    } catch (error) {
+      const latencyMs = Math.round(performance.now() - started);
+      return {
+        ok: false,
+        statusCode: null,
+        latencyMs,
+        checkedAt: new Date().toISOString(),
+        error: error instanceof Error ? error.message : '连接超时或不可达',
+      };
+    }
   }
 }

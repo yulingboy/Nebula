@@ -13,3 +13,4 @@ export * from './workspace/categories';
 export * from './workspace/dashboard';
 export * from './workspace/home-widgets';
 export * from './workspace/icons';
+export * from './workspace/search-engines';
