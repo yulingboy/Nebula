@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ActionIcon,
   Alert,
@@ -8,14 +8,26 @@ import {
   Drawer,
   Group,
   MultiSelect,
+  Paper,
   ScrollArea,
   Stack,
   Tabs,
   Text,
+  TextInput,
+  ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconKey, IconPencil, IconTrash, IconUsers } from '@tabler/icons-react';
+import {
+  IconApps,
+  IconKey,
+  IconPencil,
+  IconSearch,
+  IconShieldLock,
+  IconTrash,
+  IconUsers,
+} from '@tabler/icons-react';
 import type { GroupDetail, PermissionDefinitionDto, UserItem } from '@/types';
+import type { PermissionAppGroup } from '@/utils/permission-groups';
 
 export interface GroupDetailDrawerProps {
   group: GroupDetail | null;
@@ -28,7 +40,7 @@ export interface GroupDetailDrawerProps {
   users: UserItem[];
   usersPending: boolean;
   usersError: boolean;
-  permissionGroups: Array<[string, PermissionDefinitionDto[]]>;
+  permissionGroups: PermissionAppGroup[];
   isMember: boolean;
   canManage: boolean;
   canAssignMembers: boolean;
@@ -66,12 +78,56 @@ export function GroupDetailDrawer({
   onDelete,
   onClose,
 }: GroupDetailDrawerProps) {
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    setSearch('');
+  }, [group?.id]);
+
+  const filteredGroups = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return permissionGroups;
+    return permissionGroups.flatMap((app) => {
+      const modules = app.modules
+        .map((module) => ({
+          ...module,
+          items: module.items.filter((item) =>
+            [item.name, item.id, item.description, module.label, app.name]
+              .filter(Boolean)
+              .join('\n')
+              .toLowerCase()
+              .includes(term),
+          ),
+        }))
+        .filter((module) => module.items.length > 0);
+      return modules.length > 0 ? [{ ...app, modules }] : [];
+    });
+  }, [permissionGroups, search]);
+
+  const permissionsEditable =
+    canAssignPermissions && group?.systemKey !== 'administrators' && !savingPermissions;
+
+  const togglePermission = (id: string, checked: boolean) => {
+    setPermissionIds((current) =>
+      checked ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+    );
+  };
+
+  const toggleModule = (items: PermissionDefinitionDto[], checked: boolean) => {
+    const ids = items.map((item) => item.id);
+    setPermissionIds((current) => {
+      if (checked) return [...new Set([...current, ...ids])];
+      const removed = new Set(ids);
+      return current.filter((id) => !removed.has(id));
+    });
+  };
+
   return (
     <Drawer
       opened={Boolean(group)}
       onClose={onClose}
       position="right"
-      size="lg"
+      size={780}
       title={group ? `群组详情：${group.name}` : '群组详情'}
     >
       {group ? (
@@ -178,54 +234,138 @@ export function GroupDetailDrawer({
             <Tabs.Panel value="permissions" pt="md">
               {group.systemKey === 'administrators' ? (
                 <Alert color="gray" variant="light" mb="md">
-                  Administrators 始终拥有全部已定义权限，该集合因安全设计不可编辑。
+                  Administrators 始终拥有全部系统权限及应用功能权限点，该集合不可编辑。
                 </Alert>
               ) : null}
-              <ScrollArea.Autosize mah={480} type="auto" offsetScrollbars>
-                <Stack gap="md">
-                  {permissionGroups.map(([groupName, items]) => (
-                    <div key={groupName}>
-                      <Text fw={600} size="sm" mb={4}>
-                        {groupName}
-                      </Text>
-                      <Stack gap={4}>
-                        {items.map((permission) => (
-                          <Checkbox
-                            key={permission.id}
-                            checked={permissionIds.includes(permission.id)}
-                            onChange={(event) =>
-                              setPermissionIds((current) =>
-                                event.currentTarget.checked
-                                  ? [...new Set([...current, permission.id])]
-                                  : current.filter((id) => id !== permission.id),
-                              )
-                            }
-                            disabled={
-                              !canAssignPermissions ||
-                              group.systemKey === 'administrators' ||
-                              savingPermissions
-                            }
-                            label={
-                              <div>
-                                <Text span size="sm">
-                                  {permission.name}
-                                </Text>
-                                <Text span size="xs" c="dimmed" ff="monospace" ml={8}>
-                                  {permission.id}
-                                </Text>
-                                <Text size="xs" c="dimmed">
-                                  {permission.description}
-                                </Text>
-                              </div>
-                            }
-                          />
-                        ))}
-                      </Stack>
-                    </div>
-                  ))}
-                </Stack>
-              </ScrollArea.Autosize>
-              {canAssignPermissions && group.systemKey !== 'administrators' ? (
+              <Stack gap="sm">
+                <Group gap="sm" align="flex-end">
+                  <TextInput
+                    className="flex-1"
+                    size="xs"
+                    leftSection={<IconSearch size={14} />}
+                    placeholder="搜索权限点名称、标识或模块…"
+                    aria-label="搜索权限点"
+                    value={search}
+                    onChange={(event) => setSearch(event.currentTarget.value)}
+                  />
+                  <Text size="xs" c="dimmed" pb={5} className="whitespace-nowrap">
+                    已选 {permissionIds.length} 项
+                  </Text>
+                  {permissionsEditable ? (
+                    <Button.Group>
+                      <Button
+                        size="xs"
+                        variant="default"
+                        onClick={() =>
+                          setPermissionIds(
+                            permissionGroups.flatMap((app) =>
+                              app.modules.flatMap((module) => module.items.map((item) => item.id)),
+                            ),
+                          )
+                        }
+                      >
+                        全选
+                      </Button>
+                      <Button size="xs" variant="default" onClick={() => setPermissionIds([])}>
+                        清空
+                      </Button>
+                    </Button.Group>
+                  ) : null}
+                </Group>
+
+                <ScrollArea.Autosize mah={540} type="auto" offsetScrollbars>
+                  {filteredGroups.length === 0 ? (
+                    <Text size="sm" c="dimmed" py="lg">
+                      没有匹配的权限点。
+                    </Text>
+                  ) : (
+                    <Stack gap="lg">
+                      {filteredGroups.map((app) => (
+                        <div key={app.key}>
+                          <Group gap="xs" mb="sm">
+                            <ThemeIcon size={26} variant="default">
+                              {app.builtin ? <IconShieldLock size={14} /> : <IconApps size={14} />}
+                            </ThemeIcon>
+                            <Text size="sm" fw={600}>
+                              {app.name}
+                            </Text>
+                            <Text size="xs" c="dimmed" ff="monospace">
+                              {app.slug}
+                            </Text>
+                            {app.builtin ? (
+                              <Badge size="xs" variant="default">
+                                内置
+                              </Badge>
+                            ) : null}
+                          </Group>
+                          <Stack gap="sm">
+                            {app.modules.map((module) => {
+                              const moduleIds = module.items.map((item) => item.id);
+                              const selectedInModule = moduleIds.filter((id) =>
+                                permissionIds.includes(id),
+                              ).length;
+                              const allSelected = selectedInModule === moduleIds.length;
+                              const someSelected =
+                                selectedInModule > 0 && selectedInModule < moduleIds.length;
+                              return (
+                                <Paper key={module.key} p="sm" withBorder radius="md">
+                                  <Group justify="space-between" mb="xs" gap="sm">
+                                    <Checkbox
+                                      checked={allSelected}
+                                      indeterminate={someSelected}
+                                      disabled={!permissionsEditable}
+                                      onChange={(event) =>
+                                        toggleModule(module.items, event.currentTarget.checked)
+                                      }
+                                      label={
+                                        <Text span size="sm" fw={600}>
+                                          {module.label}
+                                        </Text>
+                                      }
+                                    />
+                                    <Text size="xs" c="dimmed">
+                                      {selectedInModule} / {module.items.length}
+                                    </Text>
+                                  </Group>
+                                  <Stack gap={7}>
+                                    {module.items.map((permission) => (
+                                      <Checkbox
+                                        key={permission.id}
+                                        checked={permissionIds.includes(permission.id)}
+                                        onChange={(event) =>
+                                          togglePermission(
+                                            permission.id,
+                                            event.currentTarget.checked,
+                                          )
+                                        }
+                                        disabled={!permissionsEditable}
+                                        label={
+                                          <div>
+                                            <Text span size="sm">
+                                              {permission.name}
+                                            </Text>
+                                            <Text span size="xs" c="dimmed" ff="monospace" ml={8}>
+                                              {permission.id}
+                                            </Text>
+                                            <Text size="xs" c="dimmed">
+                                              {permission.description}
+                                            </Text>
+                                          </div>
+                                        }
+                                      />
+                                    ))}
+                                  </Stack>
+                                </Paper>
+                              );
+                            })}
+                          </Stack>
+                        </div>
+                      ))}
+                    </Stack>
+                  )}
+                </ScrollArea.Autosize>
+              </Stack>
+              {permissionsEditable ? (
                 <Group justify="flex-end" mt="md">
                   <Button loading={savingPermissions} onClick={() => onSavePermissions()}>
                     保存权限

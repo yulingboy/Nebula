@@ -24,6 +24,7 @@ import {
   updateGroupPermissions,
 } from '@/api';
 import type { GroupDetail, PermissionDefinitionDto } from '@/types';
+import { groupPermissionCatalog } from '@/utils/permission-groups';
 
 export function GroupsPage() {
   const me = useMe();
@@ -72,15 +73,10 @@ export function GroupsPage() {
       group: '其他',
     }));
   }, [permissionsQuery.data, selectedGroup]);
-  const permissionGroups = useMemo(() => {
-    const map = new Map<string, PermissionDefinitionDto[]>();
-    for (const item of permissionItems) {
-      const list = map.get(item.group) ?? [];
-      list.push(item);
-      map.set(item.group, list);
-    }
-    return [...map.entries()];
-  }, [permissionItems]);
+  const permissionGroups = useMemo(
+    () => groupPermissionCatalog(permissionItems),
+    [permissionItems],
+  );
   const refreshAll = async () => {
     await queryClient.invalidateQueries({ queryKey: ['groups'] });
     await queryClient.invalidateQueries({ queryKey: ['me'] });

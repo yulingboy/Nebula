@@ -115,15 +115,15 @@ export function AppPermissionPointsTab({
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <Paper p="md" className="self-start">
+    <div className="grid h-full min-h-0 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <Paper p="md" className="flex min-h-0 flex-col overflow-hidden">
         <Text size="sm" fw={600} mb="xs">
           APP 列表
         </Text>
         <Text size="xs" mb="sm">
           选择应用查看或管理它的功能权限点。
         </Text>
-        <Stack gap={4}>
+        <Stack gap={4} className="min-h-0 flex-1 overflow-y-auto">
           {appEntries.map((entry) => {
             const active = entry.id === selectedApp.id;
             return (
@@ -165,7 +165,7 @@ export function AppPermissionPointsTab({
         </Stack>
       </Paper>
 
-      <Paper p="lg">
+      <Paper p="lg" className="flex min-h-0 flex-col overflow-hidden">
         <Group justify="space-between" align="flex-start" mb="md" gap="sm">
           <div>
             <Group gap="xs" align="center">
@@ -195,21 +195,23 @@ export function AppPermissionPointsTab({
         </Group>
 
         {rows.length === 0 ? (
-          <EmptyState
-            icon={<IconApps size={22} />}
-            title="该应用还没有功能权限点"
-            description="点击「新增权限点」，按模块定义这个应用提供给用户的功能权限。"
-            action={
-              !isFramework && canManage ? (
-                <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
-                  新增权限点
-                </Button>
-              ) : undefined
-            }
-          />
+          <div className="flex min-h-0 flex-1 flex-col justify-center">
+            <EmptyState
+              icon={<IconApps size={22} />}
+              title="该应用还没有功能权限点"
+              description="点击「新增权限点」，按模块定义这个应用提供给用户的功能权限。"
+              action={
+                !isFramework && canManage ? (
+                  <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
+                    新增权限点
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
-          <Table.ScrollContainer minWidth={680}>
-            <Table verticalSpacing="sm" horizontalSpacing="sm">
+          <div className="ws-table-region min-h-0 flex-1 overflow-auto">
+            <Table miw={680} verticalSpacing="sm" horizontalSpacing="sm">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>模块</Table.Th>
@@ -267,7 +269,7 @@ export function AppPermissionPointsTab({
                 ))}
               </Table.Tbody>
             </Table>
-          </Table.ScrollContainer>
+          </div>
         )}
       </Paper>
 
