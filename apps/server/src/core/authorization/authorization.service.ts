@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { PinoLogger } from 'nestjs-pino';
-import { ALL_PERMISSION_IDS, sanitizePermissions, type PermissionId } from '@workspace/permissions';
+import { ALL_PERMISSION_IDS, type PermissionId } from '@workspace/permissions';
 import type { Prisma } from '@workspace/database';
 
 @Injectable()
@@ -37,11 +37,7 @@ export class AuthorizationService {
       if (cached) {
         const parsed: unknown = JSON.parse(cached);
         if (Array.isArray(parsed)) {
-          return new Set(
-            sanitizePermissions(
-              parsed.filter((value): value is string => typeof value === 'string'),
-            ),
-          );
+          return new Set(parsed.filter((value): value is string => typeof value === 'string'));
         }
       }
     } catch (error) {
@@ -52,11 +48,13 @@ export class AuthorizationService {
       where: { members: { some: { userId } } },
       select: { systemKey: true, permissions: { select: { permission: true } } },
     });
-    const permissions = sanitizePermissions(
-      memberships
-        .filter((group) => group.systemKey !== 'guests')
-        .flatMap((group) => group.permissions.map((item) => item.permission)),
-    );
+    const permissions = [
+      ...new Set(
+        memberships
+          .filter((group) => group.systemKey !== 'guests')
+          .flatMap((group) => group.permissions.map((item) => item.permission)),
+      ),
+    ];
 
     try {
       await this.redis.client.set(
@@ -73,7 +71,7 @@ export class AuthorizationService {
 
   async getEffectivePermissionList(userId: string): Promise<PermissionId[]> {
     const effective = await this.getEffectivePermissions(userId);
-    return ALL_PERMISSION_IDS.filter((permission) => effective.has(permission));
+    return this.sortPermissions(effective);
   }
 
   async hasPermission(userId: string, permission: PermissionId): Promise<boolean> {
@@ -115,9 +113,24 @@ export class AuthorizationService {
       }),
     ]);
     return {
-      permissions: ALL_PERMISSION_IDS.filter((permission) => permissions.has(permission)),
+      permissions: this.sortPermissions(permissions),
       groups: memberships.map((membership) => membership.group),
     };
+  }
+
+  /** 系统权限保持目录顺序，应用自定义权限点按字典序追加。 */
+  private sortPermissions(values: Iterable<string>): PermissionId[] {
+    const order = new Map<string, number>(
+      ALL_PERMISSION_IDS.map((permission, index) => [permission, index]),
+    );
+    return [...new Set(values)].sort((a, b) => {
+      const aIndex = order.get(a);
+      const bIndex = order.get(b);
+      if (aIndex !== undefined || bIndex !== undefined) {
+        return (aIndex ?? Number.MAX_SAFE_INTEGER) - (bIndex ?? Number.MAX_SAFE_INTEGER);
+      }
+      return a.localeCompare(b);
+    });
   }
 
   async bumpPermissionVersions(

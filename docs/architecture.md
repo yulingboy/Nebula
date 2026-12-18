@@ -255,7 +255,7 @@ apps/web/src/
 
 ## 5. 后台菜单与路由
 
-以用户选定的三段式 Workspace 侧边栏为最终导航基准。去掉角色管理，保留独立权限管理入口用于只读查询和权限诊断，实际分配由群组及资源页面完成。
+以用户选定的三段式 Workspace 侧边栏为最终导航基准。去掉角色管理，保留独立权限管理入口用于系统权限查询、应用功能权限点维护和权限诊断，实际分配由群组及资源页面完成。
 
 ```text
 Workspace
@@ -384,7 +384,7 @@ erDiagram
     INTEGRATION ||--o{ INTEGRATION_GROUP_ACCESS : receives
 ```
 
-不创建 `Role`、`UserRole`、`GroupRole`、`RolePermission`，不提供角色 CRUD。权限标识在代码中注册，`GroupPermission` 存储群组与权限字符串的关系；无需单独的 Permission 数据表。
+不创建 `Role`、`UserRole`、`GroupRole`、`RolePermission`，不提供角色 CRUD。系统权限标识在代码中注册；应用功能权限点保存在 `app_permission_points` 数据表并由权限管理页维护，`GroupPermission` 存储群组与权限字符串的关系（系统权限及应用权限点共用）。
 
 | 内置群组 | 说明 |
 | --- | --- |

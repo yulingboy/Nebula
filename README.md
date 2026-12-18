@@ -129,7 +129,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ### 2. 群组权限与资源 ACL
 
-- 共享权限目录（`packages/permissions`）共 24 项、7 个分组；不创建 Role/RolePermission 表或页面。
+- 系统权限目录（`packages/permissions`）共 24 项、7 个分组；不创建 Role/RolePermission 表或页面。应用功能权限点存于 `app_permission_points`，按「应用 → 模块 → 权限点」在权限管理页维护，标识格式为 `<app-slug>:<module>:<permission>`。
 - 内置 `Administrators`（全部权限）、`Members`（4 项基础权限）、`Guests`（虚拟群组，不可分配成员）。
 - `@RequirePermissions()` + 全局 `AuthGuard` / `PermissionsGuard` / `OriginGuard`；默认拒绝、未知权限拒绝；所有状态变更请求校验 `Origin`。
 - 有效权限 = 所有群组权限并集，带 `permissionVersion` 的版本化 Redis 缓存；授权/成员变更在 PostgreSQL 事务内递增版本，旧缓存立即失效；缓存读取失败时回源数据库。
@@ -160,7 +160,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
 - 顶部：主题切换（浅色/深色/跟随系统）、用户菜单与退出。
 - Mantine 9.9.1 + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
-- 页面：仪表盘、应用、图标、用户、群组、权限（权限总览 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
+- 页面：仪表盘、应用、图标、用户、群组、权限（权限总览 / 应用功能权限 / 矩阵 / 有效权限 / 资源授权）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
 - 加载、错误、空数据、无权限提示；删除与敏感操作确认；Toast 反馈；请求错误带请求 ID。
 - 图标管理页按权限显示上传/删除；业务按钮按权限隐藏，但真正的授权始终在服务端执行。
 

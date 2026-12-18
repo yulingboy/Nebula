@@ -65,6 +65,12 @@ export interface PermissionDefinitionDto {
   name: string;
   description: string;
   group: string;
+  source?: 'SYSTEM' | 'APP';
+  appId?: string;
+  appName?: string;
+  appSlug?: string;
+  module?: string;
+  permission?: string;
 }
 
 export interface AuthMeDto {

@@ -217,7 +217,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 只读权限目录（授权在群组与资源页面完成） */
+        /** 权限目录（系统权限与各应用功能权限点） */
         get: operations["PermissionsController_list"];
         put?: never;
         post?: never;
@@ -225,6 +225,41 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/app-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 为应用新增功能权限点 */
+        post: operations["PermissionsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions/app-points/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除应用功能权限点及其群组授权 */
+        delete: operations["PermissionsController_remove"];
+        options?: never;
+        head?: never;
+        /** 修改应用功能权限点名称或描述 */
+        patch: operations["PermissionsController_update"];
         trace?: never;
     };
     "/api/v1/sessions": {
@@ -625,6 +660,8 @@ export interface components {
         UpdateGroupDto: Record<string, never>;
         SetGroupMembersDto: Record<string, never>;
         SetGroupPermissionsDto: Record<string, never>;
+        CreateAppPermissionPointDto: Record<string, never>;
+        UpdateAppPermissionPointDto: Record<string, never>;
         InitializeSetupDto: Record<string, never>;
         UpdateSettingsDto: Record<string, never>;
         CreateAppDto: Record<string, never>;
@@ -1021,6 +1058,69 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermissionsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppPermissionPointDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermissionsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermissionsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAppPermissionPointDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

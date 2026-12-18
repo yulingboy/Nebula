@@ -2,7 +2,6 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
-  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -10,9 +9,9 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { ALL_PERMISSION_IDS, type PermissionId } from '@workspace/permissions';
 
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const PERMISSION_ID_PATTERN = /^[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*){1,2}$/;
 
 export class CreateGroupDto {
   @IsString({ message: '群组名称不能为空，且必须是文本' })
@@ -33,11 +32,9 @@ export class CreateGroupDto {
   @IsArray({ message: '群组权限必须是数组' })
   @ArrayMaxSize(100, { message: '群组权限最多允许 100 项' })
   @ArrayUnique({ message: '群组权限不能包含重复项' })
-  @IsIn([...ALL_PERMISSION_IDS], {
-    each: true,
-    message: '群组权限包含无效项，请从权限列表中选择',
-  })
-  permissions?: PermissionId[];
+  @IsString({ each: true, message: '群组权限标识必须是文本' })
+  @Matches(PERMISSION_ID_PATTERN, { each: true, message: '群组权限标识格式不正确' })
+  permissions?: string[];
 }
 
 export class UpdateGroupDto {
@@ -69,9 +66,7 @@ export class SetGroupPermissionsDto {
   @IsArray({ message: '权限列表必须是数组' })
   @ArrayMaxSize(100, { message: '权限列表最多允许 100 项' })
   @ArrayUnique({ message: '权限列表不能包含重复项' })
-  @IsIn([...ALL_PERMISSION_IDS], {
-    each: true,
-    message: '权限列表包含无效项，请从权限列表中选择',
-  })
-  permissions!: PermissionId[];
+  @IsString({ each: true, message: '权限标识必须是文本' })
+  @Matches(PERMISSION_ID_PATTERN, { each: true, message: '权限标识格式不正确' })
+  permissions!: string[];
 }

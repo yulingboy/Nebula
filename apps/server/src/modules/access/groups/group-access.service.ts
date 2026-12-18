@@ -1,11 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { ALL_PERMISSION_IDS, isKnownPermission, type PermissionId } from '@workspace/permissions';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
 import type { SetGroupMembersDto, SetGroupPermissionsDto } from './dto/groups.dto';
-import { assertCanGrant, groupNotFound } from './group.shared';
+import { assertCanGrant, assertKnownPermissions, groupNotFound } from './group.shared';
 
 @Injectable()
 export class GroupAccessService {
@@ -49,7 +48,7 @@ export class GroupAccessService {
       }
       if (added.length > 0) {
         const effective = await this.authorization.getEffectivePermissions(actor.id);
-        if (group.permissions.some((item) => !effective.has(item.permission as PermissionId))) {
+        if (group.permissions.some((item) => !effective.has(item.permission))) {
           throw new ForbiddenException({
             statusCode: 403,
             code: 'PERMISSION_ESCALATION_BLOCKED',
@@ -109,8 +108,9 @@ export class GroupAccessService {
           message: 'Administrators 始终拥有全部已定义权限，不能修改',
         });
       }
+      await assertKnownPermissions(this.prisma, permissions);
       await assertCanGrant(this.authorization, actor.id, permissions);
-      const before = group.permissions.map((item) => item.permission).filter(isKnownPermission);
+      const before = group.permissions.map((item) => item.permission);
 
       await tx.groupPermission.deleteMany({ where: { groupId: id } });
       if (permissions.length > 0) {
@@ -132,7 +132,7 @@ export class GroupAccessService {
           resourceName: group.name,
           status: 'SUCCESS',
           description: '更新群组权限',
-          before: { permissions: ALL_PERMISSION_IDS.filter((item) => before.includes(item)) },
+          before: { permissions: [...before].sort() },
           after: { permissions },
         },
         tx,

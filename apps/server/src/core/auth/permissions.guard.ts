@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { ALL_PERMISSION_IDS, isKnownPermission, type PermissionId } from '@workspace/permissions';
+import type { PermissionId } from '@workspace/permissions';
 import { REQUIRED_PERMISSIONS_KEY } from '../../common/decorators/require-permissions.decorator';
 import { AuthorizationService } from '../authorization/authorization.service';
 
@@ -32,14 +32,6 @@ export class PermissionsGuard implements CanActivate {
         message: '缺少已认证的用户上下文',
       });
     }
-    if (required.some((permission) => !isKnownPermission(permission))) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        code: 'UNKNOWN_PERMISSION',
-        message: '请求包含未注册的权限标识',
-      });
-    }
-
     const effective = await this.authorization.getEffectivePermissions(request.user.id);
     const missing = required.filter((permission) => !effective.has(permission));
     if (missing.length > 0) {
@@ -50,7 +42,7 @@ export class PermissionsGuard implements CanActivate {
         missingPermissions: missing,
       });
     }
-    request.user.permissions = ALL_PERMISSION_IDS.filter((permission) => effective.has(permission));
+    request.user.permissions = [...effective];
     return true;
   }
 }

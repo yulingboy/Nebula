@@ -54,9 +54,13 @@ async function main() {
     const members = await tx.group.findUniqueOrThrow({
       where: { systemKey: SYSTEM_GROUP_KEYS.members },
     });
+    const appPermissionPoints = await tx.appPermissionPoint.findMany({
+      select: { id: true },
+    });
+    const allPermissionIds = [...ALL_PERMISSION_IDS, ...appPermissionPoints.map((item) => item.id)];
 
     await tx.groupPermission.createMany({
-      data: ALL_PERMISSION_IDS.map((permission) => ({
+      data: allPermissionIds.map((permission) => ({
         groupId: administrators.id,
         permission,
       })),
@@ -72,7 +76,7 @@ async function main() {
     });
     // 权限目录中已移除的旧权限在 seed 时一并清理。
     await tx.groupPermission.deleteMany({
-      where: { permission: { notIn: [...ALL_PERMISSION_IDS] } },
+      where: { permission: { notIn: allPermissionIds } },
     });
     // 新增权限后失效已有的权限缓存。
     await tx.user.updateMany({ data: { permissionVersion: { increment: 1 } } });

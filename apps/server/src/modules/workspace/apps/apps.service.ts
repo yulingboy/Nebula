@@ -157,6 +157,16 @@ export class AppsService {
         },
       });
       if (!app) throw appNotFound();
+      if (input.slug !== undefined && input.slug.trim().toLowerCase() !== app.slug) {
+        const pointCount = await tx.appPermissionPoint.count({ where: { appId: id } });
+        if (pointCount > 0) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'APP_SLUG_IN_USE_BY_PERMISSIONS',
+            message: '该应用已配置功能权限点，不能修改英文标识',
+          });
+        }
+      }
       const access = await getAppAccess(this.authorization, actor.id, app);
       if (!access.canView) throw appNotFound();
       if (!access.canEdit) {
@@ -272,6 +282,24 @@ export class AppsService {
           code: 'FORBIDDEN',
           message: '需要 MANAGE 资源权限',
         });
+      }
+      const points = await tx.appPermissionPoint.findMany({
+        where: { appId: id },
+        select: { id: true },
+      });
+      const pointIds = points.map((point) => point.id);
+      if (pointIds.length > 0) {
+        const grants = await tx.groupPermission.findMany({
+          where: { permission: { in: pointIds } },
+          select: {
+            group: { select: { members: { select: { userId: true } } } },
+          },
+        });
+        await tx.groupPermission.deleteMany({ where: { permission: { in: pointIds } } });
+        await this.authorization.bumpPermissionVersions(
+          tx,
+          grants.flatMap((grant) => grant.group.members.map((member) => member.userId)),
+        );
       }
       await tx.app.delete({ where: { id } });
       await this.audit.record(

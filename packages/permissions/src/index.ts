@@ -59,9 +59,13 @@ export const PERMISSION_DEFINITIONS = [
   { id: 'backup:manage', name: '备份与恢复', description: '执行系统备份与恢复', group: '系统' },
 ] as const;
 
-export type PermissionId = (typeof PERMISSION_DEFINITIONS)[number]['id'];
+/** 静态系统权限的具体标识。 */
+export type StaticPermissionId = (typeof PERMISSION_DEFINITIONS)[number]['id'];
 
-export const ALL_PERMISSION_IDS: readonly PermissionId[] = PERMISSION_DEFINITIONS.map(
+/** 运行时可使用系统权限或应用功能权限点。 */
+export type PermissionId = string;
+
+export const ALL_PERMISSION_IDS: readonly StaticPermissionId[] = PERMISSION_DEFINITIONS.map(
   (permission) => permission.id,
 );
 
@@ -77,11 +81,11 @@ export const PERMISSION_GROUPS = [
 
 const permissionIdSet = new Set<string>(ALL_PERMISSION_IDS);
 
-export function isKnownPermission(value: string): value is PermissionId {
+export function isKnownPermission(value: string): value is StaticPermissionId {
   return permissionIdSet.has(value);
 }
 
-export function sanitizePermissions(values: readonly string[]): PermissionId[] {
+export function sanitizePermissions(values: readonly string[]): StaticPermissionId[] {
   return [...new Set(values)].filter(isKnownPermission);
 }
 
@@ -115,7 +119,7 @@ export const SYSTEM_GROUPS = [
   },
 ] as const;
 
-export const DEFAULT_MEMBER_PERMISSIONS: readonly PermissionId[] = [
+export const DEFAULT_MEMBER_PERMISSIONS: readonly StaticPermissionId[] = [
   'app:list',
   'app:create',
   'icon:read',

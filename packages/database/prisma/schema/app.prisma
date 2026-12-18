@@ -32,6 +32,7 @@ model App {
   iconAsset         MediaAsset?       @relation(fields: [iconId], references: [id], onDelete: SetNull)
   groupAccess       AppGroupAccess[]
   favorites         AppFavorite[]
+  permissionPoints  AppPermissionPoint[]
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
@@ -39,6 +40,24 @@ model App {
   @@index([categoryId])
   @@index([createdById])
   @@map("apps")
+}
+
+/// 应用功能权限点：id 为 `<app-slug>:<module>:<permission>`，并直接作为 GroupPermission.permission 使用。
+model AppPermissionPoint {
+  id          String   @id
+  appId       String
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  module      String
+  permission  String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([appId, module, permission])
+  @@index([appId])
+  @@index([module])
+  @@map("app_permission_points")
 }
 
 model AppGroupAccess {

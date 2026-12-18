@@ -10,7 +10,7 @@ import { AuthorizationService } from '../../../core/authorization/authorization.
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
 import type { CreateGroupDto, UpdateGroupDto } from './dto/groups.dto';
-import { assertCanGrant } from './group.shared';
+import { assertCanGrant, assertKnownPermissions } from './group.shared';
 
 const groupInclude = {
   members: {
@@ -76,6 +76,7 @@ export class GroupsService {
   async create(actor: AuthUser, input: CreateGroupDto) {
     const permissions = [...new Set(input.permissions ?? [])];
     if (permissions.length > 0) {
+      await assertKnownPermissions(this.prisma, permissions);
       await assertCanGrant(this.authorization, actor.id, permissions);
     }
     const name = input.name.trim();

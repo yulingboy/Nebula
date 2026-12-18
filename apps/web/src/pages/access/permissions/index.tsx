@@ -11,6 +11,7 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { PermissionMatrix } from './PermissionMatrix';
+import { AppPermissionPointsTab } from './AppPermissionPointsTab';
 import { groupDefinitions, PermissionList } from './permission-helpers';
 import { useCan } from '@/hooks/use-me';
 import { getUserPermissions, listApps, listGroups, listPermissions, listUsers } from '@/api';
@@ -41,7 +42,7 @@ export function PermissionsPage() {
   const appsQuery = useQuery({
     queryKey: ['apps', 'permission-acl'],
     queryFn: () => listApps({ page: 1, pageSize: 100 }),
-    enabled: tab === 'resources' && can('app:list'),
+    enabled: (tab === 'resources' || tab === 'app-permissions') && can('app:list'),
   });
 
   const items = definitionsQuery.data?.items ?? [];
@@ -53,7 +54,7 @@ export function PermissionsPage() {
     <PageContainer size="wide">
       <PageHeader
         title="权限管理"
-        description="只读权限目录、群组矩阵与用户有效权限诊断。实际授权在群组管理和应用详情中完成，不在本页直接修改。"
+        description="系统权限只读，应用功能权限点可按应用 → 模块 → 权限点维护；实际授权在群组管理中完成。"
       />
       {definitionsQuery.isPending ? (
         <LoadingState label="正在加载权限目录…" />
@@ -67,6 +68,7 @@ export function PermissionsPage() {
           <Tabs value={tab} onChange={setTab} className="shrink-0">
             <Tabs.List>
               <Tabs.Tab value="overview">权限总览（{items.length}）</Tabs.Tab>
+              <Tabs.Tab value="app-permissions">应用功能权限</Tabs.Tab>
               <Tabs.Tab value="matrix">群组权限矩阵</Tabs.Tab>
               <Tabs.Tab value="effective">用户有效权限</Tabs.Tab>
               <Tabs.Tab value="resources">资源授权查询</Tabs.Tab>
@@ -88,6 +90,20 @@ export function PermissionsPage() {
                   </section>
                 ))}
               </Stack>
+            ) : null}
+
+            {tab === 'app-permissions' ? (
+              !can('app:list') ? (
+                <Alert color="orange" variant="light">
+                  查看应用功能权限需要 app:list 权限。
+                </Alert>
+              ) : appsQuery.isPending ? (
+                <LoadingState label="正在加载应用功能权限…" />
+              ) : appsQuery.isError ? (
+                <ErrorState error={appsQuery.error} onRetry={() => void appsQuery.refetch()} />
+              ) : (
+                <AppPermissionPointsTab items={items} apps={appsQuery.data.items} />
+              )
             ) : null}
 
             {tab === 'matrix' ? (
