@@ -291,7 +291,7 @@ export function GroupDetailDrawer({
                 </Group>
 
                 <ScrollArea
-                  type="auto"
+                  type="always"
                   offsetScrollbars
                   className="min-h-0 flex-1"
                   aria-label="应用权限点列表"
