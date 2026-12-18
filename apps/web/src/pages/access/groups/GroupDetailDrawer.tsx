@@ -140,9 +140,19 @@ export function GroupDetailDrawer({
       position="right"
       size={780}
       title={group ? `群组详情：${group.name}` : '群组详情'}
+      styles={{
+        content: { display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+        body: {
+          display: 'flex',
+          flex: 1,
+          flexDirection: 'column',
+          minHeight: 0,
+          overflow: 'hidden',
+        },
+      }}
     >
       {group ? (
-        <Stack gap="md">
+        <Stack gap="md" className="min-h-0 flex-1">
           <Group justify="space-between" align="flex-start">
             <div>
               <Group gap="xs">
@@ -173,8 +183,8 @@ export function GroupDetailDrawer({
               Guests 是匿名访问公开资源的虚拟群组，不对应实际用户成员。匿名公开访问尚未启用。
             </Alert>
           ) : null}
-          <Tabs value={tab} onChange={setTab}>
-            <Tabs.List>
+          <Tabs value={tab} onChange={setTab} className="flex min-h-0 flex-1 flex-col">
+            <Tabs.List className="shrink-0">
               <Tabs.Tab value="members" leftSection={<IconUsers size={15} />}>
                 成员（{group.members.length}）
               </Tabs.Tab>
@@ -182,7 +192,7 @@ export function GroupDetailDrawer({
                 权限（{group.permissions.length}）
               </Tabs.Tab>
             </Tabs.List>
-            <Tabs.Panel value="members" pt="md">
+            <Tabs.Panel value="members" pt="md" className="min-h-0 flex-1 overflow-y-auto">
               {group.systemKey === 'guests' ? (
                 <Text c="dimmed" size="sm">
                   虚拟群组不管理成员。
@@ -242,13 +252,13 @@ export function GroupDetailDrawer({
                 </Text>
               ) : null}
             </Tabs.Panel>
-            <Tabs.Panel value="permissions" pt="md">
+            <Tabs.Panel value="permissions" pt="md" className="flex min-h-0 flex-1 flex-col">
               {group.systemKey === 'administrators' ? (
                 <Alert color="gray" variant="light" mb="md">
                   Administrators 始终拥有全部系统权限及应用功能权限点，该集合不可编辑。
                 </Alert>
               ) : null}
-              <Stack gap="sm">
+              <Stack gap="sm" className="min-h-0 flex-1">
                 <Group gap="sm" align="flex-end">
                   <TextInput
                     className="flex-1"
@@ -280,7 +290,12 @@ export function GroupDetailDrawer({
                   ) : null}
                 </Group>
 
-                <ScrollArea.Autosize mah="calc(100dvh - 380px)" type="auto" offsetScrollbars>
+                <ScrollArea
+                  type="auto"
+                  offsetScrollbars
+                  className="min-h-0 flex-1"
+                  aria-label="应用权限点列表"
+                >
                   {filteredGroups.length === 0 ? (
                     <Text size="sm" c="dimmed" py="lg">
                       没有匹配的权限点。
@@ -408,10 +423,10 @@ export function GroupDetailDrawer({
                       })}
                     </Accordion>
                   )}
-                </ScrollArea.Autosize>
+                </ScrollArea>
               </Stack>
               {permissionsEditable ? (
-                <Group justify="flex-end" mt="md">
+                <Group justify="flex-end" mt="md" className="shrink-0 border-t pt-3">
                   <Button loading={savingPermissions} onClick={() => onSavePermissions()}>
                     保存权限
                   </Button>

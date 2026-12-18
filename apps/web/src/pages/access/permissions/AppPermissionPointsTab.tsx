@@ -16,7 +16,7 @@ import { IconApps, IconEdit, IconPlus, IconShieldLock, IconTrash } from '@tabler
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import { deleteAppPermissionPoint } from '@/api';
-import { EmptyState } from '@/components/common/ui';
+import { EmptyState, TableRegion } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
 import type { AppItem, PermissionDefinitionDto } from '@/types';
 import { AppPermissionPointFormModal } from './AppPermissionPointFormModal';
@@ -170,8 +170,8 @@ export function AppPermissionPointsTab({
         </Stack>
       </Paper>
 
-      <Paper p="lg" className="flex min-h-0 flex-col overflow-hidden">
-        <Group justify="space-between" align="flex-start" mb="md" gap="sm">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Group justify="space-between" align="flex-start" mb="md" gap="sm" className="shrink-0">
           <div>
             <Group gap="xs" align="center">
               <Text size="lg" fw={700}>
@@ -215,7 +215,7 @@ export function AppPermissionPointsTab({
             />
           </div>
         ) : (
-          <div className="ws-table-region min-h-0 flex-1 overflow-auto">
+          <TableRegion className="min-h-0 flex-1">
             <Table miw={680} verticalSpacing="sm" horizontalSpacing="sm">
               <Table.Thead>
                 <Table.Tr>
@@ -278,9 +278,9 @@ export function AppPermissionPointsTab({
                 ))}
               </Table.Tbody>
             </Table>
-          </div>
+          </TableRegion>
         )}
-      </Paper>
+      </div>
 
       {formOpen ? (
         <AppPermissionPointFormModal
