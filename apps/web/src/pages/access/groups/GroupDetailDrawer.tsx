@@ -183,7 +183,11 @@ export function GroupDetailDrawer({
               Guests 是匿名访问公开资源的虚拟群组，不对应实际用户成员。匿名公开访问尚未启用。
             </Alert>
           ) : null}
-          <Tabs value={tab} onChange={setTab} className="flex min-h-0 flex-1 flex-col">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+          >
             <Tabs.List className="shrink-0">
               <Tabs.Tab value="members" leftSection={<IconUsers size={15} />}>
                 成员（{group.members.length}）
@@ -192,7 +196,21 @@ export function GroupDetailDrawer({
                 权限（{group.permissions.length}）
               </Tabs.Tab>
             </Tabs.List>
-            <Tabs.Panel value="members" pt="md" className="min-h-0 flex-1 overflow-y-auto">
+            <Tabs.Panel
+              value="members"
+              pt="md"
+              style={
+                tab === 'members'
+                  ? {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flex: 1,
+                      minHeight: 0,
+                      overflowY: 'auto',
+                    }
+                  : undefined
+              }
+            >
               {group.systemKey === 'guests' ? (
                 <Text c="dimmed" size="sm">
                   虚拟群组不管理成员。
@@ -252,7 +270,15 @@ export function GroupDetailDrawer({
                 </Text>
               ) : null}
             </Tabs.Panel>
-            <Tabs.Panel value="permissions" pt="md" className="flex min-h-0 flex-1 flex-col">
+            <Tabs.Panel
+              value="permissions"
+              pt="md"
+              style={
+                tab === 'permissions'
+                  ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }
+                  : undefined
+              }
+            >
               {group.systemKey === 'administrators' ? (
                 <Alert color="gray" variant="light" mb="md">
                   Administrators 始终拥有全部系统权限及应用功能权限点，该集合不可编辑。
