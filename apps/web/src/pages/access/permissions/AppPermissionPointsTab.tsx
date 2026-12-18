@@ -115,8 +115,8 @@ export function AppPermissionPointsTab({
   };
 
   return (
-    <div className="grid h-full min-h-0 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <Paper p="md" className="flex min-h-0 flex-col overflow-hidden">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-4 xl:grid-cols-[260px_minmax(0,1fr)] xl:grid-rows-1">
+      <Paper p="md" className="flex max-h-[220px] min-h-0 flex-col overflow-hidden xl:max-h-none">
         <Text size="sm" fw={600} mb="xs">
           APP 列表
         </Text>
