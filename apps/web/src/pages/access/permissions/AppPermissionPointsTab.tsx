@@ -6,13 +6,13 @@ import {
   Group,
   Paper,
   Stack,
+  Table,
   Text,
   ThemeIcon,
-  Title,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconApps, IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconApps, IconEdit, IconPlus, IconShieldLock, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteAppPermissionPoint } from '@/api';
 import { EmptyState } from '@/components/common/ui';
@@ -20,15 +20,13 @@ import { useCan } from '@/hooks/use-me';
 import type { AppItem, PermissionDefinitionDto } from '@/types';
 import { AppPermissionPointFormModal } from './AppPermissionPointFormModal';
 
-interface ModuleGroup {
-  module: string;
-  items: PermissionDefinitionDto[];
-}
-interface AppGroup {
-  appId: string;
-  appName: string;
-  appSlug: string;
-  modules: ModuleGroup[];
+const FRAMEWORK_ID = '__framework__';
+
+interface AppEntry {
+  id: string;
+  name: string;
+  slug: string;
+  builtin: boolean;
   count: number;
 }
 
@@ -42,38 +40,42 @@ export function AppPermissionPointsTab({
   const can = useCan();
   const queryClient = useQueryClient();
   const canManage = can('group:assign-permissions');
+  const [selectedAppId, setSelectedAppId] = useState<string>(FRAMEWORK_ID);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PermissionDefinitionDto | null>(null);
 
-  const visibleItems = items.filter((item) => item.source === 'APP');
-  const appGroups = useMemo<AppGroup[]>(() => {
-    const groups = new Map<string, AppGroup>();
-    for (const item of items) {
-      if (item.source !== 'APP' || !item.appId || !item.module || !item.appName) continue;
-      let group = groups.get(item.appId);
-      if (!group) {
-        group = {
-          appId: item.appId,
-          appName: item.appName,
-          appSlug: item.appSlug ?? '',
-          modules: [],
-          count: 0,
-        };
-        groups.set(item.appId, group);
-      }
-      let moduleGroup = group.modules.find((entry) => entry.module === item.module);
-      if (!moduleGroup) {
-        moduleGroup = { module: item.module, items: [] };
-        group.modules.push(moduleGroup);
-      }
-      moduleGroup.items.push(item);
-      group.count += 1;
+  const systemItems = useMemo(() => items.filter((item) => item.source !== 'APP'), [items]);
+  const appItems = useMemo(
+    () => items.filter((item) => item.source === 'APP' && item.appId),
+    [items],
+  );
+
+  const appEntries: AppEntry[] = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of appItems) {
+      if (item.appId) counts.set(item.appId, (counts.get(item.appId) ?? 0) + 1);
     }
-    for (const group of groups.values()) {
-      group.modules.sort((a, b) => a.module.localeCompare(b.module));
-    }
-    return [...groups.values()].sort((a, b) => a.appName.localeCompare(b.appName, 'zh-CN'));
-  }, [items]);
+    return [
+      {
+        id: FRAMEWORK_ID,
+        name: '框架',
+        slug: 'framework',
+        builtin: true,
+        count: systemItems.length,
+      },
+      ...apps.map((app) => ({
+        id: app.id,
+        name: app.name,
+        slug: app.slug,
+        builtin: false,
+        count: counts.get(app.id) ?? 0,
+      })),
+    ];
+  }, [apps, appItems, systemItems]);
+
+  const selectedApp = appEntries.find((entry) => entry.id === selectedAppId) ?? appEntries[0]!;
+  const isFramework = selectedApp.builtin;
+  const rows = isFramework ? systemItems : appItems.filter((item) => item.appId === selectedApp.id);
 
   const remove = useMutation({
     mutationFn: (item: PermissionDefinitionDto) => deleteAppPermissionPoint(item.id),
@@ -113,108 +115,167 @@ export function AppPermissionPointsTab({
   };
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between" align="flex-start">
-        <div>
-          <Title order={3}>应用功能权限点</Title>
-          <Text size="sm" mt={4}>
-            按「应用 / 模块 / 权限点」维护功能权限；权限标识由应用英文名称自动生成。
-          </Text>
-        </div>
-        {canManage ? (
-          <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
-            新增权限点
-          </Button>
-        ) : null}
-      </Group>
-
-      {visibleItems.length === 0 ? (
-        <EmptyState
-          icon={<IconApps size={22} />}
-          title="还没有应用功能权限点"
-          description="为应用添加模块和权限点后，会在群组授权中显示为可分配的权限。"
-        />
-      ) : (
-        appGroups.map((group) => (
-          <Paper key={group.appId} p="lg">
-            <Group justify="space-between" gap="xs" mb="md">
-              <Group gap="xs">
-                <ThemeIcon size={30} variant="default">
-                  <IconApps size={16} />
+    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <Paper p="md" className="self-start">
+        <Text size="sm" fw={600} mb="xs">
+          APP 列表
+        </Text>
+        <Text size="xs" mb="sm">
+          选择应用查看或管理它的功能权限点。
+        </Text>
+        <Stack gap={4}>
+          {appEntries.map((entry) => {
+            const active = entry.id === selectedApp.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setSelectedAppId(entry.id)}
+                aria-pressed={active}
+                className={`flex w-full items-center gap-2 rounded-md border px-2 py-2 text-left text-sm transition-colors ${
+                  active
+                    ? 'border-[var(--mantine-primary-color-filled)] bg-[var(--mantine-primary-color-light)]'
+                    : 'border-transparent hover:bg-[var(--mantine-color-default-hover)]'
+                }`}
+              >
+                <ThemeIcon size={28} variant={active ? 'filled' : 'default'} color="brand">
+                  {entry.builtin ? <IconShieldLock size={15} /> : <IconApps size={15} />}
                 </ThemeIcon>
-                <div>
-                  <Text fw={600}>{group.appName}</Text>
-                  <Text size="xs" ff="monospace">
-                    {group.appSlug}
-                  </Text>
-                </div>
-              </Group>
-              <Badge size="xs" variant="default" color="gray">
-                {group.count} 个权限点
-              </Badge>
-            </Group>
-            <Stack gap="md">
-              {group.modules.map((moduleGroup) => (
-                <div key={moduleGroup.module}>
-                  <Group gap="xs" mb={6}>
-                    <Text size="sm" fw={600} ff="monospace">
-                      {moduleGroup.module}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1">
+                    <Text span size="sm" fw={600} truncate>
+                      {entry.name}
                     </Text>
-                    <Text size="xs">{moduleGroup.items.length} 个权限点</Text>
-                  </Group>
-                  <div className="grid gap-2 md:grid-cols-2">
-                    {moduleGroup.items.map((item) => (
-                      <Paper key={item.id} p="sm" withBorder>
-                        <Group justify="space-between" align="flex-start" wrap="nowrap">
-                          <div className="min-w-0">
-                            <Text size="sm" fw={600}>
-                              {item.name}
-                            </Text>
-                            <Text size="xs" ff="monospace">
-                              {item.id}
-                            </Text>
-                            {item.description ? (
-                              <Text size="xs" mt={4}>
-                                {item.description}
-                              </Text>
-                            ) : null}
-                          </div>
-                          {canManage ? (
-                            <Group gap={2} wrap="nowrap">
-                              <ActionIcon
-                                size="sm"
-                                variant="transparent"
-                                aria-label={`编辑权限点 ${item.name}`}
-                                onClick={() => openEdit(item)}
-                              >
-                                <IconEdit size={15} />
-                              </ActionIcon>
-                              <ActionIcon
-                                size="sm"
-                                variant="transparent"
-                                color="red"
-                                aria-label={`删除权限点 ${item.name}`}
-                                onClick={() => confirmDelete(item)}
-                              >
-                                <IconTrash size={15} />
-                              </ActionIcon>
-                            </Group>
-                          ) : null}
+                    {entry.builtin ? (
+                      <Badge size="xs" variant="default">
+                        内置
+                      </Badge>
+                    ) : null}
+                  </span>
+                  <Text size="xs" ff="monospace" truncate>
+                    {entry.slug}
+                  </Text>
+                </span>
+                <Badge size="xs" variant="default">
+                  {entry.count}
+                </Badge>
+              </button>
+            );
+          })}
+        </Stack>
+      </Paper>
+
+      <Paper p="lg">
+        <Group justify="space-between" align="flex-start" mb="md" gap="sm">
+          <div>
+            <Group gap="xs" align="center">
+              <Text size="lg" fw={700}>
+                {selectedApp.name}
+              </Text>
+              <Text size="xs" ff="monospace">
+                {isFramework ? 'framework' : selectedApp.slug}
+              </Text>
+              {isFramework ? (
+                <Badge size="xs" variant="default">
+                  内置应用 · 不可删除
+                </Badge>
+              ) : null}
+            </Group>
+            <Text size="xs" mt={4}>
+              {isFramework
+                ? '框架内置权限由系统提供，随框架版本维护；应用功能权限点可直接管理。'
+                : '管理该应用的模块、权限点名称与说明。'}
+            </Text>
+          </div>
+          {!isFramework && canManage ? (
+            <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
+              新增权限点
+            </Button>
+          ) : null}
+        </Group>
+
+        {rows.length === 0 ? (
+          <EmptyState
+            icon={<IconApps size={22} />}
+            title="该应用还没有功能权限点"
+            description="点击「新增权限点」，按模块定义这个应用提供给用户的功能权限。"
+            action={
+              !isFramework && canManage ? (
+                <Button leftSection={<IconPlus size={15} />} onClick={openCreate}>
+                  新增权限点
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <Table.ScrollContainer minWidth={680}>
+            <Table verticalSpacing="sm" horizontalSpacing="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>模块</Table.Th>
+                  <Table.Th>权限点</Table.Th>
+                  <Table.Th>权限标识</Table.Th>
+                  <Table.Th>说明</Table.Th>
+                  {!isFramework && canManage ? <Table.Th>操作</Table.Th> : null}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {rows.map((item) => (
+                  <Table.Tr key={item.id}>
+                    <Table.Td>
+                      <Badge size="sm" variant="default">
+                        {item.module || item.group}
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" fw={600}>
+                        {item.name}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="xs" ff="monospace">
+                        {item.id}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="xs">{item.description || '—'}</Text>
+                    </Table.Td>
+                    {!isFramework && canManage ? (
+                      <Table.Td>
+                        <Group gap={2} wrap="nowrap">
+                          <ActionIcon
+                            size="sm"
+                            variant="transparent"
+                            aria-label={`编辑权限点 ${item.name}`}
+                            onClick={() => openEdit(item)}
+                          >
+                            <IconEdit size={15} />
+                          </ActionIcon>
+                          <ActionIcon
+                            size="sm"
+                            variant="transparent"
+                            color="red"
+                            aria-label={`删除权限点 ${item.name}`}
+                            onClick={() => confirmDelete(item)}
+                          >
+                            <IconTrash size={15} />
+                          </ActionIcon>
                         </Group>
-                      </Paper>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </Stack>
-          </Paper>
-        ))
-      )}
+                      </Table.Td>
+                    ) : null}
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        )}
+      </Paper>
 
       {formOpen ? (
         <AppPermissionPointFormModal
           editing={editing}
           apps={apps}
+          defaultAppId={isFramework ? undefined : selectedApp.id}
           onClose={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false);
@@ -222,6 +283,6 @@ export function AppPermissionPointsTab({
           }}
         />
       ) : null}
-    </Stack>
+    </div>
   );
 }

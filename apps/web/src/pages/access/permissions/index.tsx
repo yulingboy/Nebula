@@ -18,7 +18,7 @@ import { getUserPermissions, listApps, listGroups, listPermissions, listUsers } 
 
 export function PermissionsPage() {
   const can = useCan();
-  const [tab, setTab] = useState<string | null>('overview');
+  const [tab, setTab] = useState<string | null>('app-permissions');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const definitionsQuery = useQuery({
     queryKey: ['permissions'],
@@ -54,7 +54,7 @@ export function PermissionsPage() {
     <PageContainer size="wide">
       <PageHeader
         title="权限管理"
-        description="系统权限只读，应用功能权限点可按应用 → 模块 → 权限点维护；实际授权在群组管理中完成。"
+        description="左侧选择应用，右侧管理该应用的模块与权限点。框架是内置应用，不可删除；系统权限只读，应用权限点可维护。"
       />
       {definitionsQuery.isPending ? (
         <LoadingState label="正在加载权限目录…" />
@@ -67,8 +67,8 @@ export function PermissionsPage() {
         <>
           <Tabs value={tab} onChange={setTab} className="shrink-0">
             <Tabs.List>
+              <Tabs.Tab value="app-permissions">权限点管理</Tabs.Tab>
               <Tabs.Tab value="overview">权限总览（{items.length}）</Tabs.Tab>
-              <Tabs.Tab value="app-permissions">应用功能权限</Tabs.Tab>
               <Tabs.Tab value="matrix">群组权限矩阵</Tabs.Tab>
               <Tabs.Tab value="effective">用户有效权限</Tabs.Tab>
               <Tabs.Tab value="resources">资源授权查询</Tabs.Tab>

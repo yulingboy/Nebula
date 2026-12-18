@@ -16,11 +16,13 @@ type AppPermissionPointValues = {
 export function AppPermissionPointFormModal({
   editing,
   apps,
+  defaultAppId,
   onClose,
   onSaved,
 }: {
   editing: PermissionDefinitionDto | null;
   apps: AppItem[];
+  defaultAppId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -28,7 +30,7 @@ export function AppPermissionPointFormModal({
   const isEditing = Boolean(editing);
   const form = useForm<AppPermissionPointValues>({
     initialValues: {
-      appId: editing?.appId ?? '',
+      appId: editing?.appId ?? defaultAppId ?? '',
       module: editing?.module ?? '',
       permission: editing?.permission ?? '',
       name: editing?.name ?? '',
