@@ -8,7 +8,6 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { vmsg } from '../../../../common/validation/messages';
 
 export const HOME_WIDGET_TYPES = [
   'clock',
@@ -22,51 +21,51 @@ export type HomeWidgetType = (typeof HOME_WIDGET_TYPES)[number];
 
 export class CreateHomeWidgetDto {
   @IsIn(HOME_WIDGET_TYPES, {
-    message: vmsg.oneOf('小组件类型', HOME_WIDGET_TYPES),
+    message: '小组件类型只能是 clock、calendar、note、quick-links、system-overview 之一',
   })
   type!: HomeWidgetType;
 
   @IsOptional()
-  @IsString({ message: vmsg.text('小组件标题') })
-  @MaxLength(80, { message: vmsg.maxLength('小组件标题', 80) })
+  @IsString({ message: '小组件标题必须是文本' })
+  @MaxLength(80, { message: '小组件标题最多 80 个字符' })
   title?: string;
 
   @IsOptional()
-  @IsObject({ message: vmsg.object('小组件配置') })
+  @IsObject({ message: '小组件配置必须是对象' })
   config?: Record<string, unknown>;
 
   @IsOptional()
-  @IsBoolean({ message: vmsg.boolean('启用状态') })
+  @IsBoolean({ message: '启用状态必须是 true 或 false' })
   enabled?: boolean;
 
   @IsOptional()
-  @IsInt({ message: vmsg.int('排序值') })
-  @Min(0, { message: vmsg.min('排序值', 0) })
+  @IsInt({ message: '排序值必须是整数' })
+  @Min(0, { message: '排序值不能小于 0' })
   sortOrder?: number;
 }
 
 export class UpdateHomeWidgetDto {
   @IsOptional()
   @IsIn(HOME_WIDGET_TYPES, {
-    message: vmsg.oneOf('小组件类型', HOME_WIDGET_TYPES),
+    message: '小组件类型只能是 clock、calendar、note、quick-links、system-overview 之一',
   })
   type?: HomeWidgetType;
 
   @IsOptional()
-  @IsString({ message: vmsg.text('小组件标题') })
-  @MaxLength(80, { message: vmsg.maxLength('小组件标题', 80) })
+  @IsString({ message: '小组件标题必须是文本' })
+  @MaxLength(80, { message: '小组件标题最多 80 个字符' })
   title?: string;
 
   @IsOptional()
-  @IsObject({ message: vmsg.object('小组件配置') })
+  @IsObject({ message: '小组件配置必须是对象' })
   config?: Record<string, unknown>;
 
   @IsOptional()
-  @IsBoolean({ message: vmsg.boolean('启用状态') })
+  @IsBoolean({ message: '启用状态必须是 true 或 false' })
   enabled?: boolean;
 
   @IsOptional()
-  @IsInt({ message: vmsg.int('排序值') })
-  @Min(0, { message: vmsg.min('排序值', 0) })
+  @IsInt({ message: '排序值必须是整数' })
+  @Min(0, { message: '排序值不能小于 0' })
   sortOrder?: number;
 }

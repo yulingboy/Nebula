@@ -1,23 +1,22 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { vmsg } from '../../../../common/validation/messages';
 
 const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'];
 
 export class SystemLogQueryDto {
   @IsOptional()
-  @IsIn(LOG_LEVELS, { message: vmsg.oneOf('日志级别', LOG_LEVELS) })
+  @IsIn(LOG_LEVELS, { message: '日志级别只能是 trace、debug、info、warn、error、fatal 之一' })
   level?: string;
 
   @IsOptional()
-  @IsString({ message: vmsg.text('日志搜索关键词') })
-  @MaxLength(100, { message: vmsg.maxLength('日志搜索关键词', 100) })
+  @IsString({ message: '日志搜索关键词必须是文本' })
+  @MaxLength(100, { message: '日志搜索关键词最多 100 个字符' })
   search?: string;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: vmsg.int('返回条数') })
-  @Min(1, { message: vmsg.min('返回条数', 1) })
-  @Max(300, { message: vmsg.max('返回条数', 300) })
+  @IsInt({ message: '返回条数必须是整数' })
+  @Min(1, { message: '返回条数不能小于 1' })
+  @Max(300, { message: '返回条数不能大于 300' })
   limit = 100;
 }

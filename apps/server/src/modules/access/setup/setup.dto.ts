@@ -1,21 +1,20 @@
 import { IsEmail, IsString, Length, MaxLength, MinLength } from 'class-validator';
-import { vmsg } from '../../../common/validation/messages';
 
 export class InitializeSetupDto {
-  @IsString({ message: vmsg.requiredText('初始化令牌') })
-  @Length(16, 256, { message: vmsg.length('初始化令牌', 16, 256) })
+  @IsString({ message: '初始化令牌不能为空，且必须是文本' })
+  @Length(16, 256, { message: '初始化令牌长度需为 16–256 个字符' })
   token!: string;
 
-  @IsString({ message: vmsg.requiredText('管理员名称') })
-  @Length(2, 80, { message: vmsg.length('管理员名称', 2, 80) })
+  @IsString({ message: '管理员名称不能为空，且必须是文本' })
+  @Length(2, 80, { message: '管理员名称长度需为 2–80 个字符' })
   name!: string;
 
-  @IsEmail({}, { message: vmsg.email('邮箱') })
-  @MaxLength(200, { message: vmsg.maxLength('邮箱', 200) })
+  @IsEmail({}, { message: '邮箱格式不正确，请输入有效邮箱' })
+  @MaxLength(200, { message: '邮箱最多 200 个字符' })
   email!: string;
 
-  @IsString({ message: vmsg.requiredText('密码') })
-  @MinLength(10, { message: vmsg.minLength('密码', 10) })
-  @MaxLength(128, { message: vmsg.maxLength('密码', 128) })
+  @IsString({ message: '密码不能为空，且必须是文本' })
+  @MinLength(10, { message: '密码至少 10 个字符' })
+  @MaxLength(128, { message: '密码最多 128 个字符' })
   password!: string;
 }

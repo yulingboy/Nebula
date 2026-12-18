@@ -1,11 +1,10 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination.dto';
-import { vmsg } from '../../../../common/validation/messages';
 
 export class SessionQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsUUID('4', { message: vmsg.uuid('用户标识') })
+  @IsUUID('4', { message: '用户标识必须是有效的 UUID' })
   userId?: string;
 
   @IsOptional()
@@ -14,6 +13,6 @@ export class SessionQueryDto extends PaginationQueryDto {
     if (value === 'false' || value === false) return false;
     return value;
   })
-  @IsBoolean({ message: vmsg.boolean('会话活跃状态') })
+  @IsBoolean({ message: '会话活跃状态必须是 true 或 false' })
   active?: boolean;
 }

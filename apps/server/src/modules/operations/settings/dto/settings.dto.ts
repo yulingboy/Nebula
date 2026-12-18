@@ -1,7 +1,6 @@
 import { IsObject } from 'class-validator';
-import { vmsg } from '../../../../common/validation/messages';
 
 export class UpdateSettingsDto {
-  @IsObject({ message: vmsg.object('设置内容') })
+  @IsObject({ message: '设置内容必须是对象' })
   values!: Record<string, unknown>;
 }

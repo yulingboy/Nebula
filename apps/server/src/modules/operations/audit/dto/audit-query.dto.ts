@@ -1,34 +1,33 @@
 import { IsDateString, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../../common/dto/pagination.dto';
-import { vmsg } from '../../../../common/validation/messages';
 
 export class AuditQueryDto extends PaginationQueryDto {
   @IsOptional()
-  @IsString({ message: vmsg.text('操作类型') })
-  @MaxLength(100, { message: vmsg.maxLength('操作类型', 100) })
+  @IsString({ message: '操作类型必须是文本' })
+  @MaxLength(100, { message: '操作类型最多 100 个字符' })
   action?: string;
 
   @IsOptional()
-  @IsString({ message: vmsg.text('资源类型') })
-  @MaxLength(60, { message: vmsg.maxLength('资源类型', 60) })
+  @IsString({ message: '资源类型必须是文本' })
+  @MaxLength(60, { message: '资源类型最多 60 个字符' })
   resourceType?: string;
 
   @IsOptional()
   @IsIn(['SUCCESS', 'FAILURE', 'DENIED'], {
-    message: vmsg.oneOf('审计状态', ['SUCCESS', 'FAILURE', 'DENIED']),
+    message: '审计状态只能是 SUCCESS、FAILURE、DENIED 之一',
   })
   status?: 'SUCCESS' | 'FAILURE' | 'DENIED';
 
   @IsOptional()
-  @IsString({ message: vmsg.text('操作者标识') })
-  @MaxLength(100, { message: vmsg.maxLength('操作者标识', 100) })
+  @IsString({ message: '操作者标识必须是文本' })
+  @MaxLength(100, { message: '操作者标识最多 100 个字符' })
   actorId?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: vmsg.dateTime('开始时间') })
+  @IsDateString({}, { message: '开始时间必须是有效的日期时间' })
   from?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: vmsg.dateTime('结束时间') })
+  @IsDateString({}, { message: '结束时间必须是有效的日期时间' })
   to?: string;
 }

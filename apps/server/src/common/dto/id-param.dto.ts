@@ -1,7 +1,6 @@
 import { IsUUID } from 'class-validator';
-import { vmsg } from '../validation/messages';
 
 export class IdParamDto {
-  @IsUUID('4', { message: vmsg.uuid('资源标识') })
+  @IsUUID('4', { message: '资源标识必须是有效的 UUID' })
   id!: string;
 }
