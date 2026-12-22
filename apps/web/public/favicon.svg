@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#ED4B50"/>
-  <path d="M16 19l8 26 8-18 8 18 8-26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="星云">
+  <defs>
+    <linearGradient id="sky" x1="8" y1="0" x2="53" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9C78FF"/>
+      <stop offset=".48" stop-color="#7950F2"/>
+      <stop offset="1" stop-color="#5026C9"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#sky)"/>
+  <path fill="#FFF" d="M30.8 10.5q1.2-4 2.4 0C36.6 24 39.7 27.3 52 30.8q4 1.2 0 2.4C39.7 36.7 36.6 40 33.2 53.5q-1.2 4-2.4 0C27.4 40 24.3 36.7 12 33.2q-4-1.2 0-2.4C24.3 27.3 27.4 24 30.8 10.5Z"/>
+  <path fill="#E4DAFF" d="M38 18C58 2 66 13 46 26C58 12 52 13 38 18ZM26 46C6 62 -2 51 18 38C6 52 12 51 26 46Z"/>
 </svg>
