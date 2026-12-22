@@ -34,7 +34,16 @@ export class SystemLogBuffer {
   private readonly entries: SystemLogEntry[] = [];
   private nextId = 1;
 
-  constructor(private readonly capacity = 300) {}
+  constructor(private maxEntries = 1000) {}
+
+  get capacity() {
+    return this.maxEntries;
+  }
+
+  resize(capacity: number) {
+    this.maxEntries = capacity;
+    if (this.entries.length > capacity) this.entries.splice(0, this.entries.length - capacity);
+  }
 
   write(line: string): void {
     for (const text of line.split('\n')) {
@@ -91,4 +100,4 @@ export class SystemLogBuffer {
   }
 }
 
-export const systemLogBuffer = new SystemLogBuffer(300);
+export const systemLogBuffer = new SystemLogBuffer();

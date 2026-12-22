@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { SettingsService } from '../../operations/settings/settings.service';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
 import { hashPassword } from '@workspace/auth';
 import { randomUUID } from 'node:crypto';
@@ -49,6 +55,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(query: UserQueryDto) {
@@ -66,7 +73,7 @@ export class UsersService {
       this.prisma.db.user.findMany({
         where,
         select: userSummarySelect,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -88,6 +95,10 @@ export class UsersService {
         code: 'USER_EMAIL_TAKEN',
         message: '该邮箱已被使用',
       });
+    }
+    const minimum = await this.settings.minimumPasswordLength();
+    if (Array.from(input.password).length < minimum || input.password.length > 128) {
+      throw new BadRequestException(`初始密码长度需为 ${minimum}–128 个字符`);
     }
     const passwordHash = await hashPassword(input.password);
     const userId = randomUUID();
@@ -140,6 +151,9 @@ export class UsersService {
         image: user.image,
         createdAt: user.createdAt,
       },
+      ...(context.permissions.includes('user:manage')
+        ? { minimumPasswordLength: await this.settings.minimumPasswordLength() }
+        : {}),
       permissions: context.permissions,
       groups: context.groups,
     };

@@ -102,6 +102,8 @@ export interface SetupStatusDto {
   siteName: string;
   siteDescription: string;
   loginNotice?: string;
+  defaultTheme?: 'light' | 'dark' | 'system';
+  primaryColor?: string;
 }
 
 export interface SearchEngineDto {

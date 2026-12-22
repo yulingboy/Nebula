@@ -141,9 +141,11 @@ export function LoginPage() {
           </Button>
         </Stack>
       </form>
-      <Text size="xs" c="dimmed" ta="center" mt="md">
-        登录即表示你正在访问受保护的内部系统。
-      </Text>
+      {setupQuery.data.loginNotice && (
+        <Text size="xs" ta="center" mt="md">
+          {setupQuery.data.loginNotice}
+        </Text>
+      )}
     </AuthLayout>
   );
 }

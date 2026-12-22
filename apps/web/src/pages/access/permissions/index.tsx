@@ -1,7 +1,8 @@
 import { Alert } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
-import { listApps, listPermissions } from '@/api';
+import { appCatalog } from '@/api/workspace/app-catalog';
+import { listPermissions } from '@/api';
 import { useCan } from '@/hooks/use-me';
 import { AppPermissionPointsTab } from './AppPermissionPointsTab';
 
@@ -12,8 +13,7 @@ export function PermissionsPage() {
     queryFn: listPermissions,
   });
   const appsQuery = useQuery({
-    queryKey: ['apps', 'permission-acl'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    ...appCatalog,
     enabled: can('app:list'),
   });
 

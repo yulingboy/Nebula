@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, ScrollArea, TextInput, ThemeIcon, Text, UnstyledButton } from '@mantine/core';
 import { IconAppWindow, IconSearch } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { listApps } from '@/api';
+import { appCatalog } from '@/api/workspace/app-catalog';
 import { useCan } from '@/hooks/use-me';
 import { safeExternalUrl } from '@/utils/format';
 import type { AppItem } from '@/types';
@@ -19,8 +19,7 @@ export function QuickSearchModal({
   const can = useCan();
   const [search, setSearch] = useState('');
   const appsQuery = useQuery({
-    queryKey: ['quick-search-apps'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    ...appCatalog,
     enabled: opened && can('app:list'),
     staleTime: 30_000,
   });
@@ -32,15 +31,13 @@ export function QuickSearchModal({
   const word = search.trim().toLowerCase();
   const apps = appsQuery.data?.items ?? [];
   const appResults = word
-    ? apps
-        .filter((app) =>
-          [app.name, app.slug, app.description, app.url, app.category?.name]
-            .filter(Boolean)
-            .join('\n')
-            .toLowerCase()
-            .includes(word),
-        )
-        .slice(0, 8)
+    ? apps.filter((app) =>
+        [app.name, app.slug, app.description, app.url, app.category?.name]
+          .filter(Boolean)
+          .join('\n')
+          .toLowerCase()
+          .includes(word),
+      )
     : [];
 
   return (

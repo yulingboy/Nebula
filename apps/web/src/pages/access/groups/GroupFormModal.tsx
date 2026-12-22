@@ -41,6 +41,7 @@ export function GroupFormModal({
     },
     onSuccess: async (group) => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['apps'] }),
         queryClient.invalidateQueries({ queryKey: ['groups'] }),
         queryClient.invalidateQueries({ queryKey: ['me'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),

@@ -40,8 +40,12 @@ export class SetupService {
       initialized: userCount > 0 || Boolean(setting),
       userCount,
       siteName: String(values['general.siteName'] ?? 'Workspace'),
+      defaultTheme: values['appearance.defaultTheme'],
+      primaryColor: values['appearance.primaryColor'],
       siteDescription: String(values['general.siteDescription'] ?? ''),
-      loginNotice: String(values['general.loginNotice'] ?? '登录即表示你正在访问受保护的内部系统。'),
+      loginNotice: String(
+        values['general.loginNotice'] ?? '登录即表示你正在访问受保护的内部系统。',
+      ),
     };
   }
 

@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from '@workspace/contracts';
+export { allPages } from './all-pages';
 
 export class ApiError extends Error {
   constructor(

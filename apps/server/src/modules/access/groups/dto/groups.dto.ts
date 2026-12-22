@@ -30,7 +30,6 @@ export class CreateGroupDto {
 
   @IsOptional()
   @IsArray({ message: '群组权限必须是数组' })
-  @ArrayMaxSize(100, { message: '群组权限最多允许 100 项' })
   @ArrayUnique({ message: '群组权限不能包含重复项' })
   @IsString({ each: true, message: '群组权限标识必须是文本' })
   @Matches(PERMISSION_ID_PATTERN, { each: true, message: '群组权限标识格式不正确' })
@@ -64,7 +63,6 @@ export class SetGroupMembersDto {
 
 export class SetGroupPermissionsDto {
   @IsArray({ message: '权限列表必须是数组' })
-  @ArrayMaxSize(100, { message: '权限列表最多允许 100 项' })
   @ArrayUnique({ message: '权限列表不能包含重复项' })
   @IsString({ each: true, message: '权限标识必须是文本' })
   @Matches(PERMISSION_ID_PATTERN, { each: true, message: '权限标识格式不正确' })

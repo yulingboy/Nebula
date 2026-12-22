@@ -81,7 +81,11 @@ export class HealthService {
         heapUsedBytes: memory.heapUsed,
         heapTotalBytes: memory.heapTotal,
       },
-      logBuffer: { capacity: 300, captured: systemLogBuffer.size(), persistent: false },
+      logBuffer: {
+        capacity: systemLogBuffer.capacity,
+        captured: systemLogBuffer.size(),
+        persistent: false,
+      },
       timestamp: new Date().toISOString(),
     };
   }
@@ -90,11 +94,11 @@ export class HealthService {
     return {
       items: systemLogBuffer.list(options),
       buffer: {
-        capacity: 300,
+        capacity: systemLogBuffer.capacity,
         captured: systemLogBuffer.size(),
         persistent: false,
       },
-      notice: '当前为进程内最近 300 条运行日志，重启 API 后清空；并非持久化日志后端。',
+      notice: `当前 API 进程最多保留 ${systemLogBuffer.capacity} 条日志，重启后清空。`,
     };
   }
 }

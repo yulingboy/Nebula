@@ -79,7 +79,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'security.minPasswordLength',
     label: '最小密码长度',
-    description: '管理员新建用户与重置密码时的最小长度要求（8–64 位）',
+    description: '管理员新建用户时的初始密码最小长度（8–64 位）',
     category: '安全与认证',
     inputType: 'number',
     min: 8,
@@ -92,7 +92,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'security.auditRetentionDays',
     label: '审计日志保留天数',
-    description: '审计日志清理任务会删除早于该天数的历史审计记录（7–3650 天）',
+    description: '范围 7–3650 天。保存不会删除日志。',
     category: '安全与认证',
     inputType: 'number',
     min: 7,
@@ -105,7 +105,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'operations.healthCheckDefaultTimeoutMs',
     label: '应用健康检查默认超时（毫秒）',
-    description: '当应用未单独指定超时时间时使用的健康检查超时上限（500–10000 ms）',
+    description: '应用未指定时使用，范围 500–10000 毫秒。',
     category: '运维与日志',
     inputType: 'number',
     min: 500,
@@ -118,7 +118,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'operations.systemLogRetentionLines',
     label: '系统日志保留条数',
-    description: '内存与持久化系统日志文件保留的最大日志条数（100–5000 条）',
+    description: '当前 API 进程内保留的最大日志条数（100–5000 条）',
     category: '运维与日志',
     inputType: 'number',
     min: 100,
@@ -131,7 +131,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'operations.autoCleanupScheduleEnabled',
     label: '启用定时维护任务',
-    description: '按内置计划自动执行过期会话清理、验证令牌清理与审计日志保留清理',
+    description: '定时任务尚未接入，仍需手动执行。',
     category: '运维与日志',
     inputType: 'boolean',
     schema: z.boolean(),

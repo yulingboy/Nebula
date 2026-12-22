@@ -58,10 +58,7 @@ export function SystemLogsPage() {
         mb="md"
         className="shrink-0"
       >
-        <Text size="xs">
-          {query.data?.notice ??
-            '只保留当前 API 进程最近 300 条日志；重启后清空。详细请求数据不会记录请求体与凭据。'}
-        </Text>
+        <Text size="xs">{query.data?.notice ?? '日志仅保留在当前 API 进程中，重启后清空。'}</Text>
       </Alert>
       <Group mb="md" gap="sm" className="shrink-0">
         <TextInput

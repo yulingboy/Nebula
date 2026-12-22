@@ -65,6 +65,8 @@ export function UsersPage() {
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['users'] });
+    await queryClient.invalidateQueries({ queryKey: ['groups'] });
+    await queryClient.invalidateQueries({ queryKey: ['apps'] });
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
   const updateUser = useMutation({

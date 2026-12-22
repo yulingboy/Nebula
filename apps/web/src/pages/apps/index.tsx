@@ -3,7 +3,7 @@ import { Badge, Group, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine
 import { IconAppWindow, IconSearch, IconStarFilled } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { listApps } from '@/api';
+import { appCatalog } from '@/api/workspace/app-catalog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
 import type { AppItem } from '@/types';
 
@@ -65,8 +65,7 @@ function PageAppCard({ app }: { app: AppItem }) {
 export function AppsDirectoryContent() {
   const [search, setSearch] = useState('');
   const query = useQuery({
-    queryKey: ['home-apps'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    ...appCatalog,
     staleTime: 30_000,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);

@@ -54,7 +54,7 @@ export class AppsService {
       this.prisma.db.app.findMany({
         where,
         include: appInclude(userId),
-        orderBy: { name: 'asc' },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),

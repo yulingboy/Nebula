@@ -3,6 +3,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createUser, updateUser } from '@/api';
+import { useMe } from '@/hooks/use-me';
 import type { UserItem } from '@/types';
 
 type UserFormValues = {
@@ -22,6 +23,7 @@ export function UserFormModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
+  const minimum = useMe().minimumPasswordLength ?? 10;
   const form = useForm<UserFormValues>({
     initialValues: {
       name: editing?.name ?? '',
@@ -37,7 +39,9 @@ export function UserFormModal({
       },
       password: (value) => {
         if (editing) return null;
-        return value.length >= 10 ? null : '初始密码至少需要 10 个字符';
+        return Array.from(value).length >= minimum && value.length <= 128
+          ? null
+          : `初始密码长度需为 ${minimum}–128 个字符`;
       },
       confirmPassword: (value, values) => {
         if (editing) return null;
@@ -59,7 +63,9 @@ export function UserFormModal({
     },
     onSuccess: async () => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['apps'] }),
         queryClient.invalidateQueries({ queryKey: ['users'] }),
+        queryClient.invalidateQueries({ queryKey: ['groups'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['me'] }),
       ]);
@@ -106,7 +112,7 @@ export function UserFormModal({
               />
               <PasswordInput
                 label="初始密码"
-                description="至少 10 个字符；创建后请告知用户并建议尽快修改"
+                description={`至少 ${minimum} 个字符，建议用户首次登录后修改`}
                 required
                 autoComplete="new-password"
                 {...form.getInputProps('password')}

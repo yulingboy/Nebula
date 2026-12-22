@@ -33,6 +33,7 @@ export interface GroupSummary {
 }
 
 export interface MeResponse {
+  minimumPasswordLength?: number;
   user: SessionUser;
   permissions: string[];
   groups: GroupSummary[];

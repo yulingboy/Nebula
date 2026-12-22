@@ -1,3 +1,4 @@
+import { allPages } from '@workspace/api-client';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { modals } from '@mantine/modals';
@@ -43,7 +44,7 @@ export function GroupsPage() {
   });
   const usersQuery = useQuery({
     queryKey: ['users', 'group-editor'],
-    queryFn: () => listUsers({ page: 1, pageSize: 100 }),
+    queryFn: ({ signal }) => allPages(listUsers, signal),
     enabled: can('user:read'),
   });
   const permissionsQuery = useQuery({
@@ -78,6 +79,8 @@ export function GroupsPage() {
     [permissionItems],
   );
   const refreshAll = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['apps'] });
+    await queryClient.invalidateQueries({ queryKey: ['users'] });
     await queryClient.invalidateQueries({ queryKey: ['groups'] });
     await queryClient.invalidateQueries({ queryKey: ['me'] });
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });

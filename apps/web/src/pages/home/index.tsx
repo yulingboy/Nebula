@@ -22,7 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { matchPath, useLocation, useNavigate } from 'react-router';
-import { listApps } from '@/api';
+import { appCatalog } from '@/api/workspace/app-catalog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
 import { useSiteBranding } from '@/hooks/use-site-branding';
@@ -314,8 +314,7 @@ export function HomePage() {
 
   const canBrowse = can('app:list');
   const query = useQuery({
-    queryKey: ['home-apps'],
-    queryFn: () => listApps({ page: 1, pageSize: 100 }),
+    ...appCatalog,
     enabled: canBrowse,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
@@ -442,7 +441,7 @@ export function HomePage() {
       void navigate('/', { replace: true });
       return;
     }
-    if (query.isPending) return;
+    if (query.isPending || query.isError) return;
     const app = apps.find((item) => item.slug === match.params.slug);
     if (!app) {
       void navigate('/apps', { replace: true });
@@ -461,6 +460,7 @@ export function HomePage() {
     openApp,
     openAppsTab,
     query.isPending,
+    query.isError,
   ]);
 
   const sendInitToFrame = (tab: Extract<WorkspaceTab, { kind: 'app' }>) => {
@@ -683,6 +683,8 @@ export function HomePage() {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <AppsDirectoryContent />
         </div>
+      ) : showRouteLoader && query.isError && !activeApp ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : showRouteLoader ? (
         <div
           className="flex min-h-0 flex-1 items-center justify-center"

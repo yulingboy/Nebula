@@ -3,8 +3,7 @@ import { MantineProvider, useMantineColorScheme } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { authClient } from '@/app/auth-client';
-import { getSettings } from '@/api';
+import { getSetupStatus } from '@/api';
 import { queryClient } from '@/app/query-client';
 import { createWorkspaceTheme } from './theme';
 import {
@@ -21,12 +20,10 @@ function RuntimeSettingsSync({
   onPrimaryColorChange: (color: string) => void;
 }) {
   const { setColorScheme } = useMantineColorScheme();
-  const { data: session } = authClient.useSession();
   const defaultSchemeApplied = useRef(false);
   const settingsQuery = useQuery({
-    queryKey: ['settings'],
-    queryFn: getSettings,
-    enabled: Boolean(session?.user),
+    queryKey: ['setup-status'],
+    queryFn: getSetupStatus,
     retry: false,
     staleTime: 60_000,
   });
@@ -34,15 +31,15 @@ function RuntimeSettingsSync({
   useEffect(() => {
     const data = settingsQuery.data;
     if (!data) return;
-    const primary = data.values['appearance.primaryColor'];
+    const primary = data.primaryColor;
     if (typeof primary === 'string') onPrimaryColorChange(primary);
-    const siteName = data.values['general.siteName'];
+    const siteName = data.siteName;
     if (typeof siteName === 'string' && siteName.trim()) document.title = siteName;
     if (!defaultSchemeApplied.current) {
       defaultSchemeApplied.current = true;
       try {
         if (!window.localStorage.getItem(COLOR_SCHEME_KEY)) {
-          const theme = data.values['appearance.defaultTheme'];
+          const theme = data.defaultTheme;
           if (theme === 'light' || theme === 'dark' || theme === 'system') {
             setColorScheme(theme === 'system' ? 'auto' : theme);
           }

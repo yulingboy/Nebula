@@ -55,7 +55,7 @@ export class CreateUserDto {
   email!: string;
 
   @IsString({ message: '密码不能为空，且必须是文本' })
-  @Length(10, 128, { message: '密码长度需为 10–128 个字符' })
+  @Length(8, 128, { message: '密码长度需为 8–128 个字符' })
   password!: string;
 }
 

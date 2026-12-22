@@ -33,14 +33,20 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     mutationFn: () => createCategoryRequest(name.trim()),
     onSuccess: async () => {
       setName('');
-      await queryClient.invalidateQueries({ queryKey: ['categories'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+      ]);
       notifications.show({ title: '分类已创建', message: '操作已完成', color: 'green' });
     },
   });
   const deleteCategory = useMutation({
     mutationFn: (category: CategoryItem) => deleteCategoryRequest(category.id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['categories'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+      ]);
       notifications.show({ title: '分类已删除', message: '操作已完成', color: 'green' });
     },
   });

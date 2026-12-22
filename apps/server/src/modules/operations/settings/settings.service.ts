@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
+import { systemLogBuffer } from '../../../core/logger/system-log-buffer';
 import { PinoLogger } from 'nestjs-pino';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { PrismaService } from '../../../core/database/prisma.service';
@@ -14,6 +15,16 @@ export class SettingsService {
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(SettingsService.name);
+  }
+
+  async onApplicationBootstrap() {
+    const values = await this.getValues();
+    systemLogBuffer.resize(Number(values['operations.systemLogRetentionLines']));
+  }
+
+  async minimumPasswordLength() {
+    const values = await this.getValues();
+    return Number(values['security.minPasswordLength']);
   }
 
   async getValues(): Promise<Record<string, unknown>> {
@@ -93,7 +104,7 @@ export class SettingsService {
     }
 
     const before = await this.getValues();
-    return this.prisma.db.$transaction(async (tx) => {
+    const result = await this.prisma.db.$transaction(async (tx) => {
       for (const [key, value] of Object.entries(validated)) {
         await tx.systemSetting.upsert({
           where: { key },
@@ -125,5 +136,8 @@ export class SettingsService {
       // 事务内的 getValues() 会从另一条连接读到提交前数据，因此直接返回合并结果。
       return { values: after };
     });
+    const capacity = validated['operations.systemLogRetentionLines'];
+    if (typeof capacity === 'number') systemLogBuffer.resize(capacity);
+    return result;
   }
 }
