@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { allPages } from '@workspace/api-client';
 import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
@@ -79,7 +80,7 @@ export function GroupsPage() {
     [permissionItems],
   );
   const refreshAll = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['apps'] });
+    await invalidateApps(queryClient);
     await queryClient.invalidateQueries({ queryKey: ['users'] });
     await queryClient.invalidateQueries({ queryKey: ['groups'] });
     await queryClient.invalidateQueries({ queryKey: ['me'] });

@@ -1,8 +1,10 @@
+import { invalidateApps } from '@/app/query-client';
 import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createApp, updateApp } from '@/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCan } from '@/hooks/use-me';
+import { createApp, iconCatalog, updateApp } from '@/api';
 import type { AppItem, CategoryItem } from '@/types';
 
 type AppFormValues = {
@@ -11,6 +13,7 @@ type AppFormValues = {
   url: string;
   description: string;
   categoryId: string | null;
+  iconId: string | null;
 };
 
 export function AppFormModal({
@@ -27,8 +30,12 @@ export function AppFormModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
+  const can = useCan();
+  const readIcons = can('icon:read');
+  const icons = useQuery({ ...iconCatalog(), enabled: readIcons });
   const form = useForm<AppFormValues>({
     initialValues: {
+      iconId: editing?.iconId ?? null,
       name: editing?.name ?? '',
       slug: editing?.slug ?? '',
       url: editing?.url ?? '',
@@ -64,11 +71,14 @@ export function AppFormModal({
         url: values.url.trim(),
         description: values.description.trim(),
         categoryId: values.categoryId,
+        ...(readIcons && values.iconId !== (editing?.iconId ?? null)
+          ? { iconId: values.iconId }
+          : {}),
       };
       return editing ? updateApp(editing.id, payload) : createApp(payload);
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['apps'] });
+      await invalidateApps(queryClient);
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       notifications.show({
         title: editing ? '应用已更新' : '应用已创建',
@@ -80,7 +90,13 @@ export function AppFormModal({
   });
 
   return (
-    <Modal opened onClose={onClose} title={editing ? '编辑应用' : '新建应用'} centered size="lg">
+    <Modal
+      opened
+      onClose={onClose}
+      title={<strong>{editing ? '编辑应用' : '新建应用'}</strong>}
+      centered
+      size="lg"
+    >
       <form onSubmit={form.onSubmit((values) => saveApp.mutate(values))}>
         <Stack>
           <TextInput
@@ -92,14 +108,14 @@ export function AppFormModal({
           <TextInput
             label="英文名称"
             placeholder="例如：portainer-prod"
-            description="唯一标识，用于工作区路由和子应用匹配；只能包含小写字母、数字和连字符"
+            description="以字母开头，可用小写字母、数字和连字符"
             required
             {...form.getInputProps('slug')}
           />
           <TextInput
             label="访问地址"
             placeholder="https://service.example.com"
-            description="仅支持 http/https 协议，会作为 iframe 在工作区标签页打开"
+            description="使用 HTTP 或 HTTPS 地址，在工作区内打开"
             required
             {...form.getInputProps('url')}
           />
@@ -116,8 +132,50 @@ export function AppFormModal({
             clearable
             {...form.getInputProps('categoryId')}
           />
+          {readIcons && (
+            <Select
+              label="应用图标"
+              searchable
+              clearable
+              placeholder="使用默认图标"
+              nothingFoundMessage="没有可选图标，请先在图标管理中上传"
+              disabled={icons.isPending || icons.isError}
+              error={icons.isError ? '无法读取图标，保存时将保留原图标' : undefined}
+              data={
+                icons.data?.items.map((asset) => ({
+                  value: asset.id,
+                  label: asset.originalName,
+                })) ?? []
+              }
+              leftSection={
+                form.values.iconId ? (
+                  <img
+                    className="rounded bg-gray-400 object-contain"
+                    alt=""
+                    width={20}
+                    height={20}
+                    src={`/api/v1/icons/${form.values.iconId}/content`}
+                  />
+                ) : undefined
+              }
+              renderOption={({ option }) => (
+                <Group gap="xs" wrap="nowrap">
+                  <img
+                    className="rounded bg-gray-400 object-contain"
+                    loading="lazy"
+                    width={24}
+                    height={24}
+                    src={`/api/v1/icons/${option.value}/content`}
+                    alt=""
+                  />
+                  {option.label}
+                </Group>
+              )}
+              {...form.getInputProps('iconId')}
+            />
+          )}
           <Group justify="flex-end" mt="sm">
-            <Button variant="subtle" color="gray" onClick={onClose}>
+            <Button variant="default" onClick={onClose}>
               取消
             </Button>
             <Button type="submit" loading={saveApp.isPending}>

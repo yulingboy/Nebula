@@ -90,9 +90,13 @@ export class HealthService {
     };
   }
 
-  queryLogs(options: { level?: string; search?: string; limit: number }) {
+  queryLogs(options: { level?: string; search?: string; limit: number; before?: number }) {
+    const items = systemLogBuffer.list({ ...options, limit: options.limit + 1 });
+    const more = items.length > options.limit;
+    if (more) items.pop();
     return {
-      items: systemLogBuffer.list(options),
+      items,
+      nextBefore: more ? items.at(-1)?.id : undefined,
       buffer: {
         capacity: systemLogBuffer.capacity,
         captured: systemLogBuffer.size(),

@@ -80,10 +80,16 @@ export class SystemLogBuffer {
     }
   }
 
-  list(options: { level?: string; search?: string; limit: number }): SystemLogEntry[] {
+  list(options: {
+    level?: string;
+    search?: string;
+    limit: number;
+    before?: number;
+  }): SystemLogEntry[] {
     const search = options.search?.toLowerCase();
     return [...this.entries]
       .reverse()
+      .filter((entry) => options.before === undefined || entry.id < options.before)
       .filter((entry) => !options.level || entry.level === options.level)
       .filter(
         (entry) =>

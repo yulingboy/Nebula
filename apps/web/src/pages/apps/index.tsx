@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/common/AppIcon';
 import { useMemo, useState } from 'react';
 import { Badge, Group, Paper, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { IconAppWindow, IconSearch, IconStarFilled } from '@tabler/icons-react';
@@ -29,11 +30,9 @@ function PageAppCard({ app }: { app: AppItem }) {
       >
         <Group wrap="nowrap" align="flex-start" gap="md">
           <ThemeIcon size={46} variant="default" color={app.category?.color ?? 'brand'}>
-            {app.icon ? (
-              <img src={app.icon} alt="" className="h-7 w-7 object-contain" />
-            ) : (
+            <AppIcon src={app.iconUrl ?? app.icon} size={28}>
               <IconAppWindow size={20} />
-            )}
+            </AppIcon>
           </ThemeIcon>
           <div className="min-w-0 flex-1">
             <Group gap={6} wrap="nowrap">

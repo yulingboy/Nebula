@@ -16,6 +16,7 @@ export interface LogEntry {
 
 export interface LogsResponse {
   items: LogEntry[];
+  nextBefore?: number;
   buffer: { capacity: number; captured: number; persistent: boolean };
   notice: string;
 }
@@ -24,6 +25,7 @@ export interface SystemLogListParams {
   level?: string;
   search?: string;
   limit?: number;
+  before?: number;
 }
 
 export function listSystemLogs(params: SystemLogListParams): Promise<LogsResponse> {

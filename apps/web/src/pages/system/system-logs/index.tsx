@@ -26,13 +26,17 @@ export function SystemLogsPage() {
   const [level, setLevel] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [search] = useDebouncedValue(searchInput, 300);
+  const [cursors, setCursors] = useState<number[]>([]);
+  const before = cursors.at(-1);
   const query = useQuery({
-    queryKey: ['system-logs', { level, search }],
+    staleTime: 0,
+    queryKey: ['system-logs', { level, search, before }],
     queryFn: () =>
       listSystemLogs({
         level: level ?? undefined,
         search: search || undefined,
         limit: 250,
+        before,
       }),
   });
   return (
@@ -44,7 +48,10 @@ export function SystemLogsPage() {
           <Button
             variant="default"
             leftSection={<IconRefresh size={15} />}
-            onClick={() => void query.refetch()}
+            onClick={() => {
+              setCursors([]);
+              if (!before) void query.refetch();
+            }}
             loading={query.isFetching}
           >
             刷新
@@ -52,7 +59,7 @@ export function SystemLogsPage() {
         }
       />
       <Alert
-        variant="light"
+        variant="default"
         color="gray"
         icon={<IconInfoCircle size={17} />}
         mb="md"
@@ -65,7 +72,10 @@ export function SystemLogsPage() {
           placeholder="搜索消息、URL 或请求 ID"
           leftSection={<IconSearch size={15} />}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.currentTarget.value)}
+          onChange={(event) => {
+            setCursors([]);
+            setSearchInput(event.currentTarget.value);
+          }}
           w={280}
         />
         <Select
@@ -76,14 +86,18 @@ export function SystemLogsPage() {
             { value: 'warn', label: 'warn' },
             { value: 'error', label: 'error' },
             { value: 'debug', label: 'debug' },
+            { value: 'trace', label: 'trace' },
             { value: 'fatal', label: 'fatal' },
           ]}
           value={level}
-          onChange={setLevel}
+          onChange={(value) => {
+            setCursors([]);
+            setLevel(value);
+          }}
           w={140}
         />
         {query.data ? (
-          <Text size="xs" c="dimmed">
+          <Text size="xs">
             缓冲区 {query.data.buffer.captured} / {query.data.buffer.capacity} 条
           </Text>
         ) : null}
@@ -98,18 +112,18 @@ export function SystemLogsPage() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>时间</Table.Th>
-                <Table.Th>级别</Table.Th>
+                <Table.Th miw={88}>级别</Table.Th>
                 <Table.Th>消息</Table.Th>
                 <Table.Th>请求</Table.Th>
                 <Table.Th>耗时</Table.Th>
-                <Table.Th>请求 ID</Table.Th>
+                <Table.Th miw={144}>请求 ID</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {query.data.items.length === 0 ? (
                 <Table.Tr>
                   <Table.Td colSpan={6}>
-                    <Text c="dimmed" ta="center" py="lg">
+                    <Text ta="center" py="lg">
                       当前过滤条件下没有日志
                     </Text>
                   </Table.Td>
@@ -117,11 +131,11 @@ export function SystemLogsPage() {
               ) : (
                 query.data.items.map((item) => (
                   <Table.Tr key={item.id}>
-                    <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    <Table.Td className="whitespace-nowrap">
                       {formatDateTime(new Date(item.time))}
                     </Table.Td>
                     <Table.Td>
-                      <Badge size="xs" variant="light" color={levelColors[item.level] ?? 'gray'}>
+                      <Badge size="xs" variant="dot" color={levelColors[item.level] ?? 'gray'}>
                         {item.level}
                       </Badge>
                     </Table.Td>
@@ -130,11 +144,7 @@ export function SystemLogsPage() {
                         {item.message}
                         {item.error ? `：${item.error}` : ''}
                       </Text>
-                      {item.context ? (
-                        <Text size="xs" c="dimmed">
-                          {item.context}
-                        </Text>
-                      ) : null}
+                      {item.context ? <Text size="xs">{item.context}</Text> : null}
                     </Table.Td>
                     <Table.Td>
                       {item.method ? (
@@ -146,11 +156,15 @@ export function SystemLogsPage() {
                         '—'
                       )}
                     </Table.Td>
-                    <Table.Td>
+                    <Table.Td className="whitespace-nowrap">
                       {item.responseTime !== undefined ? `${item.responseTime} ms` : '—'}
                     </Table.Td>
                     <Table.Td>
-                      {item.requestId ? <Code>{item.requestId.slice(0, 12)}…</Code> : '—'}
+                      {item.requestId ? (
+                        <Code className="whitespace-nowrap">{item.requestId.slice(0, 12)}…</Code>
+                      ) : (
+                        '—'
+                      )}
                     </Table.Td>
                   </Table.Tr>
                 ))
@@ -158,6 +172,29 @@ export function SystemLogsPage() {
             </Table.Tbody>
           </Table>
         </TableRegion>
+      )}
+      {(before || query.data?.nextBefore) && (
+        <Group justify="center" mt="sm">
+          <Button
+            size="xs"
+            variant="default"
+            disabled={!before}
+            onClick={() => setCursors((current) => current.slice(0, -1))}
+          >
+            较新日志
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={!query.data?.nextBefore}
+            onClick={() => {
+              const cursor = query.data?.nextBefore;
+              if (cursor) setCursors((current) => [...current, cursor]);
+            }}
+          >
+            较早日志
+          </Button>
+        </Group>
       )}
     </PageContainer>
   );

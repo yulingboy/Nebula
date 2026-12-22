@@ -4,7 +4,7 @@ import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { getSetupStatus } from '@/api';
-import { queryClient } from '@/app/query-client';
+import { queryClient, watchAppChanges } from '@/app/query-client';
 import { createWorkspaceTheme } from './theme';
 import {
   COLOR_SCHEME_KEY,
@@ -53,6 +53,7 @@ function RuntimeSettingsSync({
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  useEffect(watchAppChanges, []);
   const [systemPrimaryColor, setSystemPrimaryColor] = useState(() => {
     try {
       return window.localStorage.getItem(PRIMARY_KEY) ?? DEFAULT_PRIMARY;

@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
@@ -41,7 +42,7 @@ export function GroupFormModal({
     },
     onSuccess: async (group) => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+        invalidateApps(queryClient),
         queryClient.invalidateQueries({ queryKey: ['groups'] }),
         queryClient.invalidateQueries({ queryKey: ['me'] }),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),

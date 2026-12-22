@@ -110,12 +110,15 @@ function validNumber(item: SettingsItem, value: unknown) {
   );
 }
 
-function applicationNote(item: SettingsItem) {
-  if (
+function cleanupSetting(item: SettingsItem) {
+  return (
     item.key === 'security.auditRetentionDays' ||
     item.key === 'operations.autoCleanupScheduleEnabled'
-  )
-    return '仅保存预设';
+  );
+}
+
+function applicationNote(item: SettingsItem) {
+  if (cleanupSetting(item)) return '下次执行时生效';
   if (item.key === 'appearance.defaultTheme') return '新访客生效';
   return item.restartRequired ? '需重启' : '保存后生效';
 }
@@ -131,7 +134,7 @@ export function SettingsPage() {
     mutationFn: updateSettings,
     onSuccess: async () => {
       await Promise.all(
-        ['settings', 'setup-status', 'me', 'system-logs', 'system-health'].map((key) =>
+        ['settings', 'setup-status', 'me', 'system-logs', 'system-health', 'jobs'].map((key) =>
           client.invalidateQueries({ queryKey: [key] }),
         ),
       );
@@ -192,7 +195,11 @@ export function SettingsPage() {
                           <SettingField
                             item={item}
                             value={draft[item.key] ?? item.value}
-                            disabled={!canEdit || save.isPending}
+                            disabled={
+                              !canEdit ||
+                              save.isPending ||
+                              (cleanupSetting(item) && !can('job:manage'))
+                            }
                             onChange={(value) =>
                               setDraft((current) => {
                                 const next = { ...current };
@@ -207,7 +214,9 @@ export function SettingsPage() {
                               {item.key}
                             </Text>
                             <Badge variant="default" size="sm">
-                              {applicationNote(item)}
+                              {cleanupSetting(item) && !can('job:manage')
+                                ? '需要任务管理权限'
+                                : applicationNote(item)}
                             </Badge>
                           </Group>
                         </div>

@@ -124,7 +124,10 @@ export class AppsService {
 
   async create(actor: AuthUser, input: CreateAppDto) {
     await this.assertCategory(input.categoryId);
-    await this.assertIcon(input.iconId);
+    if (input.iconId) {
+      await this.authorization.assertPermissions(actor.id, ['icon:read']);
+      await this.assertIcon(input.iconId);
+    }
     const slug = input.slug.trim().toLowerCase();
     await this.assertSlugAvailable(slug);
     return this.prisma.db.$transaction(async (tx) => {
@@ -170,7 +173,10 @@ export class AppsService {
 
   async update(actor: AuthUser, id: string, input: UpdateAppDto) {
     if (input.categoryId) await this.assertCategory(input.categoryId);
-    if (input.iconId) await this.assertIcon(input.iconId);
+    if (input.iconId !== undefined) {
+      await this.authorization.assertPermissions(actor.id, ['icon:read']);
+      await this.assertIcon(input.iconId);
+    }
     if (input.slug !== undefined) {
       await this.assertSlugAvailable(input.slug.trim().toLowerCase(), id);
     }

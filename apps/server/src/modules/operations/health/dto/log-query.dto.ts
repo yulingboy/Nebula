@@ -19,4 +19,10 @@ export class SystemLogQueryDto {
   @Min(1, { message: '返回条数不能小于 1' })
   @Max(300, { message: '返回条数不能大于 300' })
   limit = 100;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  before?: number;
 }

@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useMemo, useState } from 'react';
 import {
   Button,
@@ -64,7 +65,7 @@ export function AppsPage() {
   });
 
   const refreshApps = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['apps'] });
+    await invalidateApps(queryClient);
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 

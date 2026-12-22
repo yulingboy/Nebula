@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/common/AppIcon';
 import { Anchor, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { IconAppWindow, IconArrowUpRight, IconPlus, IconStarFilled } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -110,7 +111,9 @@ export function DashboardPage() {
                   <Paper key={app.id} p="md">
                     <Group wrap="nowrap" align="flex-start">
                       <ThemeIcon variant="light" color="brand" size={38} radius="md">
-                        <span className="text-sm font-semibold">{initials(app.name)}</span>
+                        <AppIcon src={app.iconUrl ?? app.icon} size={24}>
+                          <span className="text-sm font-semibold">{initials(app.name)}</span>
+                        </AppIcon>
                       </ThemeIcon>
                       <div className="min-w-0 flex-1">
                         <Group gap={6} wrap="nowrap">

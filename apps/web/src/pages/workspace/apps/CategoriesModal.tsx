@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -35,7 +36,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
       setName('');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['categories'] }),
-        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+        invalidateApps(queryClient),
       ]);
       notifications.show({ title: '分类已创建', message: '操作已完成', color: 'green' });
     },
@@ -45,7 +46,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['categories'] }),
-        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+        invalidateApps(queryClient),
       ]);
       notifications.show({ title: '分类已删除', message: '操作已完成', color: 'green' });
     },

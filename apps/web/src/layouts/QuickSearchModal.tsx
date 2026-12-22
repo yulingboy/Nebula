@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/common/AppIcon';
 import { useEffect, useState } from 'react';
 import { Modal, ScrollArea, TextInput, ThemeIcon, Text, UnstyledButton } from '@mantine/core';
 import { IconAppWindow, IconSearch } from '@tabler/icons-react';
@@ -79,11 +80,9 @@ export function QuickSearchModal({
               const content = (
                 <>
                   <ThemeIcon size={32} radius="md" variant="light" color="brand">
-                    {app.icon ? (
-                      <img src={app.icon} alt="" className="h-5 w-5 object-contain" />
-                    ) : (
+                    <AppIcon src={app.iconUrl ?? app.icon} size={20}>
                       <IconAppWindow size={16} />
-                    )}
+                    </AppIcon>
                   </ThemeIcon>
                   <div className="min-w-0 flex-1">
                     <Text size="sm" fw={500} truncate>

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@workspace/database';
+import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { systemLogBuffer } from '../../../core/logger/system-log-buffer';
 import { PinoLogger } from 'nestjs-pino';
 import type { AuthUser } from '../../../common/types/auth-user';
@@ -7,12 +8,18 @@ import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { SETTING_CATEGORIES, SETTING_DEFINITIONS, getSettingDefinition } from './settings.registry';
 
+// 旧开关只保存意向，不能把旧的 true 当成自动删除历史记录的授权。
+function storageKey(key: string) {
+  return key === 'operations.autoCleanupScheduleEnabled' ? 'operations.scheduledCleanupOptIn' : key;
+}
+
 @Injectable()
 export class SettingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly logger: PinoLogger,
+    private readonly authorization: AuthorizationService,
   ) {
     this.logger.setContext(SettingsService.name);
   }
@@ -29,14 +36,14 @@ export class SettingsService {
 
   async getValues(): Promise<Record<string, unknown>> {
     const overrides = await this.prisma.db.systemSetting.findMany({
-      where: { key: { in: SETTING_DEFINITIONS.map((item) => item.key) } },
+      where: { key: { in: SETTING_DEFINITIONS.map((item) => storageKey(item.key)) } },
       select: { key: true, value: true },
     });
     const overrideMap = new Map(overrides.map((item) => [item.key, item.value]));
     const values: Record<string, unknown> = {};
     for (const definition of SETTING_DEFINITIONS) {
-      const candidate = overrideMap.has(definition.key)
-        ? overrideMap.get(definition.key)
+      const candidate = overrideMap.has(storageKey(definition.key))
+        ? overrideMap.get(storageKey(definition.key))
         : definition.defaultValue;
       const parsed = definition.schema.safeParse(candidate);
       if (parsed.success) {
@@ -103,14 +110,20 @@ export class SettingsService {
       });
     }
 
+    if (
+      'operations.autoCleanupScheduleEnabled' in validated ||
+      'security.auditRetentionDays' in validated
+    ) {
+      await this.authorization.assertPermissions(actor.id, ['job:manage']);
+    }
     const before = await this.getValues();
     const result = await this.prisma.db.$transaction(async (tx) => {
       for (const [key, value] of Object.entries(validated)) {
         await tx.systemSetting.upsert({
-          where: { key },
+          where: { key: storageKey(key) },
           update: { value: value as Prisma.InputJsonValue, updatedBy: actor.id },
           create: {
-            key,
+            key: storageKey(key),
             value: value as Prisma.InputJsonValue,
             updatedBy: actor.id,
             description: getSettingDefinition(key)?.description ?? null,

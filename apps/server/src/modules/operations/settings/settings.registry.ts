@@ -92,7 +92,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'security.auditRetentionDays',
     label: '审计日志保留天数',
-    description: '范围 7–3650 天。保存不会删除日志。',
+    description: '手动或定时清理会永久删除超出保留期的审计记录（7–3650 天）。',
     category: '安全与认证',
     inputType: 'number',
     min: 7,
@@ -131,11 +131,11 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
   {
     key: 'operations.autoCleanupScheduleEnabled',
     label: '启用定时维护任务',
-    description: '定时任务尚未接入，仍需手动执行。',
+    description: '每天北京时间 03:00 清理过期会话、验证令牌和超期审计记录。删除后无法恢复。',
     category: '运维与日志',
     inputType: 'boolean',
     schema: z.boolean(),
-    defaultValue: true,
+    defaultValue: false,
     sensitive: false,
     restartRequired: false,
   },

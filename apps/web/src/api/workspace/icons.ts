@@ -1,3 +1,4 @@
+import { allPages } from '@workspace/api-client';
 import { api } from '@/api/client';
 import type { Paginated } from '@/types';
 
@@ -17,10 +18,12 @@ export interface IconsResponse extends Paginated<IconAsset> {
   notice: string;
 }
 
-export function listIcons(params: { search?: string } = {}): Promise<IconsResponse> {
+export function listIcons(
+  params: { search?: string; page?: number; pageSize?: number } = {},
+): Promise<IconsResponse> {
   return api.get('/icons', {
-    page: 1,
-    pageSize: 100,
+    page: params.page ?? 1,
+    pageSize: params.pageSize ?? 100,
     search: params.search || undefined,
   });
 }
@@ -33,4 +36,12 @@ export function uploadIcon(file: File): Promise<IconAsset> {
 
 export function deleteIcon(id: string): Promise<void> {
   return api.delete(`/icons/${id}`);
+}
+
+export function iconCatalog(search = '') {
+  return {
+    queryKey: ['icons', 'catalog', search],
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      allPages((params) => listIcons({ ...params, search }), signal),
+  };
 }

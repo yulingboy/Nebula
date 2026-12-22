@@ -1,4 +1,6 @@
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { SettingsService } from '../settings/settings.service';
 import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { PrismaService } from '../../../core/database/prisma.service';
@@ -12,49 +14,87 @@ export interface JobDefinition {
   trigger: string;
 }
 
-const JOB_DEFINITIONS: JobDefinition[] = [
-  {
-    id: 'cleanup-expired-sessions',
-    name: '清理过期会话',
-    description: '删除数据库中已过期的 Better Auth 会话记录',
-    trigger: '手动触发 / 管理员',
-  },
-];
+export function auditCutoff(now: Date, days: number) {
+  if (!Number.isInteger(days) || days < 7 || days > 3650) throw new Error('审计保留天数无效');
+  return new Date(now.getTime() - days * 86400000);
+}
+
+function definitions(values: Record<string, unknown>): JobDefinition[] {
+  const trigger =
+    values['operations.autoCleanupScheduleEnabled'] === true
+      ? '手动或每天 03:00（北京时间）'
+      : '手动';
+  return [
+    {
+      id: 'cleanup-expired-sessions',
+      name: '清理过期会话',
+      description: '删除已过期的登录会话。',
+      trigger,
+    },
+    {
+      id: 'cleanup-expired-verifications',
+      name: '清理过期验证令牌',
+      description: '删除已过期的验证令牌。',
+      trigger,
+    },
+    {
+      id: 'cleanup-audit-logs',
+      name: '清理审计日志',
+      description: `删除 ${values['security.auditRetentionDays']} 天前的记录。`,
+      trigger,
+    },
+  ];
+}
 
 @Injectable()
 export class JobsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(query: JobQueryDto) {
     const [items, total] = await Promise.all([
       this.prisma.db.jobExecution.findMany({
-        orderBy: { startedAt: 'desc' },
+        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
       this.prisma.db.jobExecution.count(),
     ]);
-    const definitions = await Promise.all(
-      JOB_DEFINITIONS.map(async (definition) => ({
+    const jobs = await Promise.all(
+      definitions(await this.settings.getValues()).map(async (definition) => ({
         ...definition,
         lastExecution: await this.prisma.db.jobExecution.findFirst({
           where: { jobName: definition.id },
-          orderBy: { startedAt: 'desc' },
+          orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
         }),
       })),
     );
     return {
-      definitions,
+      definitions: jobs,
       items,
       pagination: getPagination(query.page, query.pageSize, total),
     };
   }
 
+  @Cron('0 0 3 * * *', { timeZone: 'Asia/Shanghai', waitForCompletion: true })
+  async scheduledCleanup() {
+    const values = await this.settings.getValues();
+    if (values['operations.autoCleanupScheduleEnabled'] !== true) return;
+    const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+    // 每个任务独立记录结果，某一项失败不阻塞其余任务。
+    const jobs = definitions(values);
+    const results = await Promise.allSettled(
+      jobs.map((job) => this.execute(null, job, values, day)),
+    );
+    for (const result of results) if (result.status === 'rejected') throw result.reason;
+  }
+
   async run(actor: AuthUser, jobId: string) {
-    const definition = JOB_DEFINITIONS.find((job) => job.id === jobId);
+    const values = await this.settings.getValues();
+    const definition = definitions(values).find((job) => job.id === jobId);
     if (!definition) {
       throw new NotFoundException({
         statusCode: 404,
@@ -62,39 +102,60 @@ export class JobsService {
         message: '任务不存在',
       });
     }
-    const execution = await this.prisma.db.jobExecution.create({
-      data: { jobName: jobId, status: 'RUNNING' },
+    return this.execute(actor, definition, values);
+  }
+
+  private async execute(
+    actor: AuthUser | null,
+    definition: JobDefinition,
+    values: Record<string, unknown>,
+    day?: string,
+  ) {
+    const jobId = definition.id;
+    // 利用执行表主键在多个 API 实例间抢占当日任务，手动执行仍使用独立 ID。
+    const id = day ? `daily:${day}:${jobId}` : crypto.randomUUID();
+    const claim = await this.prisma.db.jobExecution.createMany({
+      data: [{ id, jobName: jobId, status: 'RUNNING' }],
+      skipDuplicates: true,
     });
+    if (!claim.count) return;
+    const source = actor ? '手动' : '定时';
     try {
       const result = await this.prisma.db.$transaction(async (tx) => {
         const now = new Date();
         let affected = 0;
         if (jobId === 'cleanup-expired-sessions') {
           affected = (await tx.session.deleteMany({ where: { expiresAt: { lt: now } } })).count;
+        } else if (jobId === 'cleanup-expired-verifications') {
+          affected = (await tx.verification.deleteMany({ where: { expiresAt: { lt: now } } }))
+            .count;
+        } else if (jobId === 'cleanup-audit-logs') {
+          const cutoff = auditCutoff(now, Number(values['security.auditRetentionDays']));
+          affected = (await tx.auditLog.deleteMany({ where: { createdAt: { lt: cutoff } } })).count;
         }
-        const summary = `已清理 ${affected} 条过期记录`;
+        const summary = `${source}清理 ${affected} 条记录`;
         await tx.jobExecution.update({
-          where: { id: execution.id },
+          where: { id },
           data: { status: 'SUCCESS', finishedAt: new Date(), resultSummary: summary },
         });
         await this.audit.record(
           {
-            actorId: actor.id,
-            actorName: actor.name,
+            actorId: actor?.id,
+            actorName: actor?.name ?? '系统调度',
             action: 'job.run',
             resourceType: 'JOB',
             resourceId: jobId,
             resourceName: definition.name,
             status: 'SUCCESS',
-            description: '手动触发维护任务',
-            metadata: { executionId: execution.id, affected },
+            description: `${source}触发维护任务`,
+            metadata: { executionId: id, affected },
           },
           tx,
         );
         return { summary, affected };
       });
       return {
-        executionId: execution.id,
+        executionId: id,
         jobId,
         status: 'SUCCESS',
         affected: result.affected,
@@ -103,18 +164,22 @@ export class JobsService {
     } catch (error) {
       const summary = error instanceof Error ? error.message.slice(0, 500) : '未知错误';
       await this.prisma.db.jobExecution.update({
-        where: { id: execution.id },
-        data: { status: 'FAILURE', finishedAt: new Date(), errorSummary: summary },
+        where: { id },
+        data: {
+          status: 'FAILURE',
+          finishedAt: new Date(),
+          errorSummary: `${source}执行失败：${summary}`,
+        },
       });
       await this.audit.recordFailure({
-        actorId: actor.id,
-        actorName: actor.name,
+        actorId: actor?.id,
+        actorName: actor?.name ?? '系统调度',
         action: 'job.run',
         resourceType: 'JOB',
         resourceId: jobId,
         resourceName: definition.name,
-        description: '手动触发维护任务失败',
-        metadata: { executionId: execution.id },
+        description: `${source}触发维护任务失败`,
+        metadata: { executionId: id },
       });
       throw new InternalServerErrorException({
         statusCode: 500,

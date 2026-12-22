@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useRef, useState } from 'react';
 import {
   ActionIcon,
@@ -25,7 +26,7 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { deleteIcon, listIcons, uploadIcon } from '@/api';
+import { deleteIcon, iconCatalog, uploadIcon } from '@/api';
 import { formatBytes, formatDate } from '@/utils/format';
 
 export function IconsPage() {
@@ -34,10 +35,7 @@ export function IconsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchInput, setSearchInput] = useState('');
   const [search] = useDebouncedValue(searchInput, 300);
-  const query = useQuery({
-    queryKey: ['icons', { search }],
-    queryFn: () => listIcons({ search: search || undefined }),
-  });
+  const query = useQuery(iconCatalog(search));
 
   const upload = useMutation({
     mutationFn: (file: File) => uploadIcon(file),
@@ -50,6 +48,7 @@ export function IconsPage() {
     mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['icons'] });
+      await invalidateApps(queryClient);
       notifications.show({ title: '图标已删除', message: '操作已完成', color: 'green' });
     },
   });

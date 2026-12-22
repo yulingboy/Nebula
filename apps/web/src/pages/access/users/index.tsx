@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -66,7 +67,7 @@ export function UsersPage() {
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['users'] });
     await queryClient.invalidateQueries({ queryKey: ['groups'] });
-    await queryClient.invalidateQueries({ queryKey: ['apps'] });
+    await invalidateApps(queryClient);
     await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
   const updateUser = useMutation({

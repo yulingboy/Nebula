@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/common/AppIcon';
 import {
   ActionIcon,
   Anchor,
@@ -52,7 +53,9 @@ export function AppRow({
       style={{ borderTop: index === 0 ? undefined : '1px solid var(--ws-border)' }}
     >
       <ThemeIcon size={40} radius="md" variant="light" color={category?.color ?? 'brand'}>
-        <span className="text-sm font-semibold">{initials(app.name)}</span>
+        <AppIcon src={app.iconUrl ?? app.icon} size={24}>
+          <span className="text-sm font-semibold">{initials(app.name)}</span>
+        </AppIcon>
       </ThemeIcon>
       <div className="min-w-[180px] flex-1">
         <Group gap={6} wrap="nowrap">

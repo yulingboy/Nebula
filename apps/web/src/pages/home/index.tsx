@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppIcon } from '@/components/common/AppIcon';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { NEBULA_BRIDGE_VERSION, NEBULA_HOST_SOURCE, isNebulaAppMessage } from '@workspace/app-sdk';
 import {
   ActionIcon,
@@ -65,11 +66,9 @@ function AppCard({ app, onOpen }: { app: AppItem; onOpen: (app: AppItem) => void
     >
       <Group wrap="nowrap" align="flex-start" gap="md">
         <ThemeIcon size={46} radius="md" variant="light" color={app.category?.color ?? 'brand'}>
-          {app.icon ? (
-            <img src={app.icon} alt="" className="h-7 w-7 object-contain" />
-          ) : (
+          <AppIcon src={app.iconUrl ?? app.icon} size={28}>
             <span className="text-base font-semibold">{initials(app.name)}</span>
-          )}
+          </AppIcon>
         </ThemeIcon>
         <div className="min-w-0 flex-1">
           <Group gap={6} wrap="nowrap">
@@ -315,25 +314,56 @@ export function HomePage() {
   const canBrowse = can('app:list');
   const query = useQuery({
     ...appCatalog,
+    refetchOnWindowFocus: 'always',
     enabled: canBrowse,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
 
-  // 兼容旧版 localStorage，并让 tab 显示最新的中文名称。
-  useEffect(() => {
-    if (query.isPending) return;
-    setOpenTabs((current) => {
-      let changed = false;
-      const next = current.map((tab) => {
-        if (tab.kind !== 'app') return tab;
-        const app = apps.find((item) => item.id === tab.id);
-        if (!app || (tab.slug === app.slug && tab.name === app.name)) return tab;
-        changed = true;
-        return { ...tab, name: app.name, slug: app.slug, icon: app.icon };
+  // 仅用成功加载的授权目录校正本地快照。网络失败时保留已打开的标签。
+  const reconcileTabs = useEffectEvent(() => {
+    const catalog = new Map(apps.map((app) => [app.id, app]));
+    const reset = new Set<string>();
+    const next: WorkspaceTab[] = [];
+    for (const tab of openTabs) {
+      if (tab.kind === 'app-list') {
+        if (canBrowse) next.push(tab);
+        continue;
+      }
+      const app = canBrowse ? catalog.get(tab.id) : undefined;
+      const url = app && safeExternalUrl(app.url);
+      if (!app || !url) {
+        reset.add(tab.id);
+        continue;
+      }
+      const moved = url !== tab.url;
+      if (moved) reset.add(tab.id);
+      next.push({
+        ...tab,
+        name: app.name,
+        slug: app.slug,
+        icon: app.iconUrl ?? app.icon,
+        url,
+        ...(moved ? { path: undefined, pageTitle: undefined } : {}),
       });
-      return changed ? next : current;
-    });
-  }, [apps, query.isPending]);
+    }
+    for (const id of reset) {
+      mountedAppIdsRef.current.delete(id);
+      frameSrcByIdRef.current.delete(id);
+    }
+    if (reset.size)
+      setLoadedAppIds((current) => new Set([...current].filter((id) => !reset.has(id))));
+    setOpenTabs(next);
+  });
+  useEffect(() => {
+    if (!canBrowse || query.isSuccess) reconcileTabs();
+  }, [apps, canBrowse, query.isSuccess]);
+
+  const savedTab = useEffectEvent((slug: string) =>
+    openTabs.find(
+      (tab): tab is Extract<WorkspaceTab, { kind: 'app' }> =>
+        tab.kind === 'app' && tab.slug === slug,
+    ),
+  );
 
   const openApp = useCallback((app: AppItem, initialPath?: string | null) => {
     const url = safeExternalUrl(app.url);
@@ -374,7 +404,7 @@ export function HomePage() {
           kind: 'app',
           url,
           slug: app.slug,
-          icon: app.icon,
+          icon: app.iconUrl ?? app.icon,
           path: path ?? undefined,
         },
       ];
@@ -442,13 +472,23 @@ export function HomePage() {
       return;
     }
     if (query.isPending || query.isError) return;
-    const app = apps.find((item) => item.slug === match.params.slug);
+    const previous = savedTab(match.params.slug);
+    const app = previous
+      ? apps.find((item) => item.id === previous.id)
+      : apps.find((item) => item.slug === match.params.slug);
     if (!app) {
       void navigate('/apps', { replace: true });
       return;
     }
     const splat = match.params['*'] ?? '';
-    const childPath = splat ? `/${splat}${location.search}${location.hash}` : undefined;
+    const moved = previous && previous.url !== safeExternalUrl(app.url);
+    const childPath =
+      !moved && (splat || location.search || location.hash || location.pathname.endsWith('/'))
+        ? normalizeChildPath(app.url, `/${splat}${location.search}${location.hash}`)
+        : undefined;
+    if (moved || app.slug !== match.params.slug) {
+      void navigate(`/apps/${encodeURIComponent(app.slug)}${childPath ?? ''}`, { replace: true });
+    }
     openApp(app, childPath);
   }, [
     apps,
@@ -632,11 +672,9 @@ export function HomePage() {
                   aria-label={`打开 ${tab.name} 标签页`}
                   aria-current={activeTabId === tab.id ? 'page' : undefined}
                 >
-                  {tab.kind === 'app' && tab.icon ? (
-                    <img src={tab.icon} alt="" className="h-4 w-4 object-contain" />
-                  ) : (
+                  <AppIcon src={tab.kind === 'app' && query.isSuccess ? tab.icon : null} size={16}>
                     <IconAppWindow size={15} />
-                  )}
+                  </AppIcon>
                   <span className="max-w-[170px] truncate">{tab.name}</span>
                 </button>
                 <ActionIcon
@@ -656,7 +694,7 @@ export function HomePage() {
       </div>
       {mountedAppTabs.map((tab) => (
         <div
-          key={tab.id}
+          key={JSON.stringify([tab.id, tab.url])}
           className="flex min-h-0 flex-1 flex-col"
           style={{
             display: activeTabId === tab.id && loadedAppIds.has(tab.id) ? 'flex' : 'none',
@@ -728,7 +766,7 @@ export function HomePage() {
                 setFavoritesOnly={setFavoritesOnly}
                 categories={categories}
                 apps={apps}
-                onOpenApp={openApp}
+                onOpenApp={goToApp}
               />
             </section>
           </main>

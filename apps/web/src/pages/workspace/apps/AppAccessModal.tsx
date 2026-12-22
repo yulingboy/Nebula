@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { AccessEditorModal } from '@/components/common/AccessEditorModal';
 import { updateAppAccess } from '@/api';
@@ -14,7 +15,7 @@ export function AppAccessModal({ app, onClose }: { app: AppItem; onClose: () => 
       grants={app.access}
       onSave={async (grants) => {
         await updateAppAccess(app.id, grants);
-        await queryClient.invalidateQueries({ queryKey: ['apps'] });
+        await invalidateApps(queryClient);
         await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       }}
     />

@@ -1,3 +1,4 @@
+import { invalidateApps } from '@/app/query-client';
 import { useState } from 'react';
 import { Button, Group, Modal, Select, Stack, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
@@ -25,7 +26,7 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
     mutationFn: () => transferAppOwner(app.id, ownerId ?? ''),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['apps'] }),
+        invalidateApps(queryClient),
         queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ]);
       notifications.show({ title: '应用所有者已转移', message: '授权立即生效', color: 'green' });

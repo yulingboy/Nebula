@@ -78,7 +78,7 @@ export class IconsService {
     const [items, total] = await Promise.all([
       this.prisma.db.mediaAsset.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
         select: {

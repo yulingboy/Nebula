@@ -39,8 +39,8 @@ function StatusBadge({ status }: { status: JobExecution['status'] }) {
           ? 'blue'
           : 'gray';
   return (
-    <Badge size="xs" variant="light" color={color}>
-      {status}
+    <Badge size="xs" variant="dot" color={color}>
+      {{ SUCCESS: '成功', FAILURE: '失败', PENDING: '等待', RUNNING: '运行中' }[status]}
     </Badge>
   );
 }
@@ -55,8 +55,15 @@ export function JobsPage() {
   });
   const run = useMutation({
     mutationFn: (id: string) => runJob(id),
+    onSettled: async () => {
+      await Promise.all(
+        ['jobs', 'audit-logs', 'sessions'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+    },
     onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: ['jobs'] });
+      setPage(1);
       notifications.show({ title: '任务执行成功', message: result.resultSummary, color: 'green' });
     },
   });
@@ -65,7 +72,7 @@ export function JobsPage() {
     <PageContainer size="wide">
       <PageHeader
         title="任务管理"
-        description="内置维护任务需要手动触发，每次执行都会写入 job_executions 与审计日志。可靠队列（BullMQ）将在按需阶段启用。"
+        description="可手动运行维护任务，或在系统设置中启用每日清理。每次执行都会记录结果。"
       />
       {query.isPending ? (
         <LoadingState label="正在读取任务定义…" />
@@ -73,17 +80,17 @@ export function JobsPage() {
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-5">
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-3 max-h-[52%] overflow-y-auto shrink-0">
             {query.data.definitions.map((job) => (
-              <Paper key={job.id} p="lg">
+              <Paper key={job.id} p="md">
                 <Group align="flex-start" justify="space-between" wrap="nowrap">
                   <Group align="flex-start" wrap="nowrap">
-                    <ThemeIcon variant="light" color="gray" size={38} radius="md">
+                    <ThemeIcon variant="default" color="gray" size={38}>
                       <IconClock size={19} />
                     </ThemeIcon>
                     <div>
                       <Title order={3}>{job.name}</Title>
-                      <Text size="xs" c="dimmed" mt={4}>
+                      <Text size="xs" mt={4}>
                         {job.description}
                       </Text>
                     </div>
@@ -91,18 +98,15 @@ export function JobsPage() {
                   {can('job:manage') ? (
                     <Button
                       size="xs"
-                      variant="light"
+                      variant="default"
                       leftSection={<IconPlayerPlay size={14} />}
+                      disabled={run.isPending}
                       loading={run.isPending && run.variables === job.id}
                       onClick={() =>
                         modals.openConfirmModal({
-                          title: `运行「${job.name}」`,
+                          title: <strong>确认运行「{job.name}」？</strong>,
                           centered: true,
-                          children: (
-                            <Text size="sm">
-                              此操作会立即修改数据库中的过期记录，并写入审计日志。确认继续吗？
-                            </Text>
-                          ),
+                          children: <Text size="sm">{job.description} 操作无法撤销。</Text>,
                           labels: { confirm: '运行任务', cancel: '取消' },
                           onConfirm: () => run.mutate(job.id),
                         })
@@ -112,14 +116,19 @@ export function JobsPage() {
                     </Button>
                   ) : null}
                 </Group>
-                <Text size="xs" c="dimmed" mt="md">
+                <Text size="xs" mt="md">
                   触发方式：{job.trigger}
                 </Text>
-                <Text size="xs" c="dimmed" mt={4}>
+                <Text size="xs" mt={4}>
                   上次执行：
-                  {job.lastExecution
-                    ? `${formatDateTime(job.lastExecution.startedAt)} · ${job.lastExecution.status}`
-                    : '尚无记录'}
+                  {job.lastExecution ? (
+                    <>
+                      {formatDateTime(job.lastExecution.startedAt)}{' '}
+                      <StatusBadge status={job.lastExecution.status} />
+                    </>
+                  ) : (
+                    '尚无记录'
+                  )}
                 </Text>
               </Paper>
             ))}
@@ -127,10 +136,7 @@ export function JobsPage() {
           <section className="flex min-h-0 flex-1 flex-col">
             <SectionTitle title="执行历史" />
             {query.data.items.length === 0 ? (
-              <EmptyState
-                title="还没有任务执行记录"
-                description="管理员手动运行一次任务后会出现在这里。"
-              />
+              <EmptyState title="还没有任务执行记录" description="任务运行后会在这里显示结果。" />
             ) : (
               <TableRegion>
                 <Table miw={720} fz="sm">
@@ -146,14 +152,17 @@ export function JobsPage() {
                   <Table.Tbody>
                     {query.data.items.map((execution) => (
                       <Table.Tr key={execution.id}>
-                        <Table.Td>{execution.jobName}</Table.Td>
+                        <Table.Td>
+                          {query.data.definitions.find((job) => job.id === execution.jobName)
+                            ?.name ?? execution.jobName}
+                        </Table.Td>
                         <Table.Td>
                           <StatusBadge status={execution.status} />
                         </Table.Td>
                         <Table.Td>{formatDateTime(execution.startedAt)}</Table.Td>
                         <Table.Td>{formatDateTime(execution.finishedAt)}</Table.Td>
                         <Table.Td>
-                          <Text size="xs" c={execution.status === 'FAILURE' ? 'red' : 'dimmed'}>
+                          <Text size="xs" c={execution.status === 'FAILURE' ? 'red' : undefined}>
                             {execution.resultSummary || execution.errorSummary || '—'}
                           </Text>
                         </Table.Td>
