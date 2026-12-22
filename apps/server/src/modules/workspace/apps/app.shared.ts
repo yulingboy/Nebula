@@ -50,19 +50,28 @@ export interface AppAccessInfo {
   canManage: boolean;
 }
 
-/** 所有者与 app:manage-all 恒为 MANAGE，其他用户按群组 ACL 的最高级别。 */
+interface AccessTarget {
+  createdById: string;
+  groupAccess: ReadonlyArray<{ groupId: string; level: 'VIEW' | 'EDIT' | 'MANAGE' }>;
+}
+
 export async function getAppAccess(
   authorization: AuthorizationService,
   userId: string,
-  app: {
-    id: string;
-    createdById: string;
-    groupAccess: Array<{ groupId: string; level: 'VIEW' | 'EDIT' | 'MANAGE' }>;
-  },
+  app: AccessTarget,
 ): Promise<AppAccessInfo> {
   const effective = await authorization.getEffectivePermissions(userId);
-  const manageAll = effective.has('app:manage-all');
   const groupIds = new Set(await authorization.getUserGroupIds(userId));
+  return resolveAppAccess(userId, effective.has('app:manage-all'), groupIds, app);
+}
+
+/** 所有者与 app:manage-all 恒为 MANAGE，其他用户按群组 ACL 的最高级别。 */
+export function resolveAppAccess(
+  userId: string,
+  manageAll: boolean,
+  groupIds: ReadonlySet<string>,
+  app: AccessTarget,
+): AppAccessInfo {
   const levels = app.groupAccess
     .filter((grant) => groupIds.has(grant.groupId))
     .map((grant) => grant.level);

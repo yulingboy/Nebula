@@ -75,9 +75,9 @@ docker compose --env-file .env.production up -d --build
 │   │   ├── src/common/         # Decorators、Guard、Filter、DTO
 │   │   ├── src/modules/
 │   │   │   ├── access/         # users、groups、permissions、sessions、setup
-│   │   │   ├── workspace/      # apps、dashboard、icons
+│   │   │   ├── workspace/      # apps、dashboard、icons、home-widgets、search-engines
 │   │   │   └── operations/     # audit、settings、health、jobs
-│   │   └── test/
+│   │   └── src/**/*.test.ts   # 与实现放在一起的 Bun 测试
 │   └── web/                    # React 19 + Vite 7 + React Router 7 + Mantine 9 + Tailwind v4
 │       └── src/
 │           ├── app/            # React 根、主题、Provider、客户端配置
@@ -96,7 +96,7 @@ docker compose --env-file .env.production up -d --build
 │   ├── redis/                  # ioredis 客户端与 key 前缀
 │   ├── permissions/            # 唯一权限目录、内置群组、默认权限
 │   ├── contracts/              # 共享 DTO + OpenAPI 生成脚本 / openapi.d.ts
-│   └── config/                 # 预留（公共 TS 配置目前直接放根目录）
+│   └── api-client/             # 共享 API 客户端
 ├── docker/                     # api.Dockerfile、web.Dockerfile、nginx.conf
 ├── scripts/                    # init-dev-env 等
 ├── docs/architecture.md        # 原始架构设计基准（v1.0）
@@ -139,6 +139,8 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 
 ### 3. 应用、分类、图标
 
+应用列表每页只读取一次有效权限和一次群组成员关系，列表与详情共用访问级别计算逻辑。详见[应用列表性能与回归验证](docs/app-list-verification.md)。
+
 - 应用：服务端分页、搜索、分类过滤、仅收藏过滤；CRUD；所有者/群组 ACL 权限判定；收藏；群组授权编辑。
 - 分类：列表、创建/修改/删除（有应用引用时拒绝删除）。
 - 图标：本地磁盘 + `media_assets` 元数据，真实文件魔数校验（PNG/JPEG/WebP/GIF）、2 MB 上限、拒绝 SVG、随机存储名、通过受认证与权限保护的 `/api/v1/icons/:id/content` 读取；不直接暴露媒体目录。
@@ -149,20 +151,22 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 审计快照经敏感键递归脱敏、日期规范化为 ISO；列表/详情/CSV 导出；导出本身也审计；不提供逐条修改或删除审计记录的接口，超期记录由维护任务统一清理。
 - 系统设置按注册项校验并持久化。管理员可以配置站点信息、登录提示、主题、初始密码长度、应用检查超时、日志保留和维护计划。
 - 健康检查：公开 liveness/readiness；受 `system:read` 保护的详细运行时、延迟、内存信息。
-- 系统日志保存在当前 API 进程内，默认 1000 条，可设为 100–5000 条。调低容量会立即丢弃最旧记录，调高无法恢复已丢弃的记录。日志按游标翻页，重启后清空。
+- 系统日志保存在当前 API 进程内，默认 1000 条，可设为 100–5000 条。调低容量会立即丢弃最旧记录，调高无法恢复已丢弃的记录。查询默认返回 100 条，最多 300 条。将上一页最后一条日志的 ID 作为 `before` 即可获取更早的记录。重启后日志清空。
 - 任务管理支持手动清理过期会话、过期验证令牌和超期审计日志。手动运行需要 `job:manage`，每次执行写入任务历史与审计记录。审计日志默认保留 90 天，可设为 7–3650 天，清理会永久删除早于截止时间的记录。
 - 定时清理默认关闭，旧版预设不会触发删除。具备 `settings:update` 和 `job:manage` 的管理员可以调整保留期，在系统设置的「运维与日志」中启用定时维护。启用后每天北京时间 03:00 执行上述三项任务。共享同一数据库的 API 实例按日期和任务去重。停机期间不补跑，失败后可手动重试。
 - 在应用编辑框中可选择或清除图标，需具备 `icon:read`。删除图标后解除绑定。工作区按应用 ID 恢复标签，名称、图标和英文标识变更会同步，入口地址变化时重置旧子路径并重新加载。
 
 ### 5. 前端
 
-- React Router 7 配置式路由：`routes/config.tsx` 中每条记录同时声明 `path`、页面、菜单标签、图标、权限和菜单分组；路由表与侧栏菜单都从这一份配置派生，不再单独维护菜单路径。页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；12 个菜单入口按权限过滤。
+首页右上角的放大镜打开搜索弹窗，只搜索当前用户可访问的应用，不调用外部搜索引擎。
+
+- React Router 7 配置式路由：`routes/config.tsx` 中每条记录同时声明 `path`、页面、菜单标签、图标、权限和菜单分组；路由表与侧栏菜单都从这一份配置派生，不再单独维护菜单路径。页面代码按业务域集中到 `pages/<domain>/<page>/`（例如 `pages/workspace/dashboard/index.tsx`、`pages/access/users/index.tsx`），每个页面目录入口为 `index.tsx`；13 个菜单入口按权限过滤。
 - 后端 `modules/` 按 `access`（身份与授权）、`workspace`（应用等）、`operations`（审计/设置/运维）三个领域聚合，每个领域有聚合 module；较大的 service 按职责拆分，单文件保持在约 300 行以内（样例数据/类型定义等声明除外）。
 - 固定视口布局：桌面端页面本身不滚动，只有表格/数据区域内部滚动；表格表头在滚动容器内吸顶。≤768px 窄屏回退为主内容区滚动，避免内容被裁切。
 - 三段式 Workspace 侧边栏，可折叠 240px/64px，移动端 Drawer。
 - 顶部：主题切换（浅色/深色/跟随系统）、用户菜单与退出。
 - Mantine 9.9.1 + Tailwind CSS v4（无 Preflight；按 layer 排列 theme/base/mantine/utilities）。
-- 页面：仪表盘、应用、图标、用户、群组、权限（权限点管理）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
+- 页面：仪表盘、应用、图标、小组件、用户、群组、权限（权限点管理）、会话、审计、系统日志、系统状态、任务、系统设置、登录/初始化。
 - 加载、错误、空数据、无权限提示；删除与敏感操作确认；Toast 反馈；请求错误带请求 ID。
 - 图标管理页按权限显示上传/删除；业务按钮按权限隐藏，但真正的授权始终在服务端执行。
 
@@ -180,10 +184,10 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 | 领域     | 端点                                                                                                                                |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | 当前用户 | `GET /users/me`、`GET /users/me/permissions`、`GET /users/:id/permissions`                                                          |
-| 应用     | `GET/POST /apps`、`GET/PATCH/DELETE /apps/:id`、`PUT /apps/:id/access`、`POST/DELETE /apps/:id/favorite`                            |
+| 应用     | `GET/POST /apps`、`GET/PATCH/DELETE /apps/:id`、`PUT /apps/:id/access`、`PUT /apps/:id/owner`、`POST /apps/:id/health-check`、`POST/DELETE /apps/:id/favorite`                            |
 | 分类     | `GET/POST /categories`、`PATCH/DELETE /categories/:id`                                                                              |
 | 图标     | `GET/POST /icons`、`GET /icons/:id/content`、`DELETE /icons/:id`                                                                    |
-| 用户     | `GET/PATCH/DELETE /users`（含 `/users/:id`）                                                                                        |
+| 用户     | `GET/POST /users`、`PATCH /users/me`、`PATCH/DELETE /users/:id`                                                                                        |
 | 群组     | `GET/POST /groups`、`GET/PATCH/DELETE /groups/:id`、`PUT /groups/:id/members`、`PUT /groups/:id/permissions`、`GET /groups/options` |
 | 会话     | `GET /sessions`、`DELETE /sessions/:id`                                                                                             |
 | 审计     | `GET /audit-logs`、`GET /audit-logs/:id`、`GET /audit-logs/export`                                                                  |
@@ -218,7 +222,7 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 状态变更请求的 Origin 校验在 Nest Guard 中对全部 `/api/v1` 路由生效；Better Auth 路由使用其自身 originCheck。
 - `pino` 对 Cookie、Authorization、`x-setup-token`、Set-Cookie 设置 redact；审计脱敏是独立的第二层。
 - 上传文件不信任 MIME 头，按魔数识别，不使用原始文件名作为路径，拒绝 SVG。
-- 应用 URL 只允许 http/https。应用健康检查的服务端出站访问**尚未实现**，因此目前没有可发起 SSRF 的抓取入口。
+- 应用 URL 只允许 HTTP/HTTPS。调用 `POST /api/v1/apps/:id/health-check` 需要 `app:list` 和该应用的访问权。API 会发起 GET 请求，不自动跟随重定向。目前没有出站目标允许列表，部署时应限制 API 的网络访问范围。
 - 生产错误不返回堆栈/连接串；统一错误体带 `requestId`。
 - 权限缓存版本、事务内审计、最后管理员保护。
 
@@ -230,14 +234,14 @@ UI 现状审阅与重构建议见 [docs/ui-review.md](docs/ui-review.md)。
 - 后端基础设施：NestJS、Prisma 7 + `@prisma/adapter-pg`、PostgreSQL 迁移、Redis、Pino、CLS、Throttler+Redis、class-validator、Swagger、统一错误过滤器。
 - 认证与访问控制：初始化、登录/退出、用户、群组、权限、会话、资源 ACL、权限缓存失效、审计。
 - 业务：应用/分类/图标；设置；健康检查；系统日志缓冲；维护任务。
-- 前端：12 个菜单入口、响应式三段式导航、主题与完整管理界面。
+- 前端：13 个菜单入口、响应式三段式导航、主题与完整管理界面。
 - 验证：类型检查、ESLint、单元测试、API/Web 构建、真实浏览器登录与逐页导航、RBAC/ACL 与固定视口滚动检查。
 
 ### 尚未实现 / 后续阶段
 
 | 项目                                         | 当前状态                                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 应用健康检查 / `service-status` 组件         | 未实现；`App.healthCheckConfig` 已预留但无抓取任务与允许列表策略                                             |
+| 应用健康检查 / `service-status` 组件         | 已支持按请求检查应用，尚无定时探测任务与状态组件                                             |
 | 邮箱发送                                     | 当前不发送邮件；邀请功能已移除                                                                               |
 | 密码重置、OAuth、2FA、Better Auth Admin 插件 | 未启用                                                                                                       |
 | 更多系统设置分类 | 邮件、存储和备份恢复尚未接入 |

@@ -12,7 +12,14 @@ import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
 import { SettingsService } from '../../operations/settings/settings.service';
 import type { AppQueryDto, CreateAppDto, TransferAppOwnerDto, UpdateAppDto } from './dto/apps.dto';
-import { appInclude, appNotFound, appSnapshot, getAppAccess, serializeApp } from './app.shared';
+import {
+  appInclude,
+  appNotFound,
+  appSnapshot,
+  getAppAccess,
+  resolveAppAccess,
+  serializeApp,
+} from './app.shared';
 
 @Injectable()
 export class AppsService {
@@ -60,10 +67,9 @@ export class AppsService {
       }),
       this.prisma.db.app.count({ where }),
     ]);
-    const items = await Promise.all(
-      apps.map(async (app) =>
-        serializeApp(app, await getAppAccess(this.authorization, userId, app)),
-      ),
+    const memberships = new Set(groupIds);
+    const items = apps.map((app) =>
+      serializeApp(app, resolveAppAccess(userId, manageAll, memberships, app)),
     );
     return { items, pagination: getPagination(query.page, query.pageSize, total) };
   }

@@ -130,6 +130,22 @@ export interface paths {
         patch: operations["UsersController_update"];
         trace?: never;
     };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SettingsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["SettingsController_update"];
+        trace?: never;
+    };
     "/api/v1/groups": {
         parameters: {
             query?: never;
@@ -328,22 +344,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SettingsController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["SettingsController_update"];
-        trace?: never;
-    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -420,6 +420,23 @@ export interface paths {
         put?: never;
         post: operations["AppsController_favorite"];
         delete: operations["AppsController_unfavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{id}/health-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 执行单次应用健康检查 */
+        post: operations["AppsController_checkHealth"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -553,6 +570,38 @@ export interface paths {
         patch: operations["HomeWidgetsController_update"];
         trace?: never;
     };
+    "/api/v1/search-engines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SearchEnginesController_list"];
+        put?: never;
+        post: operations["SearchEnginesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search-engines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["SearchEnginesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["SearchEnginesController_update"];
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -656,6 +705,7 @@ export interface components {
         CreateUserDto: Record<string, never>;
         UpdateMeDto: Record<string, never>;
         UpdateUserDto: Record<string, never>;
+        UpdateSettingsDto: Record<string, never>;
         CreateGroupDto: Record<string, never>;
         UpdateGroupDto: Record<string, never>;
         SetGroupMembersDto: Record<string, never>;
@@ -663,7 +713,6 @@ export interface components {
         CreateAppPermissionPointDto: Record<string, never>;
         UpdateAppPermissionPointDto: Record<string, never>;
         InitializeSetupDto: Record<string, never>;
-        UpdateSettingsDto: Record<string, never>;
         CreateAppDto: Record<string, never>;
         SetAppAccessDto: Record<string, never>;
         TransferAppOwnerDto: Record<string, never>;
@@ -672,6 +721,8 @@ export interface components {
         UpdateCategoryDto: Record<string, never>;
         CreateHomeWidgetDto: Record<string, never>;
         UpdateHomeWidgetDto: Record<string, never>;
+        CreateSearchEngineDto: Record<string, never>;
+        UpdateSearchEngineDto: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -877,6 +928,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateUserDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SettingsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SettingsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettingsDto"];
             };
         };
         responses: {
@@ -1204,44 +1293,6 @@ export interface operations {
             };
         };
     };
-    SettingsController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SettingsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateSettingsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     DashboardController_overview: {
         parameters: {
             query?: never;
@@ -1374,6 +1425,25 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AppsController_checkHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1674,6 +1744,86 @@ export interface operations {
             };
         };
     };
+    SearchEnginesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SearchEnginesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSearchEngineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SearchEnginesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SearchEnginesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSearchEngineDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     HealthController_live: {
         parameters: {
             query?: never;
@@ -1727,7 +1877,13 @@ export interface operations {
     };
     SystemLogsController_logs: {
         parameters: {
-            query?: never;
+            query?: {
+                level?: "trace" | "debug" | "info" | "warn" | "error" | "fatal";
+                search?: string;
+                limit?: number;
+                /** @description 仅返回 ID 小于该游标的日志 */
+                before?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

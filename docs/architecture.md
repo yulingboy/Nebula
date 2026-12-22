@@ -16,6 +16,8 @@
 > 包括相关前端页面、后端模块、Prisma 模型、权限目录与迁移；权限目录调整为 24 项、
 > 7 个分组。下文涉及这些功能的设计仅保留为历史讨论记录。
 
+> **实施更新（2026-12-22）**　后台现有 13 个菜单入口，包括小组件管理。首页右上角搜索弹窗仅搜索可访问的应用。当前功能边界见 [README](../README.md)，菜单以 [路由配置](../apps/web/src/routes/config.tsx) 为准。
+
 ## 目录
 
 - [1. 项目定位](#1-项目定位)
@@ -263,9 +265,8 @@ Workspace
 ├── 工作空间
 │   ├── 仪表盘
 │   ├── 应用管理
-│   ├── 组件管理
-│   ├── 服务集成
-│   └── 图标管理
+│   ├── 图标管理
+│   └── 小组件
 │
 ├── 访问控制
 │   ├── 用户管理
@@ -287,6 +288,7 @@ Workspace
 | 工作空间 | 后台概览 | `/admin` | DashboardModule | IconLayoutDashboard |
 | | 应用管理 | `/admin/apps` | AppsModule | IconAppWindow |
 | | 图标管理 | `/admin/icons` | IconsModule | IconPhoto |
+| | 小组件 | `/admin/widgets` | HomeWidgetsModule | IconLayoutGrid |
 | 访问控制 | 用户管理 | `/admin/users` | UsersModule | IconUsers |
 | | 群组管理 | `/admin/groups` | GroupsModule | IconHierarchy |
 | | 权限管理 | `/admin/permissions` | AuthorizationModule | IconKey |
