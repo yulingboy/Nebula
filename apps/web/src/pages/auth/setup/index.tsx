@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   Alert,
@@ -32,7 +33,7 @@ export function SetupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState<{ email: string } | null>(null);
   const statusQuery = useQuery({
-    queryKey: ['setup-status'],
+    queryKey: keys.setup,
     queryFn: getSetupStatus,
     staleTime: 0,
   });

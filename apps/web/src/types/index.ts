@@ -58,15 +58,27 @@ export interface GroupDetail extends GroupSummary {
   updatedAt: string;
 }
 
+export type GroupListItem = Omit<
+  GroupDetail,
+  'memberVersion' | 'permissionVersion' | 'permissions' | 'members' | 'counts'
+> & {
+  counts: { members: number; permissions: number; appAccess: number };
+};
 export interface GroupsResponse {
-  items: GroupDetail[];
+  items: GroupListItem[];
 }
 
 export interface AccessGrantWithGroup extends AccessGrant {
   group: GroupSummary;
 }
 
+export type CatalogApp = Pick<
+  AppItem,
+  'id' | 'name' | 'slug' | 'description' | 'url' | 'icon' | 'iconUrl' | 'category' | 'isFavorite'
+>;
+
 export interface AppItem {
+  iconName?: string | null;
   id: string;
   name: string;
   slug: string;

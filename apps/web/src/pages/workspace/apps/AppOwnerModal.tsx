@@ -1,39 +1,31 @@
+import { keys } from '@/app/query-keys';
 import { invalidateApps } from '@/app/query-client';
 import { useState } from 'react';
 import { Button, Group, Modal, Select, Stack, Text } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
+import { useRemoteOptions } from '@/hooks/use-remote-options';
 import { notifications } from '@mantine/notifications';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '@workspace/api-client';
-import { listUsers, transferAppOwner } from '@/api';
+import { userOptions, transferAppOwner } from '@/api';
 import type { AppItem } from '@/types';
 
 export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [debouncedSearch] = useDebouncedValue(search, 250);
-  const [ownerId, setOwnerId] = useState<string | null>(null);
-  const usersQuery = useQuery({
-    queryKey: ['users', 'app-owner', debouncedSearch],
-    queryFn: () =>
-      listUsers({
-        page: 1,
-        pageSize: 20,
-        search: debouncedSearch || undefined,
-      }),
-  });
+  const [owner, setOwner] = useState<{ value: string; label: string } | null>(null);
+  const ownerId = owner?.value;
+  const users = useRemoteOptions([...keys.users, 'active'], true, (params, signal) =>
+    userOptions({ ...params, status: 'active' }, signal),
+  );
+  const usersQuery = users.query;
   const mutation = useMutation({
     mutationFn: () => transferAppOwner(app.id, ownerId ?? ''),
     onSuccess: async () => {
-      await Promise.all([
-        invalidateApps(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
-      ]);
+      await invalidateApps(queryClient);
       notifications.show({ title: '应用所有者已转移', message: '授权立即生效', color: 'green' });
       onClose();
     },
   });
-  const candidates = (usersQuery.data?.items ?? [])
+  const candidates = users.items
     .filter((user) => !user.disabledAt && user.id !== app.createdById)
     .map((user) => ({ value: user.id, label: `${user.name} · ${user.email}` }));
 
@@ -46,19 +38,22 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
             {app.ownerName}
           </Text>
         </Text>
-        <Text size="xs" c="dimmed">
+        <Text size="xs">
           转移后新所有者获得完整管理权限；原所有者仍保留已有的群组授权。只有全局管理员可以执行此操作。
         </Text>
         <Select
           label="新所有者"
           placeholder="输入姓名或邮箱搜索用户"
-          data={candidates}
-          value={ownerId}
-          onChange={setOwnerId}
-          searchValue={search}
-          onSearchChange={setSearch}
+          data={
+            owner && !candidates.some((item) => item.value === owner.value)
+              ? [owner, ...candidates]
+              : candidates
+          }
+          value={ownerId ?? null}
+          onChange={(_, option) => setOwner(option)}
+          {...users.options}
+          onDropdownClose={users.reset}
           searchable
-          loading={usersQuery.isFetching}
           nothingFoundMessage="没有匹配的可用用户"
         />
         {usersQuery.isError ? (
@@ -67,12 +62,12 @@ export function AppOwnerModal({ app, onClose }: { app: AppItem; onClose: () => v
           </Text>
         ) : null}
         <Group justify="flex-end" mt="sm">
-          <Button variant="subtle" color="gray" onClick={onClose}>
+          <Button variant="default" color="gray" onClick={onClose}>
             取消
           </Button>
           <Button
             loading={mutation.isPending}
-            disabled={!ownerId || usersQuery.isFetching}
+            disabled={!ownerId}
             onClick={() => mutation.mutate()}
           >
             确认转移

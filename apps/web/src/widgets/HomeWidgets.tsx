@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useEffect, useState } from 'react';
 import { ActionIcon, Button, Group, Paper, Text, ThemeIcon, Title } from '@mantine/core';
 import {
@@ -140,7 +141,7 @@ function QuickLinksWidget({ widget }: { widget: HomeWidgetItem }) {
 }
 
 function SystemOverviewWidget() {
-  const query = useQuery({ queryKey: ['dashboard'], queryFn: getDashboard });
+  const query = useQuery({ queryKey: keys.dashboard, queryFn: getDashboard });
   if (query.isPending) return <Text size="sm">正在读取…</Text>;
   if (query.isError)
     return (
@@ -205,7 +206,7 @@ export function HomeWidgetsSection() {
   const can = useCan();
   const me = useMe();
   const canManage = can('settings:update');
-  const query = useQuery({ queryKey: ['home-widgets'], queryFn: listHomeWidgets });
+  const query = useQuery({ queryKey: keys.widgets, queryFn: listHomeWidgets });
   const layoutStorageKey = `workspace-home-widget-layout:${me.user.id}`;
   const [editing, setEditing] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
@@ -25,7 +26,7 @@ export function LoginPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const setupQuery = useQuery({
-    queryKey: ['setup-status'],
+    queryKey: keys.setup,
     queryFn: getSetupStatus,
     staleTime: 0,
   });

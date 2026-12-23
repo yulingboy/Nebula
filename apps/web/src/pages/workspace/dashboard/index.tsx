@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { AppIcon } from '@/components/common/AppIcon';
 import { Anchor, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { IconAppWindow, IconArrowUpRight, IconPlus, IconStarFilled } from '@tabler/icons-react';
@@ -29,11 +30,11 @@ export function DashboardPage() {
   const can = useCan();
 
   const dashboardQuery = useQuery({
-    queryKey: ['dashboard'],
+    queryKey: keys.dashboard,
     queryFn: getDashboard,
   });
   const appsQuery = useQuery({
-    queryKey: ['apps', { page: 1, pageSize: 6 }],
+    queryKey: [...keys.apps, { page: 1, pageSize: 6 }],
     queryFn: () => listApps({ page: 1, pageSize: 6 }),
     enabled: can('app:list'),
   });

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { Badge, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '@/components/common/ui';
@@ -36,7 +37,7 @@ export function AuditDetailDrawer({
   onClose: () => void;
 }) {
   const detailQuery = useQuery({
-    queryKey: ['audit-log', selectedId],
+    queryKey: keys.auditDetail(selectedId),
     queryFn: () => getAuditLog(selectedId ?? ''),
     enabled: Boolean(selectedId),
   });

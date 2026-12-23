@@ -30,7 +30,7 @@ export class AppsService {
     private readonly settings: SettingsService,
   ) {}
 
-  async list(userId: string, query: AppQueryDto) {
+  private async visibility(userId: string) {
     const effective = await this.authorization.getEffectivePermissions(userId);
     const manageAll = effective.has('app:manage-all');
     const groupIds = await this.authorization.getUserGroupIds(userId);
@@ -41,6 +41,37 @@ export class AppsService {
         { groupAccess: { some: { groupId: { in: groupIds } } } },
       ];
     }
+    return { where, manageAll, groupIds };
+  }
+
+  async catalog(userId: string) {
+    const { where } = await this.visibility(userId);
+    const rows = await this.prisma.db.app.findMany({
+      where,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        url: true,
+        icon: true,
+        iconId: true,
+        category: { select: { id: true, name: true, color: true } },
+        favorites: { where: { userId }, select: { userId: true }, take: 1 },
+      },
+    });
+    return {
+      items: rows.map(({ favorites, iconId, ...app }) => ({
+        ...app,
+        iconUrl: iconId ? `/api/v1/icons/${iconId}/content` : app.icon,
+        isFavorite: favorites.length > 0,
+      })),
+    };
+  }
+
+  async list(userId: string, query: AppQueryDto) {
+    const { where, manageAll, groupIds } = await this.visibility(userId);
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.search) {
       where.AND = [

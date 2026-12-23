@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useEffect, useState } from 'react';
 import {
   Avatar,
@@ -33,10 +34,10 @@ export function AvatarPickerModal({ opened, onClose }: { opened: boolean; onClos
   const save = useMutation({
     mutationFn: (image: string | null) => updateMyAvatar(image),
     onSuccess: async (result) => {
-      queryClient.setQueryData<MeResponse>(['me'], (current) =>
+      queryClient.setQueryData<MeResponse>(keys.me, (current) =>
         current ? { ...current, user: { ...current.user, image: result.image } } : current,
       );
-      await queryClient.invalidateQueries({ queryKey: ['users'] });
+      await queryClient.invalidateQueries({ queryKey: keys.users });
       notifications.show({
         title: result.image ? '头像已更新' : '已恢复默认头像',
         message: result.image ? '新头像已应用到全局' : '将按账号随机选用默认头像',

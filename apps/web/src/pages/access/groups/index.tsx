@@ -1,8 +1,10 @@
-import { invalidateApps } from '@/app/query-client';
-import { ApiError, allPages } from '@workspace/api-client';
+import { keys } from '@/app/query-keys';
+import { useRemoteOptions } from '@/hooks/use-remote-options';
+import { invalidateMembership } from '@/app/query-client';
+import { ApiError } from '@workspace/api-client';
 import { memberChanges, rebaseDraft, type AccessDraft } from './draft';
 import { useMemo, useState, type SetStateAction } from 'react';
-import { Alert, Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
+import { Alert, Drawer, Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconHierarchy, IconPlus, IconShieldLock, IconUsers } from '@tabler/icons-react';
@@ -22,11 +24,12 @@ import {
   deleteGroup as deleteGroupRequest,
   listGroups,
   listPermissions,
-  listUsers,
+  userOptions,
+  getGroup,
   updateGroupMembers,
   updateGroupPermissions,
 } from '@/api';
-import type { GroupDetail, PermissionDefinitionDto } from '@/types';
+import type { GroupMember, GroupDetail, PermissionDefinitionDto } from '@/types';
 import { groupPermissionCatalog } from '@/utils/permission-groups';
 
 export function GroupsPage() {
@@ -38,6 +41,8 @@ export function GroupsPage() {
   const [members, setMembers] = useState<AccessDraft | null>(null);
   const [permissions, setPermissions] = useState<AccessDraft | null>(null);
   function selectGroup(id: string | null) {
+    users.reset();
+    setPinned([]);
     setSelectedId(id);
     setMembers(null);
     setPermissions(null);
@@ -47,24 +52,42 @@ export function GroupsPage() {
   const [editingGroup, setEditingGroup] = useState<GroupDetail | null>(null);
 
   const groupsQuery = useQuery({
-    queryKey: ['groups'],
+    queryKey: keys.groupList,
     queryFn: listGroups,
   });
   const groups = groupsQuery.data?.items ?? [];
-  const selectedGroup = groups.find((group) => group.id === selectedId) ?? null;
-  const usersQuery = useQuery({
-    queryKey: ['users', 'group-editor'],
-    queryFn: ({ signal }) => allPages(listUsers, signal),
-    enabled:
-      !!selectedGroup &&
+  const detail = useQuery({
+    queryKey: keys.groupDetail(selectedId),
+    queryFn: ({ signal }) => getGroup(selectedId!, signal),
+    enabled: !!selectedId,
+  });
+  const selectedGroup = detail.data ?? null;
+  const [pinned, setPinned] = useState<GroupMember[]>([]);
+  const users = useRemoteOptions(
+    keys.users,
+    !!selectedGroup &&
+      tab === 'members' &&
       selectedGroup.systemKey !== 'guests' &&
       can('group:assign-members') &&
       can('user:read'),
-  });
+    userOptions,
+  );
+  const usersQuery = users.query;
+  const candidates = useMemo(
+    () => [
+      ...new Map(
+        [...pinned, ...(selectedGroup?.members ?? []), ...users.items].map((user) => [
+          user.id,
+          user,
+        ]),
+      ).values(),
+    ],
+    [pinned, selectedGroup, users.items],
+  );
   const permissionsQuery = useQuery({
-    queryKey: ['permissions'],
+    queryKey: keys.permissions,
     queryFn: listPermissions,
-    enabled: can('permission:read'),
+    enabled: !!selectedGroup && tab === 'permissions' && can('permission:read'),
   });
 
   const memberIds = members?.ids ?? selectedGroup?.members.map((m) => m.id) ?? [];
@@ -88,12 +111,7 @@ export function GroupsPage() {
       ? selectedGroup.members.map((item) => item.id)
       : selectedGroup.permissions;
     const { added, removed } = memberChanges(draft.original, latest);
-    const names = new Map(
-      [...selectedGroup.members, ...(usersQuery.data?.items ?? [])].map((user) => [
-        user.id,
-        user.name,
-      ]),
-    );
+    const names = new Map(candidates.map((user) => [user.id, user.name]));
     const describe = (ids: string[]) =>
       ids.map((id) => (isMembers ? (names.get(id) ?? id) : id)).join('、');
     return (
@@ -127,14 +145,7 @@ export function GroupsPage() {
     () => groupPermissionCatalog(permissionItems),
     [permissionItems],
   );
-  const refreshAll = async () => {
-    await invalidateApps(queryClient);
-    await queryClient.invalidateQueries({ queryKey: ['users'] });
-    await queryClient.invalidateQueries({ queryKey: ['groups'] });
-    await queryClient.invalidateQueries({ queryKey: ['me'] });
-    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-    await queryClient.invalidateQueries({ queryKey: ['group-options'] });
-  };
+  const refreshAll = () => invalidateMembership(queryClient);
 
   const openCreate = () => {
     setEditingGroup(null);
@@ -147,7 +158,7 @@ export function GroupsPage() {
 
   async function handleConflict(error: Error) {
     if (error instanceof ApiError && error.status === 409) {
-      const result = await groupsQuery.refetch();
+      const result = await detail.refetch();
       if (result.isError)
         notifications.show({
           color: 'red',
@@ -202,8 +213,9 @@ export function GroupsPage() {
       onConfirm: async () => {
         try {
           await deleteGroupRequest(group.id);
-          await refreshAll();
           selectGroup(null);
+          queryClient.removeQueries({ queryKey: keys.groupDetail(group.id) });
+          await refreshAll();
           notifications.show({ title: '群组已删除', message: '操作已完成', color: 'green' });
         } catch {
           // API 客户端已统一提示错误。
@@ -277,13 +289,13 @@ export function GroupsPage() {
                 <Group gap="lg" mt="sm">
                   <Text size="xs">
                     <Text span fw={600} c="var(--mantine-color-text)">
-                      {group.members.length}
+                      {group.counts.members}
                     </Text>{' '}
                     位成员
                   </Text>
                   <Text size="xs">
                     <Text span fw={600} c="var(--mantine-color-text)">
-                      {group.permissions.length}
+                      {group.counts.permissions}
                     </Text>{' '}
                     项权限
                   </Text>
@@ -300,6 +312,21 @@ export function GroupsPage() {
         )}
       </ScrollRegion>
 
+      {selectedId && !selectedGroup && (
+        <Drawer
+          opened
+          position="right"
+          size={780}
+          onClose={() => selectGroup(null)}
+          title="群组详情"
+        >
+          {detail.isError ? (
+            <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+          ) : (
+            <LoadingState label="正在加载群组详情…" />
+          )}
+        </Drawer>
+      )}
       <GroupDetailDrawer
         group={selectedGroup}
         tab={tab}
@@ -307,6 +334,8 @@ export function GroupsPage() {
         memberIds={memberIds}
         setMemberIds={(ids) => {
           if (!selectedGroup) return;
+          const selected = new Set(ids);
+          setPinned(candidates.filter((user) => selected.has(user.id)));
           setMembers({
             ids,
             original: members?.original ?? selectedGroup.members.map((m) => m.id),
@@ -314,21 +343,35 @@ export function GroupsPage() {
           });
         }}
         memberConflict={conflictNotice('members')}
-        permissionConflict={conflictNotice('permissions')}
+        permissionConflict={
+          can('permission:read') && permissionsQuery.isError ? (
+            <ErrorState
+              error={permissionsQuery.error}
+              onRetry={() => void permissionsQuery.refetch()}
+            />
+          ) : can('permission:read') && permissionsQuery.isPending ? (
+            <LoadingState label="正在加载权限…" />
+          ) : (
+            conflictNotice('permissions')
+          )
+        }
         membersChanged={!!members}
         permissionsChanged={!!permissions}
         canReadUsers={can('user:read')}
         retryUsers={() => void usersQuery.refetch()}
         permissionIds={permissionIds}
         setPermissionIds={setPermissionIds}
-        users={usersQuery.data?.items ?? []}
+        users={candidates}
+        userSearch={users.options}
         usersPending={usersQuery.isPending}
         usersError={usersQuery.isError}
         permissionGroups={permissionGroups}
         isMember={me.groups.some((group) => group.id === selectedGroup?.id)}
         canManage={can('group:manage')}
         canAssignMembers={can('group:assign-members')}
-        canAssignPermissions={can('group:assign-permissions')}
+        canAssignPermissions={
+          can('group:assign-permissions') && (!can('permission:read') || permissionsQuery.isSuccess)
+        }
         savingMembers={saveMembers.isPending}
         savingPermissions={savePermissions.isPending}
         onSaveMembers={() => saveMembers.mutate()}

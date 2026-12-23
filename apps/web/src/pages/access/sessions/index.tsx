@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -38,7 +39,7 @@ export function SessionsPage() {
   const [page, setPage] = useState(1);
 
   const query = useQuery({
-    queryKey: ['sessions', { page, search, active }],
+    queryKey: [...keys.sessions, { page, search, active }],
     queryFn: () =>
       listSessions({
         page,
@@ -51,7 +52,7 @@ export function SessionsPage() {
   const revoke = useMutation({
     mutationFn: (session: SessionItem) => revokeSession(session.id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      await queryClient.invalidateQueries({ queryKey: keys.sessions });
       notifications.show({
         title: '会话已撤销',
         message: '该用户需要使用新的登录流程重新认证',

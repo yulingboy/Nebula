@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -37,7 +38,7 @@ export function AccessEditorModal({
   const [levels, setLevels] = useState<Record<string, Level | null>>({});
   const [saving, setSaving] = useState(false);
   const groupsQuery = useQuery({
-    queryKey: ['group-options'],
+    queryKey: keys.groupOptions,
     queryFn: listGroupOptions,
     enabled: opened,
     staleTime: 60_000,

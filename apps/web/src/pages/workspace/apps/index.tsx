@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { invalidateApps } from '@/app/query-client';
 import { useMemo, useState } from 'react';
 import {
@@ -48,7 +49,7 @@ export function AppsPage() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const listQuery = useQuery({
-    queryKey: ['apps', { page, search, categoryId, favoritesOnly }],
+    queryKey: [...keys.apps, { page, search, categoryId, favoritesOnly }],
     queryFn: () =>
       listApps({
         page,
@@ -60,14 +61,11 @@ export function AppsPage() {
     placeholderData: keepPreviousData,
   });
   const categoriesQuery = useQuery({
-    queryKey: ['categories'],
+    queryKey: keys.categories,
     queryFn: listCategories,
   });
 
-  const refreshApps = async () => {
-    await invalidateApps(queryClient);
-    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-  };
+  const refreshApps = () => invalidateApps(queryClient);
 
   const favoriteMutation = useMutation({
     mutationFn: (app: AppItem) => setAppFavorite(app.id, !app.isFavorite),

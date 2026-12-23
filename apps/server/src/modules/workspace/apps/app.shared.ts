@@ -29,6 +29,7 @@ export function appSnapshot(app: {
 /** 应用读模型统一 include；favorite 状态按当前用户过滤。 */
 export function appInclude(userId: string) {
   return {
+    iconAsset: { select: { originalName: true } },
     createdBy: { select: { name: true } },
     category: { select: { id: true, name: true, color: true } },
     groupAccess: {
@@ -100,6 +101,7 @@ export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
     url: app.url,
     icon: app.icon,
     iconId: app.iconId,
+    iconName: app.iconAsset?.originalName ?? null,
     iconUrl: app.iconId ? `/api/v1/icons/${app.iconId}/content` : app.icon,
     healthCheckConfig: app.healthCheckConfig ?? null,
     categoryId: app.categoryId,

@@ -28,6 +28,13 @@ export class AppsController {
     return this.apps.list(user.id, query);
   }
 
+  @Get('catalog')
+  @RequirePermissions('app:list')
+  @ApiOperation({ summary: '当前用户可见的轻量应用目录' })
+  catalog(@CurrentUser() user: AuthUser) {
+    return this.apps.catalog(user.id);
+  }
+
   @Post()
   @RequirePermissions('app:create')
   create(@CurrentUser() actor: AuthUser, @Body() input: CreateAppDto) {

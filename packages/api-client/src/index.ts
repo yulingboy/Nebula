@@ -59,7 +59,7 @@ export interface ApiClientOptions {
 
 export interface ApiClient {
   request<T>(path: string, init?: RequestInit): Promise<T>;
-  get<T>(path: string, params?: object): Promise<T>;
+  get<T>(path: string, params?: object, signal?: AbortSignal): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   put<T>(path: string, body?: unknown): Promise<T>;
@@ -140,7 +140,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     return payload as T;
   };
 
-  const get = <T>(path: string, params?: object) => request<T>(`${path}${queryString(params)}`);
+  const get = <T>(path: string, params?: object, signal?: AbortSignal) =>
+    request<T>(`${path}${queryString(params)}`, { signal });
 
   const post = <T>(path: string, body?: unknown) =>
     request<T>(path, {

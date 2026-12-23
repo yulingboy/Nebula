@@ -48,6 +48,12 @@ bun run dev                      # API :3000 + Web :5173 + Demo :4179
 
 Swagger 在开发环境位于 <http://localhost:3000/api/docs>；生产环境默认不暴露（仅 `SWAGGER_ENABLED=true` 时开启）。
 
+### Web 加载与构建检查
+
+群组列表 `GET /api/v1/groups` 仅返回摘要和数量。成员、权限和版本从 `GET /api/v1/groups/:id` 读取。用户选择器使用 `GET /api/v1/users/options` 分页搜索，图标选择器按需请求图标列表。首页和快捷搜索共享 `GET /api/v1/apps/catalog` 返回的完整可见目录，30 秒内复用缓存，应用变更后主动失效。升级时请同步部署 API 与 Web。
+
+Web 构建固定使用生产模式。运行 `bun run build` 后执行 `bun scripts/check-web-bundle.ts`，按 Vite 清单递归统计入口和静态依赖的 Gzip 大小，排除按需加载的路由及弹窗。基准提交 `1d2ecea` 在生产模式下约为 297 KB，拆包后约为 206 KB。CI 上限为 250,000 字节。
+
 ### 集成测试与接口契约
 
 CI 在临时 PostgreSQL 和 Redis 上运行集成测试。要在本地复现，请先为一次性测试库应用迁移和种子数据，再将 `INTEGRATION_DATABASE_URL` 和 `INTEGRATION_REDIS_URL` 指向这两个独立服务并运行 `bun run check`。缺少任一变量时跳过集成测试。测试会实际执行清理任务，请勿连接业务数据库。

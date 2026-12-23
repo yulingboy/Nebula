@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -59,8 +60,8 @@ function widgetSummary(widget: HomeWidgetItem): string {
 export function HomeWidgetsPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<HomeWidgetItem | null | undefined>(undefined);
-  const query = useQuery({ queryKey: ['home-widgets'], queryFn: listHomeWidgets });
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['home-widgets'] });
+  const query = useQuery({ queryKey: keys.widgets, queryFn: listHomeWidgets });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: keys.widgets });
 
   const toggle = useMutation({
     mutationFn: (widget: HomeWidgetItem) =>

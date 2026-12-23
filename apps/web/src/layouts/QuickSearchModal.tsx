@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { appCatalog } from '@/api/workspace/app-catalog';
 import { useCan } from '@/hooks/use-me';
 import { safeExternalUrl } from '@/utils/format';
-import type { AppItem } from '@/types';
+import type { CatalogApp } from '@/types';
 
 export function QuickSearchModal({
   opened,
@@ -15,14 +15,13 @@ export function QuickSearchModal({
 }: {
   opened: boolean;
   onClose: () => void;
-  onOpenApp?: (app: AppItem) => void;
+  onOpenApp?: (app: CatalogApp) => void;
 }) {
   const can = useCan();
   const [search, setSearch] = useState('');
   const appsQuery = useQuery({
     ...appCatalog,
     enabled: opened && can('app:list'),
-    staleTime: 30_000,
   });
 
   useEffect(() => {

@@ -31,26 +31,10 @@ export class GroupsService {
 
   async list() {
     const groups = await this.prisma.db.group.findMany({
-      include: groupInclude,
+      include: { _count: { select: { members: true, permissions: true, appAccess: true } } },
       orderBy: [{ type: 'asc' }, { name: 'asc' }],
     });
-    return {
-      items: groups.map((group) => ({
-        id: group.id,
-        name: group.name,
-        systemKey: group.systemKey,
-        description: group.description,
-        color: group.color,
-        type: group.type,
-        permissions: group.permissions.map((item) => item.permission),
-        members: group.members.map((membership) => membership.user),
-        memberVersion: accessVersion(group.members.map((m) => m.userId)),
-        permissionVersion: accessVersion(group.permissions.map((p) => p.permission)),
-        counts: group._count,
-        createdAt: group.createdAt,
-        updatedAt: group.updatedAt,
-      })),
-    };
+    return { items: groups.map(({ _count, ...group }) => ({ ...group, counts: _count })) };
   }
 
   async options() {
@@ -65,7 +49,17 @@ export class GroupsService {
     const group = await this.prisma.db.group.findUnique({ where: { id }, include: groupInclude });
     if (!group) throw this.notFound();
     return {
-      ...group,
+      id: group.id,
+      name: group.name,
+      systemKey: group.systemKey,
+      type: group.type,
+      description: group.description,
+      color: group.color,
+      createdAt: group.createdAt,
+      updatedAt: group.updatedAt,
+      counts: group._count,
+      members: group.members.map((m) => m.user),
+      permissions: group.permissions.map((p) => p.permission),
       memberVersion: accessVersion(group.members.map((m) => m.userId)),
       permissionVersion: accessVersion(group.permissions.map((p) => p.permission)),
     };

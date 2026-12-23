@@ -1,10 +1,13 @@
+import { useState } from 'react';
+import { keys } from '@/app/query-keys';
+import { useRemoteOptions } from '@/hooks/use-remote-options';
 import { invalidateApps } from '@/app/query-client';
 import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCan } from '@/hooks/use-me';
-import { createApp, iconCatalog, updateApp } from '@/api';
+import { createApp, listIcons, updateApp } from '@/api';
 import type { AppItem, CategoryItem } from '@/types';
 
 type AppFormValues = {
@@ -32,7 +35,15 @@ export function AppFormModal({
   const queryClient = useQueryClient();
   const can = useCan();
   const readIcons = can('icon:read');
-  const icons = useQuery({ ...iconCatalog(), enabled: readIcons });
+  const [opened, setOpened] = useState(false);
+  const icons = useRemoteOptions(keys.icons, readIcons && opened, listIcons);
+  const [selectedIcon, setSelectedIcon] = useState(
+    editing?.iconId ? { value: editing.iconId, label: editing.iconName ?? '当前图标' } : null,
+  );
+  const choices = new Map(
+    icons.items.map((asset) => [asset.id, { value: asset.id, label: asset.originalName }]),
+  );
+  if (selectedIcon) choices.set(selectedIcon.value, selectedIcon);
   const form = useForm<AppFormValues>({
     initialValues: {
       iconId: editing?.iconId ?? null,
@@ -79,7 +90,6 @@ export function AppFormModal({
     },
     onSuccess: async () => {
       await invalidateApps(queryClient);
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       notifications.show({
         title: editing ? '应用已更新' : '应用已创建',
         message: editing ? '修改已保存' : '现在可以在仪表盘快捷入口中看到它',
@@ -139,14 +149,14 @@ export function AppFormModal({
               clearable
               placeholder="使用默认图标"
               nothingFoundMessage="没有可选图标，请先在图标管理中上传"
-              disabled={icons.isPending || icons.isError}
-              error={icons.isError ? '无法读取图标，保存时将保留原图标' : undefined}
-              data={
-                icons.data?.items.map((asset) => ({
-                  value: asset.id,
-                  label: asset.originalName,
-                })) ?? []
-              }
+              {...icons.options}
+              onDropdownOpen={() => setOpened(true)}
+              onDropdownClose={() => {
+                setOpened(false);
+                icons.reset();
+              }}
+              error={icons.query.isError ? '无法读取图标，请重新打开列表重试' : undefined}
+              data={[...choices.values()]}
               leftSection={
                 form.values.iconId ? (
                   <img
@@ -172,6 +182,10 @@ export function AppFormModal({
                 </Group>
               )}
               {...form.getInputProps('iconId')}
+              onChange={(id, option) => {
+                form.setFieldValue('iconId', id);
+                setSelectedIcon(option);
+              }}
             />
           )}
           <Group justify="flex-end" mt="sm">

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useEffect, type ReactNode } from 'react';
 import { Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
@@ -15,7 +16,7 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   const statusQuery = useQuery({
-    queryKey: ['setup-status'],
+    queryKey: keys.setup,
     queryFn: getSetupStatus,
     staleTime: 0,
   });

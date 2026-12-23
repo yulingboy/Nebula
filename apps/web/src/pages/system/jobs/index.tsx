@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   Badge,
@@ -50,15 +51,15 @@ export function JobsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const query = useQuery({
-    queryKey: ['jobs', page],
+    queryKey: [...keys.jobs, page],
     queryFn: () => listJobs({ page, pageSize: 12 }),
   });
   const run = useMutation({
     mutationFn: (id: string) => runJob(id),
     onSettled: async () => {
       await Promise.all(
-        ['jobs', 'audit-logs', 'sessions'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
+        [keys.jobs, keys.audit, keys.sessions].map((key) =>
+          queryClient.invalidateQueries({ queryKey: key }),
         ),
       );
     },

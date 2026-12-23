@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Button, Center, Loader, Paper, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ const MeContext = createContext<MeResponse | null>(null);
 
 export function MeProvider({ children }: { children: ReactNode }) {
   const query = useQuery({
-    queryKey: ['me'],
+    queryKey: keys.me,
     queryFn: getMe,
     staleTime: 30_000,
   });

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { invalidateApps } from '@/app/query-client';
 import { useState } from 'react';
 import {
@@ -27,7 +28,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const categoriesQuery = useQuery({
-    queryKey: ['categories'],
+    queryKey: keys.categories,
     queryFn: listCategories,
   });
   const createCategory = useMutation({
@@ -35,7 +36,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     onSuccess: async () => {
       setName('');
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        queryClient.invalidateQueries({ queryKey: keys.categories }),
         invalidateApps(queryClient),
       ]);
       notifications.show({ title: '分类已创建', message: '操作已完成', color: 'green' });
@@ -45,7 +46,7 @@ export function CategoriesModal({ onClose }: { onClose: () => void }) {
     mutationFn: (category: CategoryItem) => deleteCategoryRequest(category.id),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        queryClient.invalidateQueries({ queryKey: keys.categories }),
         invalidateApps(queryClient),
       ]);
       notifications.show({ title: '分类已删除', message: '操作已完成', color: 'green' });

@@ -1,9 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
-import { allPages } from '@workspace/api-client';
-import { listApps } from './apps';
+import { keys } from '@/app/query-keys';
+import { api } from '@/api/client';
+import type { CatalogApp } from '@/types';
 
-// 首页、目录、快捷搜索和权限选择器共用快照，应用变更时由 ['apps'] 统一失效。
+// 标签页校正必须使用完整授权目录，不使用管理列表的分页结果。
 export const appCatalog = queryOptions({
-  queryKey: ['apps', 'catalog'],
-  queryFn: ({ signal }) => allPages(listApps, signal),
+  queryKey: keys.catalog,
+  queryFn: ({ signal }) => api.get<{ items: CatalogApp[] }>('/apps/catalog', undefined, signal),
+  staleTime: 30_000,
+  refetchOnWindowFocus: true,
 });

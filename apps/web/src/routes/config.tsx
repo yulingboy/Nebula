@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import {
   IconActivity,
@@ -14,23 +15,56 @@ import {
   IconSettings,
   IconUsers,
 } from '@tabler/icons-react';
-import { GroupsPage } from '@/pages/access/groups';
-import { PermissionsPage } from '@/pages/access/permissions';
-import { SessionsPage } from '@/pages/access/sessions';
-import { UsersPage } from '@/pages/access/users';
-import { LoginPage } from '@/pages/auth/login';
-import { SetupPage } from '@/pages/auth/setup';
 import { Navigate } from 'react-router';
-import { NotFoundPage } from '@/pages/misc/not-found';
-import { AuditLogsPage } from '@/pages/system/audit-logs';
-import { JobsPage } from '@/pages/system/jobs';
-import { SettingsPage } from '@/pages/system/settings';
-import { SystemLogsPage } from '@/pages/system/system-logs';
-import { SystemStatusPage } from '@/pages/system/system-status';
-import { AppsPage } from '@/pages/workspace/apps';
-import { DashboardPage } from '@/pages/workspace/dashboard';
-import { IconsPage } from '@/pages/workspace/icons';
-import { HomeWidgetsPage } from '@/pages/workspace/widgets';
+
+const GroupsPage = lazy(() =>
+  import('@/pages/access/groups').then((module) => ({ default: module.GroupsPage })),
+);
+const PermissionsPage = lazy(() =>
+  import('@/pages/access/permissions').then((module) => ({ default: module.PermissionsPage })),
+);
+const SessionsPage = lazy(() =>
+  import('@/pages/access/sessions').then((module) => ({ default: module.SessionsPage })),
+);
+const UsersPage = lazy(() =>
+  import('@/pages/access/users').then((module) => ({ default: module.UsersPage })),
+);
+const LoginPage = lazy(() =>
+  import('@/pages/auth/login').then((module) => ({ default: module.LoginPage })),
+);
+const SetupPage = lazy(() =>
+  import('@/pages/auth/setup').then((module) => ({ default: module.SetupPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('@/pages/misc/not-found').then((module) => ({ default: module.NotFoundPage })),
+);
+const AuditLogsPage = lazy(() =>
+  import('@/pages/system/audit-logs').then((module) => ({ default: module.AuditLogsPage })),
+);
+const JobsPage = lazy(() =>
+  import('@/pages/system/jobs').then((module) => ({ default: module.JobsPage })),
+);
+const SettingsPage = lazy(() =>
+  import('@/pages/system/settings').then((module) => ({ default: module.SettingsPage })),
+);
+const SystemLogsPage = lazy(() =>
+  import('@/pages/system/system-logs').then((module) => ({ default: module.SystemLogsPage })),
+);
+const SystemStatusPage = lazy(() =>
+  import('@/pages/system/system-status').then((module) => ({ default: module.SystemStatusPage })),
+);
+const AppsPage = lazy(() =>
+  import('@/pages/workspace/apps').then((module) => ({ default: module.AppsPage })),
+);
+const DashboardPage = lazy(() =>
+  import('@/pages/workspace/dashboard').then((module) => ({ default: module.DashboardPage })),
+);
+const IconsPage = lazy(() =>
+  import('@/pages/workspace/icons').then((module) => ({ default: module.IconsPage })),
+);
+const HomeWidgetsPage = lazy(() =>
+  import('@/pages/workspace/widgets').then((module) => ({ default: module.HomeWidgetsPage })),
+);
 
 export type NavIcon = ComponentType<{ size?: number; stroke?: number; className?: string }>;
 

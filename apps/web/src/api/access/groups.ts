@@ -17,15 +17,22 @@ export function listGroups(): Promise<GroupsResponse> {
   return api.get('/groups');
 }
 
+export function getGroup(id: string, signal: AbortSignal): Promise<GroupDetail> {
+  return api.get(`/groups/${id}`, undefined, signal);
+}
+
 export function listGroupOptions(): Promise<{ items: GroupSummary[] }> {
   return api.get('/groups/options');
 }
 
-export function createGroup(input: CreateGroupInput): Promise<GroupDetail> {
+export function createGroup(input: CreateGroupInput): Promise<Pick<GroupDetail, 'id' | 'name'>> {
   return api.post('/groups', input);
 }
 
-export function updateGroup(id: string, input: UpdateGroupInput): Promise<GroupDetail> {
+export function updateGroup(
+  id: string,
+  input: UpdateGroupInput,
+): Promise<Pick<GroupDetail, 'id' | 'name'>> {
   return api.patch(`/groups/${id}`, input);
 }
 

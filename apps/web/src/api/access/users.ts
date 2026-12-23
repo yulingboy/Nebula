@@ -1,5 +1,5 @@
 import { api } from '@/api/client';
-import type { MeResponse, Paginated, UserItem } from '@/types';
+import type { GroupMember, MeResponse, Paginated, UserItem } from '@/types';
 
 export interface UserListParams {
   page: number;
@@ -27,6 +27,13 @@ export interface CreateUserResult {
 
 export function getMe(): Promise<MeResponse> {
   return api.get('/users/me');
+}
+
+export function userOptions(
+  params: UserListParams,
+  signal: AbortSignal,
+): Promise<Paginated<GroupMember>> {
+  return api.get('/users/options', { ...params, search: params.search || undefined }, signal);
 }
 
 export function listUsers(params: UserListParams): Promise<Paginated<UserItem>> {

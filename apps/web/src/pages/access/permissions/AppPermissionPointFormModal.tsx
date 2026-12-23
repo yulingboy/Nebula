@@ -1,10 +1,11 @@
+import { invalidateAppAccess } from '@/app/query-client';
 import { Button, Group, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import { createAppPermissionPoint, updateAppPermissionPoint } from '@/api';
-import type { AppItem, PermissionDefinitionDto } from '@/types';
+import type { CatalogApp, PermissionDefinitionDto } from '@/types';
 
 type AppPermissionPointValues = {
   appId: string;
@@ -22,7 +23,7 @@ export function AppPermissionPointFormModal({
   onSaved,
 }: {
   editing: PermissionDefinitionDto | null;
-  apps: AppItem[];
+  apps: CatalogApp[];
   defaultAppId?: string;
   onClose: () => void;
   onSaved: () => void;
@@ -86,9 +87,7 @@ export function AppPermissionPointFormModal({
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['permissions'] });
-      await queryClient.invalidateQueries({ queryKey: ['groups'] });
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
+      await invalidateAppAccess(queryClient);
       notifications.show({
         title: editing ? '权限点已更新' : '权限点已创建',
         message: '已同步到权限目录，Administrators 自动拥有新权限点',

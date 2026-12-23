@@ -28,6 +28,12 @@ export class UsersController {
     return this.users.list(query);
   }
 
+  @Get('options')
+  @RequirePermissions('user:read')
+  options(@Query() query: UserQueryDto) {
+    return this.users.options(query);
+  }
+
   @Post()
   @RequirePermissions('user:manage')
   create(@CurrentUser() actor: AuthUser, @Body() input: CreateUserDto) {

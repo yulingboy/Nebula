@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ActionIcon,
   Avatar,
@@ -22,16 +22,24 @@ import {
   IconSearch,
 } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router';
-import { authClient } from '@/app/auth-client';
+
 import { queryClient } from '@/app/query-client';
 import { useCan, useMe } from '@/hooks/use-me';
 import { resolveAvatarSrc } from '@/utils/avatar';
-import type { AppItem } from '@/types';
+import type { CatalogApp } from '@/types';
 import { Brand } from './Brand';
-import { AvatarPickerModal } from './AvatarPickerModal';
-import { ChangePasswordModal } from './ChangePasswordModal';
-import { QuickSearchModal } from './QuickSearchModal';
-import { ThemeSettingsDrawer } from './ThemeSettingsDrawer';
+const AvatarPickerModal = lazy(() =>
+  import('./AvatarPickerModal').then((m) => ({ default: m.AvatarPickerModal })),
+);
+const ChangePasswordModal = lazy(() =>
+  import('./ChangePasswordModal').then((m) => ({ default: m.ChangePasswordModal })),
+);
+const QuickSearchModal = lazy(() =>
+  import('./QuickSearchModal').then((m) => ({ default: m.QuickSearchModal })),
+);
+const ThemeSettingsDrawer = lazy(() =>
+  import('./ThemeSettingsDrawer').then((m) => ({ default: m.ThemeSettingsDrawer })),
+);
 
 export function AppHeader({
   isMobile = false,
@@ -41,7 +49,7 @@ export function AppHeader({
 }: {
   isMobile?: boolean;
   onOpenMobile?: () => void;
-  onOpenApp?: (app: AppItem) => void;
+  onOpenApp?: (app: CatalogApp) => void;
   onOpenApps?: () => void;
 }) {
   const me = useMe();
@@ -66,6 +74,7 @@ export function AppHeader({
   }, []);
 
   const handleLogout = async () => {
+    const { authClient } = await import('@/app/auth-client');
     await authClient.signOut();
     queryClient.clear();
     await navigate('/login', { replace: true });
@@ -184,14 +193,30 @@ export function AppHeader({
           </Menu>
         </Group>
       </header>
-      <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
-      <AvatarPickerModal opened={avatarOpen} onClose={() => setAvatarOpen(false)} />
-      <QuickSearchModal
-        opened={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onOpenApp={onOpenApp}
-      />
-      <ThemeSettingsDrawer opened={themeOpen} onClose={() => setThemeOpen(false)} />
+      {passwordOpen && (
+        <Suspense fallback={null}>
+          <ChangePasswordModal opened={passwordOpen} onClose={() => setPasswordOpen(false)} />
+        </Suspense>
+      )}
+      {avatarOpen && (
+        <Suspense fallback={null}>
+          <AvatarPickerModal opened={avatarOpen} onClose={() => setAvatarOpen(false)} />
+        </Suspense>
+      )}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <QuickSearchModal
+            opened={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            onOpenApp={onOpenApp}
+          />
+        </Suspense>
+      )}
+      {themeOpen && (
+        <Suspense fallback={null}>
+          <ThemeSettingsDrawer opened={themeOpen} onClose={() => setThemeOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

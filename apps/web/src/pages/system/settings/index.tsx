@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   Badge,
@@ -129,13 +130,13 @@ export function SettingsPage() {
   const client = useQueryClient();
   const [tab, setTab] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, unknown>>({});
-  const query = useQuery({ queryKey: ['settings'], queryFn: getSettings, staleTime: 60_000 });
+  const query = useQuery({ queryKey: keys.settings, queryFn: getSettings, staleTime: 60_000 });
   const save = useMutation({
     mutationFn: updateSettings,
     onSuccess: async () => {
       await Promise.all(
-        ['settings', 'setup-status', 'me', 'system-logs', 'system-health', 'jobs'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
+        [keys.settings, keys.setup, keys.me, keys.systemLogs, keys.health, keys.jobs].map((key) =>
+          client.invalidateQueries({ queryKey: key }),
         ),
       );
       setDraft({});

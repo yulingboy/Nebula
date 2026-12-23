@@ -1,3 +1,4 @@
+import { keys } from './query-keys';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@workspace/api-client';
 
@@ -19,13 +20,19 @@ export const queryClient = new QueryClient({
 
 const catalogChangeKey = 'workspace-apps-updated';
 
-// 只通知同源窗口重新取数，不在窗口之间传输应用或用户数据。
+function invalidate(client: QueryClient, ...prefixes: readonly (readonly string[])[]) {
+  return Promise.all(prefixes.map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
 export function invalidateAppAccess(client: QueryClient) {
-  return Promise.all(
-    ['permissions', 'groups', 'me', 'dashboard'].map((key) =>
-      client.invalidateQueries({ queryKey: [key] }),
-    ),
-  );
+  return invalidate(client, keys.permissions, keys.groups, keys.me, keys.dashboard);
+}
+
+export function invalidateMembership(client: QueryClient) {
+  return Promise.all([
+    invalidateApps(client),
+    invalidate(client, keys.users, keys.groups, keys.me),
+  ]);
 }
 
 export function invalidateApps(client: QueryClient, deleted = false) {
@@ -34,16 +41,17 @@ export function invalidateApps(client: QueryClient, deleted = false) {
   } catch {
     // 无法访问浏览器存储时，仍刷新当前窗口。
   }
-  const apps = client.invalidateQueries({ queryKey: ['apps'] });
-  return deleted ? Promise.all([apps, invalidateAppAccess(client)]) : apps;
+  return deleted
+    ? Promise.all([invalidate(client, keys.apps), invalidateAppAccess(client)])
+    : invalidate(client, keys.apps, keys.dashboard);
 }
 
 export function watchAppChanges() {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== catalogChangeKey) return;
-    void queryClient.invalidateQueries({ queryKey: ['apps'] });
+    void invalidate(queryClient, keys.apps);
     if (event.newValue?.startsWith('deleted:')) void invalidateAppAccess(queryClient);
-    else void queryClient.invalidateQueries({ queryKey: ['me'] });
+    else void invalidate(queryClient, keys.me, keys.dashboard);
   };
   window.addEventListener('storage', onStorage);
   return () => window.removeEventListener('storage', onStorage);

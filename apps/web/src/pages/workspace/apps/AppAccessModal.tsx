@@ -16,7 +16,6 @@ export function AppAccessModal({ app, onClose }: { app: AppItem; onClose: () => 
       onSave={async (grants) => {
         await updateAppAccess(app.id, grants);
         await invalidateApps(queryClient);
-        await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       }}
     />
   );

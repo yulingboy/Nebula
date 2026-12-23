@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import {
   Button,
   Group,
@@ -84,7 +85,7 @@ export function HomeWidgetFormModal({
         : createHomeWidget({ ...input, enabled: true });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['home-widgets'] });
+      await queryClient.invalidateQueries({ queryKey: keys.widgets });
       notifications.show({
         title: editing ? '小组件已更新' : '小组件已添加',
         message: '首页小组件已同步更新',

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { Alert } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState, PageContainer, PageHeader } from '@/components/common/ui';
@@ -9,7 +10,7 @@ import { AppPermissionPointsTab } from './AppPermissionPointsTab';
 export function PermissionsPage() {
   const can = useCan();
   const definitionsQuery = useQuery({
-    queryKey: ['permissions'],
+    queryKey: keys.permissions,
     queryFn: listPermissions,
   });
   const appsQuery = useQuery({

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { invalidateApps } from '@/app/query-client';
 import { useRef, useState } from 'react';
 import {
@@ -6,6 +7,7 @@ import {
   Button,
   Center,
   Group,
+  Pagination,
   Paper,
   SimpleGrid,
   Text,
@@ -26,7 +28,7 @@ import {
   ScrollRegion,
 } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import { deleteIcon, iconCatalog, uploadIcon } from '@/api';
+import { deleteIcon, listIcons, uploadIcon } from '@/api';
 import { formatBytes, formatDate } from '@/utils/format';
 
 export function IconsPage() {
@@ -35,20 +37,27 @@ export function IconsPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchInput, setSearchInput] = useState('');
   const [search] = useDebouncedValue(searchInput, 300);
-  const query = useQuery(iconCatalog(search));
+  const [page, setPage] = useState(1);
+  const query = useQuery({
+    queryKey: [...keys.icons, 'list', search, page],
+    queryFn: ({ signal }) => listIcons({ search, page, pageSize: 30 }, signal),
+  });
 
   const upload = useMutation({
     mutationFn: (file: File) => uploadIcon(file),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['icons'] });
+      await queryClient.invalidateQueries({ queryKey: keys.icons });
       notifications.show({ title: '图标已上传', message: '操作已完成', color: 'green' });
     },
   });
   const remove = useMutation({
     mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['icons'] });
-      await invalidateApps(queryClient);
+      if (page > 1 && query.data?.items.length === 1) setPage(page - 1);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.icons }),
+        invalidateApps(queryClient),
+      ]);
       notifications.show({ title: '图标已删除', message: '操作已完成', color: 'green' });
     },
   });
@@ -89,7 +98,7 @@ export function IconsPage() {
       />
 
       <Alert
-        variant="light"
+        variant="default"
         color="gray"
         icon={<IconInfoCircle size={17} />}
         mb="md"
@@ -105,7 +114,10 @@ export function IconsPage() {
         placeholder="按原始文件名搜索"
         leftSection={<IconSearch size={16} />}
         value={searchInput}
-        onChange={(event) => setSearchInput(event.currentTarget.value)}
+        onChange={(event) => {
+          setPage(1);
+          setSearchInput(event.currentTarget.value);
+        }}
         maw={320}
         mb="md"
         className="shrink-0"
@@ -143,7 +155,7 @@ export function IconsPage() {
                   h={96}
                   mb="sm"
                   className="overflow-hidden rounded-md"
-                  style={{ background: 'var(--mantine-color-default-hover)' }}
+                  bg="var(--mantine-color-default-hover)"
                 >
                   <img
                     src={asset.url}
@@ -160,7 +172,7 @@ export function IconsPage() {
                   </Tooltip>
                   {can('icon:manage') ? (
                     <ActionIcon
-                      variant="subtle"
+                      variant="default"
                       color="red"
                       size="sm"
                       aria-label={`删除 ${asset.originalName}`}
@@ -184,7 +196,7 @@ export function IconsPage() {
                     </ActionIcon>
                   ) : null}
                 </Group>
-                <Text size="xs" c="dimmed" mt={4}>
+                <Text size="xs" mt={4}>
                   {formatBytes(asset.size)} · {formatDate(asset.createdAt)}
                 </Text>
               </Paper>
@@ -192,6 +204,15 @@ export function IconsPage() {
           </SimpleGrid>
         )}
       </ScrollRegion>
+      {query.data && query.data.pagination.totalPages > 1 && (
+        <Pagination
+          size="sm"
+          mt="sm"
+          value={page}
+          onChange={setPage}
+          total={query.data.pagination.totalPages}
+        />
+      )}
     </PageContainer>
   );
 }

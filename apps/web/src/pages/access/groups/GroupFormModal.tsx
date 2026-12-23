@@ -1,4 +1,4 @@
-import { invalidateApps } from '@/app/query-client';
+import { invalidateMembership } from '@/app/query-client';
 import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
@@ -15,7 +15,7 @@ export function GroupFormModal({
 }: {
   editingGroup: GroupDetail | null;
   onClose: () => void;
-  onSaved: (group: GroupDetail) => void;
+  onSaved: (group: Pick<GroupDetail, 'id' | 'name'>) => void;
 }) {
   const queryClient = useQueryClient();
   const form = useForm<GroupForm>({
@@ -41,13 +41,7 @@ export function GroupFormModal({
         : createGroup({ ...payload, name: values.name.trim() });
     },
     onSuccess: async (group) => {
-      await Promise.all([
-        invalidateApps(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['groups'] }),
-        queryClient.invalidateQueries({ queryKey: ['me'] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['group-options'] }),
-      ]);
+      await invalidateMembership(queryClient);
       notifications.show({
         title: editingGroup ? '群组已更新' : '群组已创建',
         message: '操作已完成',
@@ -68,11 +62,7 @@ export function GroupFormModal({
             disabled={editingGroup?.type === 'SYSTEM'}
             {...form.getInputProps('name')}
           />
-          {editingGroup?.type === 'SYSTEM' ? (
-            <Text size="xs" c="dimmed">
-              系统群组名称不可修改。
-            </Text>
-          ) : null}
+          {editingGroup?.type === 'SYSTEM' ? <Text size="xs">系统群组名称不可修改。</Text> : null}
           <Textarea label="描述" minRows={2} {...form.getInputProps('description')} />
           <ColorInput
             label="颜色"
@@ -81,7 +71,7 @@ export function GroupFormModal({
             {...form.getInputProps('color')}
           />
           <Group justify="flex-end" mt="sm">
-            <Button variant="subtle" color="gray" onClick={onClose}>
+            <Button variant="default" color="gray" onClick={onClose}>
               取消
             </Button>
             <Button type="submit" loading={saveGroup.isPending}>

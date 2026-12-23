@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import { Alert, Badge, Button, Code, Group, Select, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
@@ -30,7 +31,7 @@ export function SystemLogsPage() {
   const before = cursors.at(-1);
   const query = useQuery({
     staleTime: 0,
-    queryKey: ['system-logs', { level, search, before }],
+    queryKey: [...keys.systemLogs, { level, search, before }],
     queryFn: () =>
       listSystemLogs({
         level: level ?? undefined,

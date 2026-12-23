@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import {
   Badge,
   Button,
@@ -55,7 +56,7 @@ function CheckCard({
 
 export function SystemStatusPage() {
   const query = useQuery({
-    queryKey: ['system-health'],
+    queryKey: keys.health,
     queryFn: getSystemHealth,
     refetchInterval: 15_000,
   });

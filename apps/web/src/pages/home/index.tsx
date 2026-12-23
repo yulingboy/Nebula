@@ -30,7 +30,7 @@ import { useSiteBranding } from '@/hooks/use-site-branding';
 import { AppHeader } from '@/layouts/AppHeader';
 import { greetingForHour, initials, safeExternalUrl } from '@/utils/format';
 import { appFrameUrl, appOrigin, normalizeChildPath } from '@/utils/iframe-bridge';
-import type { AppItem } from '@/types';
+import type { CatalogApp } from '@/types';
 import { AppsDirectoryContent } from '@/pages/apps';
 import { HomeWidgetsSection } from '@/widgets/HomeWidgets';
 
@@ -49,7 +49,7 @@ type WorkspaceTab =
 
 const TABS_STORAGE_PREFIX = 'workspace-home-tabs:';
 
-function AppCard({ app, onOpen }: { app: AppItem; onOpen: (app: AppItem) => void }) {
+function AppCard({ app, onOpen }: { app: CatalogApp; onOpen: (app: CatalogApp) => void }) {
   let host = app.url;
   try {
     host = new URL(app.url).host;
@@ -124,14 +124,14 @@ function AppGridContent({
   onOpenApp,
 }: {
   canBrowse: boolean;
-  query: ReturnType<typeof useQuery<{ items: AppItem[] }>>;
+  query: ReturnType<typeof useQuery<{ items: CatalogApp[] }>>;
   categoryId: string | null;
   setCategoryId: (value: string | null) => void;
   favoritesOnly: boolean;
   setFavoritesOnly: (value: boolean) => void;
   categories: Array<{ id: string; name: string; color?: string | null; count: number }>;
-  apps: AppItem[];
-  onOpenApp: (app: AppItem) => void;
+  apps: CatalogApp[];
+  onOpenApp: (app: CatalogApp) => void;
 }) {
   const filtered = useMemo(() => {
     return apps
@@ -314,7 +314,6 @@ export function HomePage() {
   const canBrowse = can('app:list');
   const query = useQuery({
     ...appCatalog,
-    refetchOnWindowFocus: 'always',
     enabled: canBrowse,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
@@ -365,7 +364,7 @@ export function HomePage() {
     ),
   );
 
-  const openApp = useCallback((app: AppItem, initialPath?: string | null) => {
+  const openApp = useCallback((app: CatalogApp, initialPath?: string | null) => {
     const url = safeExternalUrl(app.url);
     if (!url) return;
     const path = normalizeChildPath(url, initialPath);
@@ -619,7 +618,7 @@ export function HomePage() {
       tab.kind === 'app' && mountedAppIdsRef.current.has(tab.id),
   );
 
-  const goToApp = (app: AppItem) => {
+  const goToApp = (app: CatalogApp) => {
     const existing = openTabs.find(
       (tab): tab is Extract<WorkspaceTab, { kind: 'app' }> =>
         tab.id === app.id && tab.kind === 'app',

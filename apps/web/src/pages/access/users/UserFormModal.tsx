@@ -1,4 +1,4 @@
-import { invalidateApps } from '@/app/query-client';
+import { invalidateMembership } from '@/app/query-client';
 import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
@@ -63,13 +63,7 @@ export function UserFormModal({
       });
     },
     onSuccess: async () => {
-      await Promise.all([
-        invalidateApps(queryClient),
-        queryClient.invalidateQueries({ queryKey: ['users'] }),
-        queryClient.invalidateQueries({ queryKey: ['groups'] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['me'] }),
-      ]);
+      await invalidateMembership(queryClient);
       notifications.show({
         title: editing ? '用户已更新' : '用户已创建',
         message: editing ? '资料已保存' : '新用户已加入 Members 群组，可以立即登录',

@@ -1,4 +1,5 @@
-import { invalidateApps } from '@/app/query-client';
+import { keys } from '@/app/query-keys';
+import { invalidateMembership } from '@/app/query-client';
 import { useState } from 'react';
 import {
   ActionIcon,
@@ -53,7 +54,7 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = useState<UserItem | null | undefined>(undefined);
 
   const usersQuery = useQuery({
-    queryKey: ['users', { page, search, status }],
+    queryKey: [...keys.users, { page, search, status }],
     queryFn: () =>
       listUsers({
         page,
@@ -64,12 +65,7 @@ export function UsersPage() {
     placeholderData: keepPreviousData,
   });
 
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['users'] });
-    await queryClient.invalidateQueries({ queryKey: ['groups'] });
-    await invalidateApps(queryClient);
-    await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-  };
+  const refresh = () => invalidateMembership(queryClient);
   const updateUser = useMutation({
     mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
       updateUserRequest(id, { disabled }),

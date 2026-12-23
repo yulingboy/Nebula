@@ -52,6 +52,7 @@ jobs:
         env:
           INTEGRATION_DATABASE_URL: postgresql://workspace:workspace@localhost:5432/workspace
           INTEGRATION_REDIS_URL: redis://localhost:6379
+      - run: bun scripts/check-web-bundle.ts
       - name: Verify generated OpenAPI types
         run: |
           (cd apps/server && exec env PORT=3000 bun src/main.ts) &

@@ -91,3 +91,23 @@ describe('createApiClient', () => {
     expect(intercepted).toEqual(['POST /projects NAME_TAKEN']);
   });
 });
+
+test('canceling a search aborts the in-flight GET without reporting a network error', async () => {
+  const controller = new AbortController();
+  const errors: ApiError[] = [];
+  const client = createApiClient({
+    fetch: async (_, init) => {
+      expect(init?.signal).toBe(controller.signal);
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('canceled', 'AbortError')),
+        );
+      });
+    },
+    onError: (error) => errors.push(error),
+  });
+  const pending = client.get('/users/options', { search: 'first' }, controller.signal);
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  expect(errors).toHaveLength(0);
+});

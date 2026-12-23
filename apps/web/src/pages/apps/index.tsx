@@ -6,9 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { appCatalog } from '@/api/workspace/app-catalog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/ui';
-import type { AppItem } from '@/types';
+import type { CatalogApp } from '@/types';
 
-function PageAppCard({ app }: { app: AppItem }) {
+function PageAppCard({ app }: { app: CatalogApp }) {
   let host = app.url;
   try {
     host = new URL(app.url).host;
@@ -65,7 +65,6 @@ export function AppsDirectoryContent() {
   const [search, setSearch] = useState('');
   const query = useQuery({
     ...appCatalog,
-    staleTime: 30_000,
   });
   const apps = useMemo(() => query.data?.items ?? [], [query.data?.items]);
   const needle = search.trim().toLowerCase();

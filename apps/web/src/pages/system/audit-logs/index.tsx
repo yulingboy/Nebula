@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useState } from 'react';
 import {
   Alert,
@@ -40,7 +41,7 @@ export function AuditLogsPage() {
   const [exporting, setExporting] = useState(false);
 
   const query = useQuery({
-    queryKey: ['audit-logs', { page, search, status }],
+    queryKey: [...keys.audit, { page, search, status }],
     queryFn: () =>
       listAuditLogs({
         page,

@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MantineProvider, useMantineColorScheme } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
@@ -22,7 +23,7 @@ function RuntimeSettingsSync({
   const { setColorScheme } = useMantineColorScheme();
   const defaultSchemeApplied = useRef(false);
   const settingsQuery = useQuery({
-    queryKey: ['setup-status'],
+    queryKey: keys.setup,
     queryFn: getSetupStatus,
     retry: false,
     staleTime: 60_000,

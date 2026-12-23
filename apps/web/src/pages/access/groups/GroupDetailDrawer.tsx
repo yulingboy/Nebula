@@ -16,6 +16,7 @@ import {
   Drawer,
   Group,
   MultiSelect,
+  type MultiSelectProps,
   ScrollArea,
   Stack,
   Tabs,
@@ -33,7 +34,7 @@ import {
   IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
-import type { GroupDetail, PermissionDefinitionDto, UserItem } from '@/types';
+import type { GroupDetail, PermissionDefinitionDto, GroupMember } from '@/types';
 import type { PermissionAppGroup } from '@/utils/permission-groups';
 
 export interface GroupDetailDrawerProps {
@@ -48,7 +49,8 @@ export interface GroupDetailDrawerProps {
   retryUsers: () => void;
   permissionIds: string[];
   setPermissionIds: Dispatch<SetStateAction<string[]>>;
-  users: UserItem[];
+  users: GroupMember[];
+  userSearch: Pick<MultiSelectProps, 'onSearchChange' | 'scrollAreaProps' | 'loading'>;
   usersPending: boolean;
   usersError: boolean;
   permissionGroups: PermissionAppGroup[];
@@ -80,6 +82,7 @@ export function GroupDetailDrawer({
   permissionIds,
   setPermissionIds,
   users,
+  userSearch,
   usersPending,
   usersError,
   permissionGroups,
@@ -238,8 +241,7 @@ export function GroupDetailDrawer({
                   <MultiSelect
                     label="群组成员"
                     placeholder={usersPending ? '正在加载用户…' : '搜索姓名或邮箱'}
-                    loading={usersPending}
-                    limit={50}
+                    {...userSearch}
                     description={
                       group.systemKey === 'administrators'
                         ? 'Administrators 必须保留至少一名已启用的管理员'
@@ -253,7 +255,7 @@ export function GroupDetailDrawer({
                     onChange={setMemberIds}
                     searchable
                     clearable
-                    disabled={usersPending || usersError || savingMembers}
+                    disabled={savingMembers}
                     nothingFoundMessage="没有可选用户"
                   />
                   {usersError ? (
@@ -266,7 +268,7 @@ export function GroupDetailDrawer({
                   ) : null}
                   <Group justify="flex-end">
                     <Button
-                      disabled={!!memberConflict || !membersChanged || usersPending || usersError}
+                      disabled={!!memberConflict || !membersChanged}
                       loading={savingMembers}
                       onClick={() => onSaveMembers()}
                     >

@@ -1,3 +1,4 @@
+import { invalidateAppAccess } from '@/app/query-client';
 import { useMemo, useState } from 'react';
 import {
   ActionIcon,
@@ -18,7 +19,7 @@ import { FRAMEWORK_APP_KEY } from '@workspace/contracts';
 import { deleteAppPermissionPoint } from '@/api';
 import { EmptyState, TableRegion } from '@/components/common/ui';
 import { useCan } from '@/hooks/use-me';
-import type { AppItem, PermissionDefinitionDto } from '@/types';
+import type { CatalogApp, PermissionDefinitionDto } from '@/types';
 import { AppPermissionPointFormModal } from './AppPermissionPointFormModal';
 
 interface AppEntry {
@@ -34,7 +35,7 @@ export function AppPermissionPointsTab({
   apps,
 }: {
   items: PermissionDefinitionDto[];
-  apps: AppItem[];
+  apps: CatalogApp[];
 }) {
   const can = useCan();
   const queryClient = useQueryClient();
@@ -85,9 +86,7 @@ export function AppPermissionPointsTab({
   const remove = useMutation({
     mutationFn: (item: PermissionDefinitionDto) => deleteAppPermissionPoint(item.id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['permissions'] });
-      await queryClient.invalidateQueries({ queryKey: ['groups'] });
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
+      await invalidateAppAccess(queryClient);
       notifications.show({
         title: '权限点已删除',
         message: '相关群组的该权限授权已同步移除',

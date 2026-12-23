@@ -58,7 +58,7 @@ export class UsersService {
     private readonly settings: SettingsService,
   ) {}
 
-  async list(query: UserQueryDto) {
+  private filters(query: UserQueryDto) {
     const where: Prisma.UserWhereInput = {};
     if (query.status === 'active') where.disabledAt = null;
     if (query.status === 'disabled') where.disabledAt = { not: null };
@@ -69,6 +69,26 @@ export class UsersService {
         { email: { contains: query.search, mode: 'insensitive' } },
       ];
     }
+    return where;
+  }
+
+  async options(query: UserQueryDto) {
+    const where = this.filters(query);
+    const [items, total] = await Promise.all([
+      this.prisma.db.user.findMany({
+        where,
+        select: { id: true, name: true, email: true, disabledAt: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      this.prisma.db.user.count({ where }),
+    ]);
+    return { items, pagination: getPagination(query.page, query.pageSize, total) };
+  }
+
+  async list(query: UserQueryDto) {
+    const where = this.filters(query);
     const [users, total] = await Promise.all([
       this.prisma.db.user.findMany({
         where,

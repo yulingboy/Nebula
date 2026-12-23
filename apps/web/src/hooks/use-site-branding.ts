@@ -1,3 +1,4 @@
+import { keys } from '@/app/query-keys';
 import { useQuery } from '@tanstack/react-query';
 import { getSetupStatus } from '@/api';
 
@@ -6,7 +7,7 @@ const DEFAULT_SITE_DESCRIPTION = '自托管应用管理平台';
 
 export function useSiteBranding() {
   const query = useQuery({
-    queryKey: ['setup-status'],
+    queryKey: keys.setup,
     queryFn: getSetupStatus,
     staleTime: 60_000,
     retry: false,
