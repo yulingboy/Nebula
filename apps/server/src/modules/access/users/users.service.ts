@@ -177,7 +177,7 @@ export class UsersService {
 
   async update(actor: AuthUser, targetId: string, input: UpdateUserDto) {
     return this.prisma.db.$transaction(async (tx) => {
-      await this.authorization.lockAdministratorProtection(tx);
+      await this.authorization.lockAccessChanges(tx);
       const target = await tx.user.findUnique({
         where: { id: targetId },
         select: {
@@ -270,7 +270,7 @@ export class UsersService {
 
   async remove(actor: AuthUser, targetId: string) {
     return this.prisma.db.$transaction(async (tx) => {
-      await this.authorization.lockAdministratorProtection(tx);
+      await this.authorization.lockAccessChanges(tx);
       const target = await tx.user.findUnique({
         where: { id: targetId },
         select: {

@@ -10,7 +10,7 @@ import { AuthorizationService } from '../../../core/authorization/authorization.
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
 import type { CreateGroupDto, UpdateGroupDto } from './dto/groups.dto';
-import { assertCanGrant, assertKnownPermissions } from './group.shared';
+import { accessVersion, assertCanGrant, assertKnownPermissions } from './group.shared';
 
 const groupInclude = {
   members: {
@@ -44,6 +44,8 @@ export class GroupsService {
         type: group.type,
         permissions: group.permissions.map((item) => item.permission),
         members: group.members.map((membership) => membership.user),
+        memberVersion: accessVersion(group.members.map((m) => m.userId)),
+        permissionVersion: accessVersion(group.permissions.map((p) => p.permission)),
         counts: group._count,
         createdAt: group.createdAt,
         updatedAt: group.updatedAt,
@@ -62,7 +64,11 @@ export class GroupsService {
   async findOne(id: string) {
     const group = await this.prisma.db.group.findUnique({ where: { id }, include: groupInclude });
     if (!group) throw this.notFound();
-    return group;
+    return {
+      ...group,
+      memberVersion: accessVersion(group.members.map((m) => m.userId)),
+      permissionVersion: accessVersion(group.permissions.map((p) => p.permission)),
+    };
   }
 
   private notFound() {
@@ -75,10 +81,6 @@ export class GroupsService {
 
   async create(actor: AuthUser, input: CreateGroupDto) {
     const permissions = [...new Set(input.permissions ?? [])];
-    if (permissions.length > 0) {
-      await assertKnownPermissions(this.prisma, permissions);
-      await assertCanGrant(this.authorization, actor.id, permissions);
-    }
     const name = input.name.trim();
     const duplicate = await this.prisma.db.group.findUnique({ where: { name } });
     if (duplicate) {
@@ -89,6 +91,11 @@ export class GroupsService {
       });
     }
     return this.prisma.db.$transaction(async (tx) => {
+      if (permissions.length > 0) {
+        await this.authorization.lockAccessChanges(tx);
+        await assertKnownPermissions(tx, permissions);
+        await assertCanGrant(this.authorization, tx, actor.id, permissions);
+      }
       const group = await tx.group.create({
         data: {
           name,
@@ -179,19 +186,20 @@ export class GroupsService {
   }
 
   async remove(actor: AuthUser, id: string) {
-    const existing = await this.prisma.db.group.findUnique({
-      where: { id },
-      include: { members: { select: { userId: true } } },
-    });
-    if (!existing) throw this.notFound();
-    if (existing.type === 'SYSTEM') {
-      throw new ForbiddenException({
-        statusCode: 403,
-        code: 'SYSTEM_GROUP_PROTECTED',
-        message: '内置系统群组不可删除',
-      });
-    }
     await this.prisma.db.$transaction(async (tx) => {
+      await this.authorization.lockAccessChanges(tx);
+      const existing = await tx.group.findUnique({
+        where: { id },
+        include: { members: { select: { userId: true } } },
+      });
+      if (!existing) throw this.notFound();
+      if (existing.type === 'SYSTEM') {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'SYSTEM_GROUP_PROTECTED',
+          message: '内置系统群组不可删除',
+        });
+      }
       await this.authorization.bumpPermissionVersions(
         tx,
         existing.members.map((member) => member.userId),

@@ -1,7 +1,8 @@
 import { invalidateApps } from '@/app/query-client';
-import { allPages } from '@workspace/api-client';
-import { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
+import { ApiError, allPages } from '@workspace/api-client';
+import { memberChanges, rebaseDraft, type AccessDraft } from './draft';
+import { useMemo, useState, type SetStateAction } from 'react';
+import { Alert, Badge, Button, Group, Paper, Text, ThemeIcon } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconHierarchy, IconPlus, IconShieldLock, IconUsers } from '@tabler/icons-react';
@@ -34,8 +35,14 @@ export function GroupsPage() {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<string | null>('members');
-  const [memberIds, setMemberIds] = useState<string[]>([]);
-  const [permissionIds, setPermissionIds] = useState<string[]>([]);
+  const [members, setMembers] = useState<AccessDraft | null>(null);
+  const [permissions, setPermissions] = useState<AccessDraft | null>(null);
+  function selectGroup(id: string | null) {
+    setSelectedId(id);
+    setMembers(null);
+    setPermissions(null);
+    setTab('members');
+  }
   const [formOpen, setFormOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<GroupDetail | null>(null);
 
@@ -43,10 +50,16 @@ export function GroupsPage() {
     queryKey: ['groups'],
     queryFn: listGroups,
   });
+  const groups = groupsQuery.data?.items ?? [];
+  const selectedGroup = groups.find((group) => group.id === selectedId) ?? null;
   const usersQuery = useQuery({
     queryKey: ['users', 'group-editor'],
     queryFn: ({ signal }) => allPages(listUsers, signal),
-    enabled: can('user:read'),
+    enabled:
+      !!selectedGroup &&
+      selectedGroup.systemKey !== 'guests' &&
+      can('group:assign-members') &&
+      can('user:read'),
   });
   const permissionsQuery = useQuery({
     queryKey: ['permissions'],
@@ -54,18 +67,53 @@ export function GroupsPage() {
     enabled: can('permission:read'),
   });
 
-  const groups = groupsQuery.data?.items ?? [];
-  const selectedGroup = groups.find((group) => group.id === selectedId) ?? null;
-  const memberKey = selectedGroup?.members.map((member) => member.id).join(',') ?? '';
-  const permissionKey = selectedGroup?.permissions.join(',') ?? '';
-  useEffect(() => {
-    setMemberIds(selectedGroup?.members.map((member) => member.id) ?? []);
-    setPermissionIds(selectedGroup?.permissions ?? []);
-    setTab('members');
-    // memberKey / permissionKey 是所选群组数据的稳定指纹，变更时才重置草稿。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, memberKey, permissionKey]);
-
+  const memberIds = members?.ids ?? selectedGroup?.members.map((m) => m.id) ?? [];
+  const permissionIds = permissions?.ids ?? selectedGroup?.permissions ?? [];
+  function setPermissionIds(action: SetStateAction<string[]>) {
+    if (!selectedGroup) return;
+    setPermissions((prev) => ({
+      original: prev?.original ?? selectedGroup.permissions,
+      version: prev?.version ?? selectedGroup.permissionVersion,
+      ids: typeof action === 'function' ? action(prev?.ids ?? selectedGroup.permissions) : action,
+    }));
+  }
+  function conflictNotice(kind: 'members' | 'permissions') {
+    const isMembers = kind === 'members';
+    const draft = isMembers ? members : permissions;
+    const setDraft = isMembers ? setMembers : setPermissions;
+    if (!draft || !selectedGroup) return null;
+    const version = isMembers ? selectedGroup.memberVersion : selectedGroup.permissionVersion;
+    if (draft.version === version) return null;
+    const latest = isMembers
+      ? selectedGroup.members.map((item) => item.id)
+      : selectedGroup.permissions;
+    const { added, removed } = memberChanges(draft.original, latest);
+    const names = new Map(
+      [...selectedGroup.members, ...(usersQuery.data?.items ?? [])].map((user) => [
+        user.id,
+        user.name,
+      ]),
+    );
+    const describe = (ids: string[]) =>
+      ids.map((id) => (isMembers ? (names.get(id) ?? id) : id)).join('、');
+    return (
+      <Alert variant="default" color="orange" title="其他管理员已修改此列表" mb="sm">
+        <div className="max-h-28 overflow-y-auto break-all">
+          {added.length > 0 && <div>对方新增了 {describe(added)}</div>}
+          {removed.length > 0 && <div>对方移除了 {describe(removed)}</div>}
+        </div>
+        合并后请核对列表，再手动保存。
+        <Group mt="xs">
+          <Button size="xs" variant="default" onClick={() => setDraft(null)}>
+            放弃草稿，查看最新列表
+          </Button>
+          <Button size="xs" onClick={() => setDraft(rebaseDraft(draft, latest, version))}>
+            合并我的修改
+          </Button>
+        </Group>
+      </Alert>
+    );
+  }
   const permissionItems = useMemo<PermissionDefinitionDto[]>(() => {
     if (permissionsQuery.data) return permissionsQuery.data.items;
     return (selectedGroup?.permissions ?? []).map((id) => ({
@@ -97,13 +145,29 @@ export function GroupsPage() {
     setFormOpen(true);
   };
 
+  async function handleConflict(error: Error) {
+    if (error instanceof ApiError && error.status === 409) {
+      const result = await groupsQuery.refetch();
+      if (result.isError)
+        notifications.show({
+          color: 'red',
+          message: '最新数据加载失败，草稿已保留。请稍后重试保存。',
+        });
+    }
+  }
   const saveMembers = useMutation({
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
-      return updateGroupMembers(selectedGroup.id, memberIds);
+      if (!members) throw new Error('未修改成员');
+      return updateGroupMembers(selectedGroup.id, {
+        ...memberChanges(members.original, members.ids),
+        version: members.version,
+      });
     },
+    onError: handleConflict,
     onSuccess: async () => {
       await refreshAll();
+      setMembers(null);
       notifications.show({
         title: '成员已更新',
         message: '权限缓存版本已失效，新授权立即生效',
@@ -114,10 +178,13 @@ export function GroupsPage() {
   const savePermissions = useMutation({
     mutationFn: () => {
       if (!selectedGroup) throw new Error('未选择群组');
-      return updateGroupPermissions(selectedGroup.id, permissionIds);
+      if (!permissions) throw new Error('未修改权限');
+      return updateGroupPermissions(selectedGroup.id, permissions.ids, permissions.version);
     },
+    onError: handleConflict,
     onSuccess: async () => {
       await refreshAll();
+      setPermissions(null);
       notifications.show({ title: '群组权限已更新', message: '操作已完成', color: 'green' });
     },
   });
@@ -136,7 +203,7 @@ export function GroupsPage() {
         try {
           await deleteGroupRequest(group.id);
           await refreshAll();
-          setSelectedId(null);
+          selectGroup(null);
           notifications.show({ title: '群组已删除', message: '操作已完成', color: 'green' });
         } catch {
           // API 客户端已统一提示错误。
@@ -173,13 +240,14 @@ export function GroupsPage() {
                 p="lg"
                 component="button"
                 type="button"
-                onClick={() => setSelectedId(group.id)}
+                onClick={() => selectGroup(group.id)}
                 className="text-left transition-colors hover:bg-[var(--mantine-color-default-hover)]"
-                style={{ display: 'block', width: '100%' }}
+                display="block"
+                w="100%"
               >
                 <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
                   <Group gap="sm" wrap="nowrap">
-                    <ThemeIcon size={38} radius="md" variant="light" color={group.color ?? 'gray'}>
+                    <ThemeIcon size={38} variant="default" color={group.color ?? 'gray'}>
                       {group.systemKey === 'administrators' ? (
                         <IconShieldLock size={19} />
                       ) : (
@@ -190,36 +258,36 @@ export function GroupsPage() {
                       <Text fw={600} truncate>
                         {group.name}
                       </Text>
-                      <Text size="xs" c="dimmed">
+                      <Text size="xs">
                         {group.type === 'SYSTEM' ? '内置系统群组' : '自定义群组'}
                       </Text>
                     </div>
                   </Group>
                   <Badge
                     size="xs"
-                    variant="light"
+                    variant="default"
                     color={group.type === 'SYSTEM' ? 'gray' : 'blue'}
                   >
                     {group.type === 'SYSTEM' ? 'SYSTEM' : 'CUSTOM'}
                   </Badge>
                 </Group>
-                <Text size="sm" c="dimmed" lineClamp={2} mih={40}>
+                <Text size="sm" lineClamp={2} mih={40}>
                   {group.description || '暂无描述'}
                 </Text>
                 <Group gap="lg" mt="sm">
-                  <Text size="xs" c="dimmed">
+                  <Text size="xs">
                     <Text span fw={600} c="var(--mantine-color-text)">
                       {group.members.length}
                     </Text>{' '}
                     位成员
                   </Text>
-                  <Text size="xs" c="dimmed">
+                  <Text size="xs">
                     <Text span fw={600} c="var(--mantine-color-text)">
                       {group.permissions.length}
                     </Text>{' '}
                     项权限
                   </Text>
-                  <Text size="xs" c="dimmed">
+                  <Text size="xs">
                     <Text span fw={600} c="var(--mantine-color-text)">
                       {group.counts.appAccess}
                     </Text>{' '}
@@ -237,7 +305,20 @@ export function GroupsPage() {
         tab={tab}
         setTab={setTab}
         memberIds={memberIds}
-        setMemberIds={setMemberIds}
+        setMemberIds={(ids) => {
+          if (!selectedGroup) return;
+          setMembers({
+            ids,
+            original: members?.original ?? selectedGroup.members.map((m) => m.id),
+            version: members?.version ?? selectedGroup.memberVersion,
+          });
+        }}
+        memberConflict={conflictNotice('members')}
+        permissionConflict={conflictNotice('permissions')}
+        membersChanged={!!members}
+        permissionsChanged={!!permissions}
+        canReadUsers={can('user:read')}
+        retryUsers={() => void usersQuery.refetch()}
         permissionIds={permissionIds}
         setPermissionIds={setPermissionIds}
         users={usersQuery.data?.items ?? []}
@@ -254,7 +335,9 @@ export function GroupsPage() {
         onSavePermissions={() => savePermissions.mutate()}
         onEdit={() => selectedGroup && openEdit(selectedGroup)}
         onDelete={() => selectedGroup && deleteGroup(selectedGroup)}
-        onClose={() => setSelectedId(null)}
+        onClose={() => {
+          if (!saveMembers.isPending && !savePermissions.isPending) selectGroup(null);
+        }}
       />
 
       {formOpen ? (
@@ -263,7 +346,7 @@ export function GroupsPage() {
           onClose={() => setFormOpen(false)}
           onSaved={(group) => {
             setFormOpen(false);
-            if (!editingGroup) setSelectedId(group.id);
+            if (!editingGroup) selectGroup(group.id);
           }}
         />
       ) : null}

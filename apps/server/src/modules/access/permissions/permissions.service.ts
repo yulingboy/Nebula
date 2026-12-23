@@ -115,6 +115,7 @@ export class PermissionsService {
     }
 
     return this.prisma.db.$transaction(async (tx) => {
+      await this.authorization.lockAccessChanges(tx);
       const point = await tx.appPermissionPoint.create({
         data: {
           id,
@@ -200,6 +201,7 @@ export class PermissionsService {
   async remove(actor: AuthUser, id: string) {
     const existing = await this.findPoint(id);
     return this.prisma.db.$transaction(async (tx) => {
+      await this.authorization.lockAccessChanges(tx);
       const grants = await tx.groupPermission.findMany({
         where: { permission: id },
         select: { groupId: true, group: { select: { members: { select: { userId: true } } } } },

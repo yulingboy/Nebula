@@ -1,4 +1,9 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { SettingsService } from '../settings/settings.service';
 import { getPagination } from '../../../common/dto/pagination.dto';
@@ -105,6 +110,63 @@ export class JobsService {
     return this.execute(actor, definition, values);
   }
 
+  async onApplicationBootstrap() {
+    try {
+      await this.recoverInterrupted();
+    } catch (error) {
+      Logger.error(error, JobsService.name);
+    }
+  }
+
+  // 清理事务默认超时 5 秒。租约留足余量，跨实例以 attempt 做条件更新。
+  @Cron('0 */5 * * * *', { waitForCompletion: true })
+  async recoverInterrupted() {
+    const cutoff = new Date(Date.now() - 15 * 60_000);
+    const stale = await this.prisma.db.jobExecution.findMany({
+      where: { status: 'RUNNING', startedAt: { lt: cutoff } },
+      orderBy: { startedAt: 'asc' },
+      take: 50,
+    });
+    if (!stale.length) return;
+    const values = await this.settings.getValues();
+    const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+    for (const row of stale) {
+      const job = definitions(values).find((item) => item.id === row.jobName);
+      const where = {
+        id: row.id,
+        attempt: row.attempt,
+        status: 'RUNNING' as const,
+        startedAt: { lt: cutoff },
+      };
+      if (
+        !job ||
+        row.id !== `daily:${day}:${job.id}` ||
+        values['operations.autoCleanupScheduleEnabled'] !== true ||
+        row.attempt >= 3
+      ) {
+        await this.prisma.db.jobExecution.updateMany({
+          where,
+          data: {
+            status: 'FAILURE',
+            finishedAt: new Date(),
+            errorSummary: '执行超时或进程中断，请核对后手动重试',
+          },
+        });
+        continue;
+      }
+      const claim = await this.prisma.db.jobExecution.updateMany({
+        where,
+        data: { attempt: { increment: 1 }, startedAt: new Date() },
+      });
+      if (!claim.count) continue;
+      try {
+        await this.runClaimed(null, job, values, row.id, row.attempt + 1);
+      } catch (error) {
+        Logger.error(error, JobsService.name);
+      }
+    }
+  }
+
   private async execute(
     actor: AuthUser | null,
     definition: JobDefinition,
@@ -119,6 +181,17 @@ export class JobsService {
       skipDuplicates: true,
     });
     if (!claim.count) return;
+    return this.runClaimed(actor, definition, values, id, 1);
+  }
+
+  private async runClaimed(
+    actor: AuthUser | null,
+    definition: JobDefinition,
+    values: Record<string, unknown>,
+    id: string,
+    attempt: number,
+  ) {
+    const jobId = definition.id;
     const source = actor ? '手动' : '定时';
     try {
       const result = await this.prisma.db.$transaction(async (tx) => {
@@ -135,7 +208,7 @@ export class JobsService {
         }
         const summary = `${source}清理 ${affected} 条记录`;
         await tx.jobExecution.update({
-          where: { id },
+          where: { id, attempt, status: 'RUNNING' },
           data: { status: 'SUCCESS', finishedAt: new Date(), resultSummary: summary },
         });
         await this.audit.record(
@@ -148,7 +221,7 @@ export class JobsService {
             resourceName: definition.name,
             status: 'SUCCESS',
             description: `${source}触发维护任务`,
-            metadata: { executionId: id, affected },
+            metadata: { executionId: id, attempt, affected },
           },
           tx,
         );
@@ -163,14 +236,15 @@ export class JobsService {
       };
     } catch (error) {
       const summary = error instanceof Error ? error.message.slice(0, 500) : '未知错误';
-      await this.prisma.db.jobExecution.update({
-        where: { id },
+      const failed = await this.prisma.db.jobExecution.updateMany({
+        where: { id, attempt, status: 'RUNNING' },
         data: {
           status: 'FAILURE',
           finishedAt: new Date(),
           errorSummary: `${source}执行失败：${summary}`,
         },
       });
+      if (!failed.count) return;
       await this.audit.recordFailure({
         actorId: actor?.id,
         actorName: actor?.name ?? '系统调度',
@@ -179,7 +253,7 @@ export class JobsService {
         resourceId: jobId,
         resourceName: definition.name,
         description: `${source}触发维护任务失败`,
-        metadata: { executionId: id },
+        metadata: { executionId: id, attempt },
       });
       throw new InternalServerErrorException({
         statusCode: 500,

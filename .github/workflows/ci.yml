@@ -49,3 +49,14 @@ jobs:
       - run: bun run db:deploy
       - run: bun run db:seed
       - run: bun run check
+        env:
+          INTEGRATION_DATABASE_URL: postgresql://workspace:workspace@localhost:5432/workspace
+          INTEGRATION_REDIS_URL: redis://localhost:6379
+      - name: Verify generated OpenAPI types
+        run: |
+          (cd apps/server && exec env PORT=3000 bun src/main.ts) &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/api/docs-json -o /dev/null
+          bun run --filter @workspace/contracts generate
+          git diff --exit-code -- packages/contracts/src/openapi.d.ts

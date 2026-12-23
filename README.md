@@ -48,6 +48,16 @@ bun run dev                      # API :3000 + Web :5173 + Demo :4179
 
 Swagger 在开发环境位于 <http://localhost:3000/api/docs>；生产环境默认不暴露（仅 `SWAGGER_ENABLED=true` 时开启）。
 
+### 集成测试与接口契约
+
+CI 在临时 PostgreSQL 和 Redis 上运行集成测试。要在本地复现，请先为一次性测试库应用迁移和种子数据，再将 `INTEGRATION_DATABASE_URL` 和 `INTEGRATION_REDIS_URL` 指向这两个独立服务并运行 `bun run check`。缺少任一变量时跳过集成测试。测试会实际执行清理任务，请勿连接业务数据库。
+
+CI 还会启动测试 API 并重新生成 OpenAPI 类型。接口变更时请同步提交生成结果。
+
+### 维护任务中断恢复
+
+升级前执行 `bun run db:deploy` 添加任务执行次数字段。API 启动时和每 5 分钟检查一次运行超过 15 分钟的任务。仅当自动清理仍开启时，系统才会重新认领北京时间当天的定时任务，含首次执行共尝试最多 3 次。手动任务、跨日任务和达到上限的中断任务标记为失败，可核对执行记录后手动重试。正常返回错误的任务不自动重试。
+
 ## Docker Compose 部署
 
 ```bash

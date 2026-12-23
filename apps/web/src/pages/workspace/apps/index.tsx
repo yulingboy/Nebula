@@ -84,7 +84,7 @@ export function AppsPage() {
       onConfirm: async () => {
         try {
           await deleteAppRequest(app.id);
-          await refreshApps();
+          await invalidateApps(queryClient, true);
           notifications.show({ title: '应用已删除', message: app.name, color: 'green' });
         } catch {
           // API 客户端已统一提示错误。

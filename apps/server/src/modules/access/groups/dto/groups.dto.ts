@@ -1,5 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
-  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsOptional,
@@ -53,15 +53,36 @@ export class UpdateGroupDto {
   color?: string;
 }
 
-export class SetGroupMembersDto {
+class AccessVersionDto {
+  @ApiProperty({ type: String, description: '群组列表中的 memberVersion 或 permissionVersion' })
+  @Matches(/^[a-f0-9]{64}$/, { message: '请重新加载群组后再保存' })
+  version!: string;
+}
+
+export class ChangeGroupMembersDto extends AccessVersionDto {
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  added!: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  removed!: string[];
+}
+
+export class SetGroupMembersDto extends AccessVersionDto {
+  @ApiProperty({ type: [String] })
   @IsArray({ message: '成员列表必须是数组' })
-  @ArrayMaxSize(1000, { message: '成员列表最多允许 1000 项' })
   @ArrayUnique({ message: '成员列表不能包含重复项' })
   @IsUUID('4', { each: true, message: '成员标识必须是有效的 UUID' })
   userIds!: string[];
 }
 
-export class SetGroupPermissionsDto {
+export class SetGroupPermissionsDto extends AccessVersionDto {
+  @ApiProperty({ type: [String] })
   @IsArray({ message: '权限列表必须是数组' })
   @ArrayUnique({ message: '权限列表不能包含重复项' })
   @IsString({ each: true, message: '权限标识必须是文本' })

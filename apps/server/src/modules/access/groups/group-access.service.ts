@@ -3,8 +3,17 @@ import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import type { SetGroupMembersDto, SetGroupPermissionsDto } from './dto/groups.dto';
-import { assertCanGrant, assertKnownPermissions, groupNotFound } from './group.shared';
+import type {
+  ChangeGroupMembersDto,
+  SetGroupMembersDto,
+  SetGroupPermissionsDto,
+} from './dto/groups.dto';
+import {
+  assertCanGrant,
+  assertKnownPermissions,
+  checkAccessVersion,
+  groupNotFound,
+} from './group.shared';
 
 @Injectable()
 export class GroupAccessService {
@@ -14,10 +23,9 @@ export class GroupAccessService {
     private readonly audit: AuditService,
   ) {}
 
-  async setMembers(actor: AuthUser, id: string, input: SetGroupMembersDto) {
-    const userIds = [...new Set(input.userIds)];
+  async setMembers(actor: AuthUser, id: string, input: SetGroupMembersDto | ChangeGroupMembersDto) {
     return this.prisma.db.$transaction(async (tx) => {
-      await this.authorization.lockAdministratorProtection(tx);
+      await this.authorization.lockAccessChanges(tx);
       const group = await tx.group.findUnique({
         where: { id },
         include: { permissions: true, members: { select: { userId: true } } },
@@ -31,14 +39,23 @@ export class GroupAccessService {
         });
       }
       const existingIds = new Set(group.members.map((member) => member.userId));
-      const added = userIds.filter((userId) => !existingIds.has(userId));
-      const removed = [...existingIds].filter((userId) => !userIds.includes(userId));
-      if (userIds.length > 0) {
+      checkAccessVersion([...existingIds], input.version);
+      const next = new Set('userIds' in input ? input.userIds : existingIds);
+      if ('added' in input) {
+        const removals = new Set(input.removed);
+        if (input.added.some((id) => removals.has(id)))
+          throw new BadRequestException('同一成员不能同时添加和移除');
+        for (const id of input.added) next.add(id);
+        for (const id of removals) next.delete(id);
+      }
+      const added = [...next].filter((id) => !existingIds.has(id));
+      const removed = [...existingIds].filter((id) => !next.has(id));
+      if (added.length > 0) {
         const users = await tx.user.findMany({
-          where: { id: { in: userIds } },
+          where: { id: { in: added } },
           select: { id: true },
         });
-        if (users.length !== userIds.length) {
+        if (users.length !== added.length) {
           throw new BadRequestException({
             statusCode: 400,
             code: 'USER_NOT_FOUND',
@@ -47,7 +64,7 @@ export class GroupAccessService {
         }
       }
       if (added.length > 0) {
-        const effective = await this.authorization.getEffectivePermissions(actor.id);
+        const effective = await this.authorization.getGrantablePermissions(tx, actor.id);
         if (group.permissions.some((item) => !effective.has(item.permission))) {
           throw new ForbiddenException({
             statusCode: 403,
@@ -81,7 +98,7 @@ export class GroupAccessService {
           status: 'SUCCESS',
           description: `更新群组成员（新增 ${added.length}，移除 ${removed.length}）`,
           before: { userIds: [...existingIds] },
-          after: { userIds },
+          after: { userIds: [...next] },
         },
         tx,
       );
@@ -92,7 +109,7 @@ export class GroupAccessService {
   async setPermissions(actor: AuthUser, id: string, input: SetGroupPermissionsDto) {
     const permissions = [...new Set(input.permissions)];
     return this.prisma.db.$transaction(async (tx) => {
-      await this.authorization.lockAdministratorProtection(tx);
+      await this.authorization.lockAccessChanges(tx);
       const group = await tx.group.findUnique({
         where: { id },
         include: {
@@ -108,8 +125,12 @@ export class GroupAccessService {
           message: 'Administrators 始终拥有全部已定义权限，不能修改',
         });
       }
-      await assertKnownPermissions(this.prisma, permissions);
-      await assertCanGrant(this.authorization, actor.id, permissions);
+      checkAccessVersion(
+        group.permissions.map((p) => p.permission),
+        input.version,
+      );
+      await assertKnownPermissions(tx, permissions);
+      await assertCanGrant(this.authorization, tx, actor.id, permissions);
       const before = group.permissions.map((item) => item.permission);
 
       await tx.groupPermission.deleteMany({ where: { groupId: id } });

@@ -4,6 +4,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../../common/decorators/require-permissions.decorator';
 import type { AuthUser } from '../../../common/types/auth-user';
 import {
+  ChangeGroupMembersDto,
   CreateGroupDto,
   SetGroupMembersDto,
   SetGroupPermissionsDto,
@@ -53,6 +54,16 @@ export class GroupsController {
   @RequirePermissions('group:manage')
   remove(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
     return this.groups.remove(actor, id);
+  }
+
+  @Patch(':id/members')
+  @RequirePermissions('group:assign-members')
+  changeMembers(
+    @CurrentUser() actor: AuthUser,
+    @Param('id') id: string,
+    @Body() input: ChangeGroupMembersDto,
+  ) {
+    return this.groupAccess.setMembers(actor, id, input);
   }
 
   @Put(':id/members')

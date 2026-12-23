@@ -44,17 +44,7 @@ export class AuthorizationService {
       this.logger.warn({ err: error }, '权限缓存读取失败，回源 PostgreSQL');
     }
 
-    const memberships = await this.prisma.db.group.findMany({
-      where: { members: { some: { userId } } },
-      select: { systemKey: true, permissions: { select: { permission: true } } },
-    });
-    const permissions = [
-      ...new Set(
-        memberships
-          .filter((group) => group.systemKey !== 'guests')
-          .flatMap((group) => group.permissions.map((item) => item.permission)),
-      ),
-    ];
+    const permissions = await this.readPermissions(this.prisma.db, userId);
 
     try {
       await this.redis.client.set(
@@ -67,6 +57,26 @@ export class AuthorizationService {
       this.logger.warn({ err: error }, '权限缓存写入失败');
     }
     return new Set(permissions);
+  }
+
+  // 授权写入只读取同一事务内的当前状态，不发布尚未提交的缓存。
+  async getGrantablePermissions(tx: Prisma.TransactionClient, userId: string) {
+    const actor = await tx.user.findUnique({ where: { id: userId }, select: { disabledAt: true } });
+    return new Set(actor && !actor.disabledAt ? await this.readPermissions(tx, userId) : []);
+  }
+
+  private async readPermissions(tx: Prisma.TransactionClient, userId: string) {
+    const memberships = await tx.group.findMany({
+      where: { members: { some: { userId } } },
+      select: { systemKey: true, permissions: { select: { permission: true } } },
+    });
+    return [
+      ...new Set(
+        memberships
+          .filter((group) => group.systemKey !== 'guests')
+          .flatMap((group) => group.permissions.map((item) => item.permission)),
+      ),
+    ];
   }
 
   async getEffectivePermissionList(userId: string): Promise<PermissionId[]> {
@@ -145,8 +155,8 @@ export class AuthorizationService {
     });
   }
 
-  /** 使用 PostgreSQL 事务级 advisory lock 串行化最后管理员检查。 */
-  async lockAdministratorProtection(tx: Prisma.TransactionClient): Promise<void> {
+  /** 使用 PostgreSQL 事务级 advisory lock 串行化授权变更、受影响成员快照和最后管理员检查。 */
+  async lockAccessChanges(tx: Prisma.TransactionClient): Promise<void> {
     // 返回 boolean 以避开 Prisma driver adapter 对 PostgreSQL void 列的
     // 反序列化限制；advisory lock 本身仍会阻塞并在事务结束时释放。
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(730001) IS NULL AS locked`;

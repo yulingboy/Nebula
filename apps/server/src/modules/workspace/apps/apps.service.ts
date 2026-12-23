@@ -329,6 +329,7 @@ export class AppsService {
           message: '需要 MANAGE 资源权限',
         });
       }
+      await this.authorization.lockAccessChanges(tx);
       const points = await tx.appPermissionPoint.findMany({
         where: { appId: id },
         select: { id: true },

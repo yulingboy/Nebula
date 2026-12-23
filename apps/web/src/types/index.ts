@@ -47,6 +47,8 @@ export interface GroupMember {
 }
 
 export interface GroupDetail extends GroupSummary {
+  memberVersion: string;
+  permissionVersion: string;
   description?: string | null;
   type: 'SYSTEM' | 'CUSTOM';
   permissions: string[];

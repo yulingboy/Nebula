@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import {
   Accordion,
   ActionIcon,
@@ -34,7 +41,11 @@ export interface GroupDetailDrawerProps {
   tab: string | null;
   setTab: (value: string | null) => void;
   memberIds: string[];
-  setMemberIds: Dispatch<SetStateAction<string[]>>;
+  setMemberIds: (ids: string[]) => void;
+  membersChanged: boolean;
+  permissionsChanged: boolean;
+  canReadUsers: boolean;
+  retryUsers: () => void;
   permissionIds: string[];
   setPermissionIds: Dispatch<SetStateAction<string[]>>;
   users: UserItem[];
@@ -45,6 +56,8 @@ export interface GroupDetailDrawerProps {
   canManage: boolean;
   canAssignMembers: boolean;
   canAssignPermissions: boolean;
+  memberConflict: ReactNode;
+  permissionConflict: ReactNode;
   savingMembers: boolean;
   savingPermissions: boolean;
   onSaveMembers: () => void;
@@ -60,6 +73,10 @@ export function GroupDetailDrawer({
   setTab,
   memberIds,
   setMemberIds,
+  membersChanged,
+  permissionsChanged,
+  canReadUsers,
+  retryUsers,
   permissionIds,
   setPermissionIds,
   users,
@@ -70,6 +87,8 @@ export function GroupDetailDrawer({
   canManage,
   canAssignMembers,
   canAssignPermissions,
+  memberConflict,
+  permissionConflict,
   savingMembers,
   savingPermissions,
   onSaveMembers,
@@ -157,37 +176,37 @@ export function GroupDetailDrawer({
             <div>
               <Group gap="xs">
                 <Title order={3}>{group.name}</Title>
-                <Badge size="xs" variant="light" color={group.type === 'SYSTEM' ? 'gray' : 'blue'}>
+                <Badge
+                  size="xs"
+                  variant="default"
+                  color={group.type === 'SYSTEM' ? 'gray' : 'blue'}
+                >
                   {group.type === 'SYSTEM' ? '系统群组' : '自定义群组'}
                 </Badge>
               </Group>
-              <Text size="sm" c="dimmed" mt={4}>
+              <Text size="sm" mt={4}>
                 {group.description || '暂无描述'}
               </Text>
             </div>
             <Group gap={4}>
               {canManage && group.systemKey !== 'administrators' ? (
-                <ActionIcon variant="subtle" color="gray" aria-label="编辑群组" onClick={onEdit}>
+                <ActionIcon variant="default" color="gray" aria-label="编辑群组" onClick={onEdit}>
                   <IconPencil size={17} />
                 </ActionIcon>
               ) : null}
               {canManage && group.type === 'CUSTOM' ? (
-                <ActionIcon variant="subtle" color="red" aria-label="删除群组" onClick={onDelete}>
+                <ActionIcon variant="default" color="red" aria-label="删除群组" onClick={onDelete}>
                   <IconTrash size={17} />
                 </ActionIcon>
               ) : null}
             </Group>
           </Group>
           {group.systemKey === 'guests' ? (
-            <Alert color="gray" variant="light">
+            <Alert color="gray" variant="default">
               Guests 是匿名访问公开资源的虚拟群组，不对应实际用户成员。匿名公开访问尚未启用。
             </Alert>
           ) : null}
-          <Tabs
-            value={tab}
-            onChange={setTab}
-            style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
-          >
+          <Tabs value={tab} onChange={setTab} className="flex min-h-0 flex-1 flex-col">
             <Tabs.List className="shrink-0">
               <Tabs.Tab value="members" leftSection={<IconUsers size={15} />}>
                 成员（{group.members.length}）
@@ -196,6 +215,7 @@ export function GroupDetailDrawer({
                 权限（{group.permissions.length}）
               </Tabs.Tab>
             </Tabs.List>
+            {tab === 'members' ? memberConflict : permissionConflict}
             <Tabs.Panel
               value="members"
               pt="md"
@@ -212,13 +232,14 @@ export function GroupDetailDrawer({
               }
             >
               {group.systemKey === 'guests' ? (
-                <Text c="dimmed" size="sm">
-                  虚拟群组不管理成员。
-                </Text>
-              ) : canAssignMembers ? (
+                <Text size="sm">虚拟群组不管理成员。</Text>
+              ) : canAssignMembers && canReadUsers ? (
                 <Stack>
                   <MultiSelect
                     label="群组成员"
+                    placeholder={usersPending ? '正在加载用户…' : '搜索姓名或邮箱'}
+                    loading={usersPending}
+                    limit={50}
                     description={
                       group.systemKey === 'administrators'
                         ? 'Administrators 必须保留至少一名已启用的管理员'
@@ -232,31 +253,41 @@ export function GroupDetailDrawer({
                     onChange={setMemberIds}
                     searchable
                     clearable
-                    disabled={usersPending || usersError}
+                    disabled={usersPending || usersError || savingMembers}
                     nothingFoundMessage="没有可选用户"
                   />
                   {usersError ? (
-                    <Alert color="orange" variant="light">
-                      无法读取用户列表；仍会显示当前成员 ID。
+                    <Alert color="orange" variant="default">
+                      用户列表加载失败。
+                      <Button variant="default" size="xs" onClick={retryUsers}>
+                        重试
+                      </Button>
                     </Alert>
                   ) : null}
                   <Group justify="flex-end">
-                    <Button loading={savingMembers} onClick={() => onSaveMembers()}>
+                    <Button
+                      disabled={!!memberConflict || !membersChanged || usersPending || usersError}
+                      loading={savingMembers}
+                      onClick={() => onSaveMembers()}
+                    >
                       保存成员
                     </Button>
                   </Group>
                 </Stack>
               ) : (
                 <Stack gap="xs">
+                  {canAssignMembers && !canReadUsers && (
+                    <Alert variant="default" color="orange">
+                      编辑成员需要查看用户权限，当前仅可查看已有成员。
+                    </Alert>
+                  )}
                   {group.members.length === 0 ? (
-                    <Text c="dimmed" size="sm">
-                      暂无成员
-                    </Text>
+                    <Text size="sm">暂无成员</Text>
                   ) : (
                     group.members.map((member) => (
                       <Text key={member.id} size="sm">
                         {member.name}{' '}
-                        <Text span c="dimmed" size="xs">
+                        <Text span size="xs">
                           {member.email}
                         </Text>
                       </Text>
@@ -265,7 +296,7 @@ export function GroupDetailDrawer({
                 </Stack>
               )}
               {group.systemKey === 'administrators' && group.members.length > 0 ? (
-                <Text size="xs" c="dimmed" mt="sm">
+                <Text size="xs" mt="sm">
                   当前管理员：{group.members.map((member) => member.name).join('、')}
                 </Text>
               ) : null}
@@ -280,7 +311,7 @@ export function GroupDetailDrawer({
               }
             >
               {group.systemKey === 'administrators' ? (
-                <Alert color="gray" variant="light" mb="md">
+                <Alert color="gray" variant="default" mb="md">
                   Administrators 始终拥有全部系统权限及应用功能权限点，该集合不可编辑。
                 </Alert>
               ) : null}
@@ -295,7 +326,7 @@ export function GroupDetailDrawer({
                     value={search}
                     onChange={(event) => setSearch(event.currentTarget.value)}
                   />
-                  <Text size="xs" c="dimmed" pb={5} className="whitespace-nowrap">
+                  <Text size="xs" pb={5} className="whitespace-nowrap">
                     已选 {permissionIds.length} 项
                   </Text>
                   {permissionsEditable ? (
@@ -323,7 +354,7 @@ export function GroupDetailDrawer({
                   aria-label="应用权限点列表"
                 >
                   {filteredGroups.length === 0 ? (
-                    <Text size="sm" c="dimmed" py="lg">
+                    <Text size="sm" py="lg">
                       没有匹配的权限点。
                     </Text>
                   ) : (
@@ -360,7 +391,7 @@ export function GroupDetailDrawer({
                                     <Text size="sm" fw={600} truncate>
                                       {app.name}
                                     </Text>
-                                    <Text size="xs" c="dimmed" ff="monospace" truncate>
+                                    <Text size="xs" ff="monospace" truncate>
                                       {app.slug}
                                     </Text>
                                     {app.builtin ? (
@@ -370,7 +401,7 @@ export function GroupDetailDrawer({
                                     ) : null}
                                   </Group>
                                 </div>
-                                <Text size="xs" c="dimmed" className="whitespace-nowrap">
+                                <Text size="xs" className="whitespace-nowrap">
                                   {selectedInApp} / {totalInApp}
                                 </Text>
                               </Group>
@@ -401,7 +432,7 @@ export function GroupDetailDrawer({
                                             </Text>
                                           }
                                         />
-                                        <Text size="xs" c="dimmed">
+                                        <Text size="xs">
                                           {selectedInModule} / {module.items.length}
                                         </Text>
                                       </Group>
@@ -422,18 +453,10 @@ export function GroupDetailDrawer({
                                                 <Text span size="sm">
                                                   {permission.name}
                                                 </Text>
-                                                <Text
-                                                  span
-                                                  size="xs"
-                                                  c="dimmed"
-                                                  ff="monospace"
-                                                  ml={8}
-                                                >
+                                                <Text span size="xs" ff="monospace" ml={8}>
                                                   {permission.id}
                                                 </Text>
-                                                <Text size="xs" c="dimmed">
-                                                  {permission.description}
-                                                </Text>
+                                                <Text size="xs">{permission.description}</Text>
                                               </div>
                                             }
                                           />
@@ -453,18 +476,18 @@ export function GroupDetailDrawer({
               </Stack>
               {permissionsEditable ? (
                 <Group justify="flex-end" mt="md" className="shrink-0 border-t pt-3">
-                  <Button loading={savingPermissions} onClick={() => onSavePermissions()}>
+                  <Button
+                    disabled={!!permissionConflict || !permissionsChanged}
+                    loading={savingPermissions}
+                    onClick={() => onSavePermissions()}
+                  >
                     保存权限
                   </Button>
                 </Group>
               ) : null}
             </Tabs.Panel>
           </Tabs>
-          {isMember ? (
-            <Text size="xs" c="dimmed">
-              你属于此群组。
-            </Text>
-          ) : null}
+          {isMember ? <Text size="xs">你属于此群组。</Text> : null}
         </Stack>
       ) : null}
     </Drawer>

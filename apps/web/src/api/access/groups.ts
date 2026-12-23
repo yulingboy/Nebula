@@ -29,12 +29,19 @@ export function updateGroup(id: string, input: UpdateGroupInput): Promise<GroupD
   return api.patch(`/groups/${id}`, input);
 }
 
-export function updateGroupMembers(id: string, userIds: string[]): Promise<unknown> {
-  return api.put(`/groups/${id}/members`, { userIds });
+export function updateGroupMembers(
+  id: string,
+  changes: { added: string[]; removed: string[]; version: string },
+): Promise<unknown> {
+  return api.patch(`/groups/${id}/members`, changes);
 }
 
-export function updateGroupPermissions(id: string, permissions: string[]): Promise<unknown> {
-  return api.put(`/groups/${id}/permissions`, { permissions });
+export function updateGroupPermissions(
+  id: string,
+  permissions: string[],
+  version: string,
+): Promise<unknown> {
+  return api.put(`/groups/${id}/permissions`, { permissions, version });
 }
 
 export function deleteGroup(id: string): Promise<void> {

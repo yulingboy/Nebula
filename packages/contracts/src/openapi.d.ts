@@ -207,7 +207,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["GroupsController_changeMembers"];
         trace?: never;
     };
     "/api/v1/groups/{id}/permissions": {
@@ -708,8 +708,22 @@ export interface components {
         UpdateSettingsDto: Record<string, never>;
         CreateGroupDto: Record<string, never>;
         UpdateGroupDto: Record<string, never>;
-        SetGroupMembersDto: Record<string, never>;
-        SetGroupPermissionsDto: Record<string, never>;
+        ChangeGroupMembersDto: {
+            /** @description 群组列表中的 memberVersion 或 permissionVersion */
+            version: string;
+            added: string[];
+            removed: string[];
+        };
+        SetGroupMembersDto: {
+            /** @description 群组列表中的 memberVersion 或 permissionVersion */
+            version: string;
+            userIds: string[];
+        };
+        SetGroupPermissionsDto: {
+            /** @description 群组列表中的 memberVersion 或 permissionVersion */
+            version: string;
+            permissions: string[];
+        };
         CreateAppPermissionPointDto: Record<string, never>;
         UpdateAppPermissionPointDto: Record<string, never>;
         InitializeSetupDto: Record<string, never>;
@@ -1105,6 +1119,29 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetGroupMembersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GroupsController_changeMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeGroupMembersDto"];
             };
         };
         responses: {

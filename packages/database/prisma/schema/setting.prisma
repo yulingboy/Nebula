@@ -23,6 +23,7 @@ enum JobStatus {
 
 model JobExecution {
   id           String    @id @default(uuid())
+  attempt      Int       @default(1)
   jobName      String
   status       JobStatus @default(PENDING)
   startedAt    DateTime  @default(now())
