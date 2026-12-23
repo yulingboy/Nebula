@@ -57,6 +57,7 @@ export interface AppHealthCheckResult {
 }
 
 export interface AppDto {
+  iconName?: string | null;
   id: string;
   name: string;
   slug: string;
@@ -90,7 +91,13 @@ export interface PermissionDefinitionDto {
   permission?: string;
 }
 
+export type CatalogApp = Pick<
+  AppDto,
+  'id' | 'name' | 'slug' | 'description' | 'url' | 'icon' | 'iconUrl' | 'category'
+> & { isFavorite: boolean };
+
 export interface AuthMeDto {
+  minimumPasswordLength?: number;
   user: SessionUser & { disabledAt?: string | null };
   permissions: string[];
   groups: GroupSummary[];

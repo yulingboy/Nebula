@@ -1,3 +1,6 @@
+import { AppQueryService } from './app-query.service';
+import { AppFavoriteService } from './app-favorite.service';
+import { AppHealthService } from './app-health.service';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -18,6 +21,9 @@ import { AppsService } from './apps.service';
 export class AppsController {
   constructor(
     private readonly apps: AppsService,
+    private readonly queries: AppQueryService,
+    private readonly favorites: AppFavoriteService,
+    private readonly health: AppHealthService,
     private readonly appAccess: AppAccessService,
   ) {}
 
@@ -25,14 +31,14 @@ export class AppsController {
   @RequirePermissions('app:list')
   @ApiOperation({ summary: '查询当前用户可见的应用（服务端 ACL 过滤）' })
   list(@CurrentUser() user: AuthUser, @Query() query: AppQueryDto) {
-    return this.apps.list(user.id, query);
+    return this.queries.list(user.id, query);
   }
 
   @Get('catalog')
   @RequirePermissions('app:list')
   @ApiOperation({ summary: '当前用户可见的轻量应用目录' })
   catalog(@CurrentUser() user: AuthUser) {
-    return this.apps.catalog(user.id);
+    return this.queries.catalog(user.id);
   }
 
   @Post()
@@ -64,26 +70,26 @@ export class AppsController {
   @Post(':id/favorite')
   @RequirePermissions('app:list')
   favorite(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.apps.setFavorite(user.id, id, true);
+    return this.favorites.setFavorite(user.id, id, true);
   }
 
   @Delete(':id/favorite')
   @RequirePermissions('app:list')
   unfavorite(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.apps.setFavorite(user.id, id, false);
+    return this.favorites.setFavorite(user.id, id, false);
   }
 
   @Post(':id/health-check')
   @RequirePermissions('app:list')
   @ApiOperation({ summary: '执行单次应用健康检查' })
   checkHealth(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.apps.checkHealth(user.id, id);
+    return this.health.checkHealth(user.id, id);
   }
 
   @Get(':id')
   @RequirePermissions('app:list')
   findOne(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.apps.findOne(user.id, id);
+    return this.queries.findOne(user.id, id);
   }
 
   @Patch(':id')

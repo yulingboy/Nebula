@@ -51,7 +51,7 @@ export interface AppAccessInfo {
   canManage: boolean;
 }
 
-interface AccessTarget {
+export interface AccessTarget {
   createdById: string;
   groupAccess: ReadonlyArray<{ groupId: string; level: 'VIEW' | 'EDIT' | 'MANAGE' }>;
 }
@@ -89,35 +89,6 @@ export function resolveAppAccess(
     canView: level !== 'NONE',
     canEdit: level === 'EDIT' || level === 'MANAGE',
     canManage: level === 'MANAGE',
-  };
-}
-
-export function serializeApp(app: AppWithRelations, access: AppAccessInfo) {
-  return {
-    id: app.id,
-    name: app.name,
-    slug: app.slug,
-    description: app.description,
-    url: app.url,
-    icon: app.icon,
-    iconId: app.iconId,
-    iconName: app.iconAsset?.originalName ?? null,
-    iconUrl: app.iconId ? `/api/v1/icons/${app.iconId}/content` : app.icon,
-    healthCheckConfig: app.healthCheckConfig ?? null,
-    categoryId: app.categoryId,
-    category: app.category,
-    createdById: app.createdById,
-    ownerName: app.createdBy.name,
-    createdAt: app.createdAt,
-    updatedAt: app.updatedAt,
-    access: app.groupAccess.map((grant) => ({
-      groupId: grant.groupId,
-      group: grant.group,
-      level: grant.level,
-    })),
-    isFavorite: app.favorites.length > 0,
-    canEdit: access.canEdit,
-    canManage: access.canManage,
   };
 }
 

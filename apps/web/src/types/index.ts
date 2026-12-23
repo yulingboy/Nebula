@@ -1,5 +1,7 @@
 import type {
   AccessGrant,
+  GroupSummary,
+  AppDto,
   AppHealthCheckConfig,
   AppHealthCheckResult,
   Paginated,
@@ -17,27 +19,12 @@ export type {
   SetupStatusDto,
 };
 
-export interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-  image?: string | null;
-  createdAt: string;
-}
-
-export interface GroupSummary {
-  id: string;
-  name: string;
-  systemKey?: string | null;
-  color?: string | null;
-}
-
-export interface MeResponse {
-  minimumPasswordLength?: number;
-  user: SessionUser;
-  permissions: string[];
-  groups: GroupSummary[];
-}
+export type {
+  SessionUser,
+  GroupSummary,
+  AuthMeDto as MeResponse,
+  CatalogApp,
+} from '@workspace/contracts';
 
 export interface GroupMember {
   id: string;
@@ -72,28 +59,8 @@ export interface AccessGrantWithGroup extends AccessGrant {
   group: GroupSummary;
 }
 
-export type CatalogApp = Pick<
-  AppItem,
-  'id' | 'name' | 'slug' | 'description' | 'url' | 'icon' | 'iconUrl' | 'category' | 'isFavorite'
->;
-
-export interface AppItem {
-  iconName?: string | null;
-  id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  url: string;
-  icon?: string | null;
-  iconId?: string | null;
-  iconUrl?: string | null;
-  healthCheckConfig?: AppHealthCheckConfig | null;
-  categoryId?: string | null;
-  category?: { id: string; name: string; color?: string | null } | null;
-  createdById: string;
+export interface AppItem extends AppDto {
   ownerName: string;
-  createdAt: string;
-  updatedAt: string;
   access: AccessGrantWithGroup[];
   isFavorite: boolean;
   canEdit: boolean;

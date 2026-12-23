@@ -1,3 +1,6 @@
+import { AppQueryService } from './app-query.service';
+import { AppFavoriteService } from './app-favorite.service';
+import { AppHealthService } from './app-health.service';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../../operations/audit/audit.module';
 import { SettingsModule } from '../../operations/settings/settings.module';
@@ -10,6 +13,13 @@ import { CategoriesController } from './categories.controller';
 @Module({
   imports: [AuditModule, SettingsModule],
   controllers: [AppsController, CategoriesController],
-  providers: [AppsService, AppAccessService, CategoriesService],
+  providers: [
+    AppsService,
+    AppQueryService,
+    AppHealthService,
+    AppFavoriteService,
+    AppAccessService,
+    CategoriesService,
+  ],
 })
 export class AppsModule {}

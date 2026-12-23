@@ -7,7 +7,7 @@ import { RedisService } from '../src/core/redis/redis.service';
 import { AuthorizationService } from '../src/core/authorization/authorization.service';
 import { AuditService } from '../src/modules/operations/audit/audit.service';
 import type { RequestContextService } from '../src/core/context/request-context.service';
-import { AppsService } from '../src/modules/workspace/apps/apps.service';
+import { AppQueryService } from '../src/modules/workspace/apps/app-query.service';
 import { UsersService } from '../src/modules/access/users/users.service';
 import { GroupsService } from '../src/modules/access/groups/groups.service';
 import { GroupAccessService } from '../src/modules/access/groups/group-access.service';
@@ -158,7 +158,7 @@ if (database && cache)
       const reader = await db.user.create({
         data: { name: uid, email: uid + '-reader@example.test' },
       });
-      const service = new AppsService(prisma, auth, audit, {} as SettingsService);
+      const service = new AppQueryService(prisma, auth);
       const group = await db.group.create({
         data: { name: uid + '-catalog', members: { create: { userId: reader.id } } },
       });

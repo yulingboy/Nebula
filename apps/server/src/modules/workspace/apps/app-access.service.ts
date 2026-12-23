@@ -1,9 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { requireAppAccess } from './app.policy';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import { appNotFound, getAppAccess, groupSummarySelect } from './app.shared';
+import { appNotFound, groupSummarySelect } from './app.shared';
 import type { SetAppAccessDto } from './dto/apps.dto';
 
 @Injectable()
@@ -23,15 +24,7 @@ export class AppAccessService {
         },
       });
       if (!app) throw appNotFound();
-      const access = await getAppAccess(this.authorization, actor.id, app);
-      if (!access.canView) throw appNotFound();
-      if (!access.canManage) {
-        throw new ForbiddenException({
-          statusCode: 403,
-          code: 'FORBIDDEN',
-          message: '需要 MANAGE 资源权限',
-        });
-      }
+      await requireAppAccess(this.authorization, actor.id, app, 'MANAGE');
       const groupIds = input.grants.map((grant) => grant.groupId);
       const groups = await tx.group.findMany({
         where: { id: { in: groupIds } },

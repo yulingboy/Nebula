@@ -1,25 +1,13 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { serializeApp } from './app.serializer';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@workspace/database';
-import { getPagination } from '../../../common/dto/pagination.dto';
 import type { AuthUser } from '../../../common/types/auth-user';
 import { AuthorizationService } from '../../../core/authorization/authorization.service';
 import { PrismaService } from '../../../core/database/prisma.service';
 import { AuditService } from '../../operations/audit/audit.service';
-import { SettingsService } from '../../operations/settings/settings.service';
-import type { AppQueryDto, CreateAppDto, TransferAppOwnerDto, UpdateAppDto } from './dto/apps.dto';
-import {
-  appInclude,
-  appNotFound,
-  appSnapshot,
-  getAppAccess,
-  resolveAppAccess,
-  serializeApp,
-} from './app.shared';
+import type { CreateAppDto, TransferAppOwnerDto, UpdateAppDto } from './dto/apps.dto';
+import { appInclude, appNotFound, appSnapshot, getAppAccess } from './app.shared';
+import { requireAppAccess } from './app.policy';
 
 @Injectable()
 export class AppsService {
@@ -27,100 +15,7 @@ export class AppsService {
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
     private readonly audit: AuditService,
-    private readonly settings: SettingsService,
   ) {}
-
-  private async visibility(userId: string) {
-    const effective = await this.authorization.getEffectivePermissions(userId);
-    const manageAll = effective.has('app:manage-all');
-    const groupIds = await this.authorization.getUserGroupIds(userId);
-    const where: Prisma.AppWhereInput = {};
-    if (!manageAll) {
-      where.OR = [
-        { createdById: userId },
-        { groupAccess: { some: { groupId: { in: groupIds } } } },
-      ];
-    }
-    return { where, manageAll, groupIds };
-  }
-
-  async catalog(userId: string) {
-    const { where } = await this.visibility(userId);
-    const rows = await this.prisma.db.app.findMany({
-      where,
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        url: true,
-        icon: true,
-        iconId: true,
-        category: { select: { id: true, name: true, color: true } },
-        favorites: { where: { userId }, select: { userId: true }, take: 1 },
-      },
-    });
-    return {
-      items: rows.map(({ favorites, iconId, ...app }) => ({
-        ...app,
-        iconUrl: iconId ? `/api/v1/icons/${iconId}/content` : app.icon,
-        isFavorite: favorites.length > 0,
-      })),
-    };
-  }
-
-  async list(userId: string, query: AppQueryDto) {
-    const { where, manageAll, groupIds } = await this.visibility(userId);
-    if (query.categoryId) where.categoryId = query.categoryId;
-    if (query.search) {
-      where.AND = [
-        {
-          OR: [
-            { name: { contains: query.search, mode: 'insensitive' } },
-            { slug: { contains: query.search, mode: 'insensitive' } },
-            { description: { contains: query.search, mode: 'insensitive' } },
-            { url: { contains: query.search, mode: 'insensitive' } },
-          ],
-        },
-      ];
-    }
-    if (query.favorite === true) where.favorites = { some: { userId } };
-    if (query.favorite === false) where.favorites = { none: { userId } };
-
-    const [apps, total] = await Promise.all([
-      this.prisma.db.app.findMany({
-        where,
-        include: appInclude(userId),
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        skip: (query.page - 1) * query.pageSize,
-        take: query.pageSize,
-      }),
-      this.prisma.db.app.count({ where }),
-    ]);
-    const memberships = new Set(groupIds);
-    const items = apps.map((app) =>
-      serializeApp(app, resolveAppAccess(userId, manageAll, memberships, app)),
-    );
-    return { items, pagination: getPagination(query.page, query.pageSize, total) };
-  }
-
-  private async findAccessible(userId: string, id: string) {
-    const app = await this.prisma.db.app.findUnique({
-      where: { id },
-      include: appInclude(userId),
-    });
-    if (!app) throw appNotFound();
-    const access = await getAppAccess(this.authorization, userId, app);
-    if (!access.canView) throw appNotFound();
-    return { app, access };
-  }
-
-  async findOne(userId: string, id: string) {
-    const { app, access } = await this.findAccessible(userId, id);
-    return serializeApp(app, access);
-  }
-
   private async assertCategory(categoryId: string | null | undefined, tx = this.prisma.db) {
     if (!categoryId) return;
     const category = await tx.category.findUnique({ where: { id: categoryId } });
@@ -235,15 +130,7 @@ export class AppsService {
           });
         }
       }
-      const access = await getAppAccess(this.authorization, actor.id, app);
-      if (!access.canView) throw appNotFound();
-      if (!access.canEdit) {
-        throw new ForbiddenException({
-          statusCode: 403,
-          code: 'FORBIDDEN',
-          message: '需要 EDIT 或 MANAGE 资源权限',
-        });
-      }
+      await requireAppAccess(this.authorization, actor.id, app, 'EDIT');
       const updated = await tx.app.update({
         where: { id },
         data: {
@@ -351,15 +238,7 @@ export class AppsService {
         },
       });
       if (!app) throw appNotFound();
-      const access = await getAppAccess(this.authorization, actor.id, app);
-      if (!access.canView) throw appNotFound();
-      if (!access.canManage) {
-        throw new ForbiddenException({
-          statusCode: 403,
-          code: 'FORBIDDEN',
-          message: '需要 MANAGE 资源权限',
-        });
-      }
+      await requireAppAccess(this.authorization, actor.id, app, 'MANAGE');
       await this.authorization.lockAccessChanges(tx);
       const points = await tx.appPermissionPoint.findMany({
         where: { appId: id },
@@ -396,74 +275,5 @@ export class AppsService {
       );
       return { success: true };
     });
-  }
-
-  async setFavorite(userId: string, appId: string, favorite: boolean) {
-    const { app } = await this.findAccessible(userId, appId);
-    if (favorite) {
-      await this.prisma.db.appFavorite.upsert({
-        where: { userId_appId: { userId, appId } },
-        update: {},
-        create: { userId, appId },
-      });
-    } else {
-      await this.prisma.db.appFavorite.deleteMany({ where: { userId, appId } });
-    }
-    return { appId: app.id, favorite };
-  }
-
-  async checkHealth(userId: string, appId: string) {
-    const { app } = await this.findAccessible(userId, appId);
-    const config = (app.healthCheckConfig ?? null) as {
-      enabled?: boolean;
-      path?: string;
-      timeoutMs?: number;
-    } | null;
-    const settingValues = await this.settings.getValues();
-    const defaultTimeout = Number(settingValues['operations.healthCheckDefaultTimeoutMs'] ?? 3000);
-    const timeoutMs = Math.min(Math.max(config?.timeoutMs ?? defaultTimeout, 500), 10_000);
-    let targetUrl: string;
-    try {
-      const base = new URL(app.url);
-      if (base.protocol !== 'http:' && base.protocol !== 'https:') {
-        throw new Error('仅支持 http/https 协议');
-      }
-      targetUrl = config?.path ? new URL(config.path, base).toString() : base.toString();
-    } catch (error) {
-      return {
-        ok: false,
-        statusCode: null,
-        latencyMs: 0,
-        checkedAt: new Date().toISOString(),
-        error: error instanceof Error ? error.message : '无效的应用地址',
-      };
-    }
-
-    const started = performance.now();
-    try {
-      const response = await fetch(targetUrl, {
-        method: 'GET',
-        redirect: 'manual',
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      const latencyMs = Math.round(performance.now() - started);
-      const ok = response.status >= 200 && response.status < 400;
-      return {
-        ok,
-        statusCode: response.status,
-        latencyMs,
-        checkedAt: new Date().toISOString(),
-        ...(ok ? {} : { error: `HTTP ${response.status}` }),
-      };
-    } catch (error) {
-      const latencyMs = Math.round(performance.now() - started);
-      return {
-        ok: false,
-        statusCode: null,
-        latencyMs,
-        checkedAt: new Date().toISOString(),
-        error: error instanceof Error ? error.message : '连接超时或不可达',
-      };
-    }
   }
 }
