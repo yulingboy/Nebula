@@ -1,23 +1,19 @@
+import { useUserActions } from './use-user-actions';
+import { useListQuery } from '@/hooks/use-list-query';
 import { keys } from '@/app/query-keys';
-import { invalidateMembership } from '@/app/query-client';
 import { useState } from 'react';
 import {
   ActionIcon,
   Avatar,
   Badge,
   Button,
-  Center,
   Group,
   Menu,
-  Pagination,
   SegmentedControl,
   Table,
   Text,
   TextInput,
 } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import { notifications } from '@mantine/notifications';
 import {
   IconDots,
   IconPencil,
@@ -27,8 +23,9 @@ import {
   IconUserOff,
   IconUserPlus,
 } from '@tabler/icons-react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  PagePagination,
+  PageToolbar,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -37,7 +34,7 @@ import {
   TableRegion,
 } from '@/components/common/ui';
 import { useCan, useMe } from '@/hooks/use-me';
-import { deleteUser as deleteUserRequest, listUsers, updateUser as updateUserRequest } from '@/api';
+import { listUsers } from '@/api';
 import { formatDateTime } from '@/utils/format';
 import { resolveAvatarSrc } from '@/utils/avatar';
 import type { UserItem } from '@/types';
@@ -46,67 +43,31 @@ import { UserFormModal } from './UserFormModal';
 export function UsersPage() {
   const me = useMe();
   const can = useCan();
-  const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState('');
-  const [search] = useDebouncedValue(searchInput, 300);
-  const [status, setStatus] = useState('all');
-  const [page, setPage] = useState(1);
+  const {
+    query: usersQuery,
+    page,
+    setPage,
+    searchInput,
+    setSearchInput,
+    filters: { status },
+    changeFilters,
+  } = useListQuery({
+    key: keys.users,
+    initialFilters: { status: 'all' },
+    load: ({ page, search, filters }, signal) =>
+      listUsers(
+        {
+          page,
+          search: search || undefined,
+          pageSize: 10,
+          status: filters.status === 'all' ? undefined : filters.status,
+        },
+        signal,
+      ),
+  });
   const [editingUser, setEditingUser] = useState<UserItem | null | undefined>(undefined);
 
-  const usersQuery = useQuery({
-    queryKey: [...keys.users, { page, search, status }],
-    queryFn: () =>
-      listUsers({
-        page,
-        pageSize: 10,
-        search: search || undefined,
-        status: status === 'all' ? undefined : status,
-      }),
-    placeholderData: keepPreviousData,
-  });
-
-  const refresh = () => invalidateMembership(queryClient);
-  const updateUser = useMutation({
-    mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
-      updateUserRequest(id, { disabled }),
-    onSuccess: async (_data, variables) => {
-      await refresh();
-      notifications.show({
-        title: variables.disabled ? '用户已禁用' : '用户已启用',
-        message: variables.disabled ? '其全部会话已撤销' : '现在可以重新登录',
-        color: 'green',
-      });
-    },
-  });
-
-  const deleteUser = (user: UserItem) => {
-    modals.openConfirmModal({
-      title: '删除用户',
-      centered: true,
-      children: (
-        <Text size="sm">
-          确定删除用户「{user.name}
-          」吗？账号与会话将不可恢复地移除；仍拥有应用的用户会被拒绝删除。
-        </Text>
-      ),
-      labels: { confirm: '删除用户', cancel: '取消' },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await deleteUserRequest(user.id);
-          await refresh();
-          notifications.show({
-            title: '用户已删除',
-            message: '用户账号已从系统移除',
-            color: 'green',
-          });
-        } catch {
-          // API 客户端已统一提示错误。
-        }
-      },
-    });
-  };
-
+  const { toggleDisabled, deleteUser } = useUserActions();
   const users = usersQuery.data?.items ?? [];
 
   return (
@@ -122,23 +83,19 @@ export function UsersPage() {
           ) : undefined
         }
       />
-      <Group mb="md" gap="sm" wrap="wrap" className="shrink-0">
+      <PageToolbar>
         <TextInput
+          aria-label="搜索姓名或邮箱"
           placeholder="搜索姓名或邮箱"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => {
-            setSearchInput(event.currentTarget.value);
-            setPage(1);
-          }}
+          onChange={(event) => setSearchInput(event.currentTarget.value)}
           w={{ base: '100%', sm: 280 }}
         />
         <SegmentedControl
+          aria-label="用户状态"
           value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={(value) => changeFilters({ status: value })}
           data={[
             { label: '全部用户', value: 'all' },
             { label: '启用', value: 'active' },
@@ -151,7 +108,7 @@ export function UsersPage() {
             共 {usersQuery.data.pagination.total} 位用户
           </Text>
         ) : null}
-      </Group>
+      </PageToolbar>
 
       {usersQuery.isPending ? (
         <LoadingState label="正在加载用户…" />
@@ -161,7 +118,7 @@ export function UsersPage() {
         <EmptyState title="没有符合条件的用户" description="尝试修改搜索或状态筛选条件。" />
       ) : (
         <>
-          <TableRegion>
+          <TableRegion page={page}>
             <Table miw={780} fz="sm">
               <Table.Thead>
                 <Table.Tr>
@@ -264,26 +221,7 @@ export function UsersPage() {
                                 leftSection={
                                   disabled ? <IconUserCheck size={15} /> : <IconUserOff size={15} />
                                 }
-                                onClick={() => {
-                                  if (!disabled) {
-                                    modals.openConfirmModal({
-                                      title: '禁用用户',
-                                      centered: true,
-                                      children: (
-                                        <Text size="sm">
-                                          禁用「{user.name}
-                                          」会立即撤销其全部会话，并阻止后续登录。确认继续吗？
-                                        </Text>
-                                      ),
-                                      labels: { confirm: '禁用并撤销会话', cancel: '取消' },
-                                      confirmProps: { color: 'red' },
-                                      onConfirm: () =>
-                                        updateUser.mutate({ id: user.id, disabled: true }),
-                                    });
-                                  } else {
-                                    updateUser.mutate({ id: user.id, disabled: false });
-                                  }
-                                }}
+                                onClick={() => toggleDisabled(user)}
                               >
                                 {disabled ? '启用用户' : '禁用用户'}
                               </Menu.Item>
@@ -306,14 +244,11 @@ export function UsersPage() {
             </Table>
           </TableRegion>
           {usersQuery.data && usersQuery.data.pagination.totalPages > 1 ? (
-            <Center mt="sm" className="shrink-0">
-              <Pagination
-                total={usersQuery.data.pagination.totalPages}
-                value={page}
-                onChange={setPage}
-                size="sm"
-              />
-            </Center>
+            <PagePagination
+              total={usersQuery.data.pagination.totalPages}
+              value={page}
+              onChange={setPage}
+            />
           ) : null}
         </>
       )}

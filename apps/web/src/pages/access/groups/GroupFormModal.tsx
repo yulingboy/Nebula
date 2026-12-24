@@ -1,5 +1,7 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { invalidateMembership } from '@/app/query-client';
-import { Button, ColorInput, Group, Modal, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { ColorInput, Text, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -52,34 +54,32 @@ export function GroupFormModal({
   });
 
   return (
-    <Modal opened onClose={onClose} title={editingGroup ? '编辑群组' : '新建群组'} centered>
-      <form onSubmit={form.onSubmit((values) => saveGroup.mutate(values))}>
-        <Stack>
-          <TextInput
-            label="群组名称"
-            placeholder="例如：运维团队"
-            required
-            disabled={editingGroup?.type === 'SYSTEM'}
-            {...form.getInputProps('name')}
-          />
-          {editingGroup?.type === 'SYSTEM' ? <Text size="xs">系统群组名称不可修改。</Text> : null}
-          <Textarea label="描述" minRows={2} {...form.getInputProps('description')} />
-          <ColorInput
-            label="颜色"
-            format="hex"
-            swatches={['#ED4B50', '#228BE6', '#12B886', '#F08C00', '#7950F2', '#868E96']}
-            {...form.getInputProps('color')}
-          />
-          <Group justify="flex-end" mt="sm">
-            <Button variant="default" color="gray" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={saveGroup.isPending}>
-              {editingGroup ? '保存修改' : '创建群组'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+    <FormModal
+      pending={saveGroup.isPending}
+      submitLabel={editingGroup ? '保存修改' : '创建群组'}
+      onSubmit={form.onSubmit(
+        (values) => saveGroup.mutate(values),
+        focusFirstError(form.getInputNode),
+      )}
+      opened
+      onClose={onClose}
+      title={editingGroup ? '编辑群组' : '新建群组'}
+    >
+      <TextInput
+        label="群组名称"
+        placeholder="例如：运维团队"
+        required
+        disabled={editingGroup?.type === 'SYSTEM'}
+        {...form.getInputProps('name')}
+      />
+      {editingGroup?.type === 'SYSTEM' ? <Text size="xs">系统群组名称不可修改。</Text> : null}
+      <Textarea label="描述" minRows={2} {...form.getInputProps('description')} />
+      <ColorInput
+        label="颜色"
+        format="hex"
+        swatches={['#ED4B50', '#228BE6', '#12B886', '#F08C00', '#7950F2', '#868E96']}
+        {...form.getInputProps('color')}
+      />
+    </FormModal>
   );
 }

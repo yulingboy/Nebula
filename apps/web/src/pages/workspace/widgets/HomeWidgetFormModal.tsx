@@ -1,16 +1,7 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { keys } from '@/app/query-keys';
-import {
-  Button,
-  Group,
-  Modal,
-  SegmentedControl,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { SegmentedControl, Select, Switch, Text, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -98,78 +89,68 @@ export function HomeWidgetFormModal({
   const definition = HOME_WIDGET_DEFINITIONS.find((item) => item.type === type);
 
   return (
-    <Modal
+    <FormModal
+      pending={save.isPending}
+      submitLabel={editing ? '保存修改' : '添加小组件'}
+      onSubmit={form.onSubmit((values) => save.mutate(values), focusFirstError(form.getInputNode))}
       opened
       onClose={onClose}
       title={editing ? '编辑小组件' : '新增小组件'}
-      centered
       size="lg"
     >
-      <form onSubmit={form.onSubmit((values) => save.mutate(values))}>
-        <Stack>
-          <Select
-            label="组件类型"
-            data={HOME_WIDGET_DEFINITIONS.map((item) => ({
-              value: item.type,
-              label: item.name,
-            }))}
-            disabled={Boolean(editing)}
-            {...form.getInputProps('type')}
-            description={definition?.description}
+      <Select
+        label="组件类型"
+        data={HOME_WIDGET_DEFINITIONS.map((item) => ({
+          value: item.type,
+          label: item.name,
+        }))}
+        disabled={Boolean(editing)}
+        {...form.getInputProps('type')}
+        description={definition?.description}
+      />
+      <TextInput
+        label="标题"
+        placeholder={definition?.name}
+        description="留空时使用组件名称"
+        {...form.getInputProps('title')}
+      />
+      {type === 'clock' ? (
+        <>
+          <SegmentedControl
+            data={[
+              { label: '24 小时', value: '24h' },
+              { label: '12 小时', value: '12h' },
+            ]}
+            {...form.getInputProps('clockFormat')}
           />
-          <TextInput
-            label="标题"
-            placeholder={definition?.name}
-            description="留空时使用组件名称"
-            {...form.getInputProps('title')}
-          />
-          {type === 'clock' ? (
-            <>
-              <SegmentedControl
-                data={[
-                  { label: '24 小时', value: '24h' },
-                  { label: '12 小时', value: '12h' },
-                ]}
-                {...form.getInputProps('clockFormat')}
-              />
-              <Switch label="显示秒" {...form.getInputProps('showSeconds', { type: 'checkbox' })} />
-            </>
-          ) : null}
-          {type === 'note' ? (
-            <Textarea
-              label="内容"
-              placeholder="写下需要展示的说明文字"
-              autosize
-              minRows={4}
-              maxLength={2000}
-              {...form.getInputProps('content')}
-            />
-          ) : null}
-          {type === 'quick-links' ? (
-            <Textarea
-              label="快捷链接"
-              description="每行一个：名称 | https://example.com"
-              placeholder={'文档 | https://docs.example.com\n状态页 | https://status.example.com'}
-              autosize
-              minRows={4}
-              {...form.getInputProps('linksText')}
-            />
-          ) : null}
-          {type === 'calendar' || type === 'system-overview' ? (
-            <Text size="sm" c="dimmed">
-              此小组件无需额外配置。
-            </Text>
-          ) : null}
-          <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={save.isPending}>
-              {editing ? '保存修改' : '添加小组件'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+          <Switch label="显示秒" {...form.getInputProps('showSeconds', { type: 'checkbox' })} />
+        </>
+      ) : null}
+      {type === 'note' ? (
+        <Textarea
+          label="内容"
+          placeholder="写下需要展示的说明文字"
+          autosize
+          minRows={4}
+          maxLength={2000}
+          {...form.getInputProps('content')}
+        />
+      ) : null}
+      {type === 'quick-links' ? (
+        <Textarea
+          label="快捷链接"
+          description="每行一个：名称 | https://example.com"
+          placeholder={'文档 | https://docs.example.com\n状态页 | https://status.example.com'}
+          autosize
+          minRows={4}
+          {...form.getInputProps('linksText')}
+        />
+      ) : null}
+      {type === 'calendar' || type === 'system-overview' ? (
+        <Text size="sm" c="dimmed">
+          此小组件无需额外配置。
+        </Text>
+      ) : null}
+    </FormModal>
   );
 }

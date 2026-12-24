@@ -1,5 +1,7 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { invalidateMembership } from '@/app/query-client';
-import { Button, Group, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
+import { PasswordInput, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -74,65 +76,54 @@ export function UserFormModal({
   });
 
   return (
-    <Modal
+    <FormModal
+      cancelVariant="subtle"
+      pending={mutation.isPending}
+      submitLabel={editing ? '保存修改' : '创建用户'}
+      onSubmit={form.onSubmit(
+        (values) => mutation.mutate(values),
+        focusFirstError(form.getInputNode),
+      )}
       opened
       onClose={onClose}
       title={editing ? '编辑用户资料' : '新建用户'}
-      centered
       size="md"
     >
-      <form onSubmit={form.onSubmit((values) => mutation.mutate(values))}>
-        <Stack>
+      <TextInput label="姓名" placeholder="例如：张三" required {...form.getInputProps('name')} />
+      {editing ? (
+        <TextInput
+          label="登录邮箱"
+          value={editing.email}
+          description="登录邮箱创建后不可修改"
+          disabled
+        />
+      ) : (
+        <>
           <TextInput
-            label="姓名"
-            placeholder="例如：张三"
+            label="登录邮箱"
+            type="email"
+            placeholder="user@example.com"
             required
-            {...form.getInputProps('name')}
+            {...form.getInputProps('email')}
           />
-          {editing ? (
-            <TextInput
-              label="登录邮箱"
-              value={editing.email}
-              description="登录邮箱创建后不可修改"
-              disabled
-            />
-          ) : (
-            <>
-              <TextInput
-                label="登录邮箱"
-                type="email"
-                placeholder="user@example.com"
-                required
-                {...form.getInputProps('email')}
-              />
-              <PasswordInput
-                label="初始密码"
-                description={`至少 ${minimum} 个字符，建议用户首次登录后修改`}
-                required
-                autoComplete="new-password"
-                {...form.getInputProps('password')}
-              />
-              <PasswordInput
-                label="确认密码"
-                required
-                autoComplete="new-password"
-                {...form.getInputProps('confirmPassword')}
-              />
-              <Text size="xs" c="dimmed">
-                新用户会自动加入 Members 群组，可在群组管理中调整为其他群组成员。
-              </Text>
-            </>
-          )}
-          <Group justify="flex-end" mt="sm">
-            <Button variant="subtle" color="gray" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={mutation.isPending}>
-              {editing ? '保存修改' : '创建用户'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+          <PasswordInput
+            label="初始密码"
+            description={`至少 ${minimum} 个字符，建议用户首次登录后修改`}
+            required
+            autoComplete="new-password"
+            {...form.getInputProps('password')}
+          />
+          <PasswordInput
+            label="确认密码"
+            required
+            autoComplete="new-password"
+            {...form.getInputProps('confirmPassword')}
+          />
+          <Text size="xs" c="dimmed">
+            新用户会自动加入 Members 群组，可在群组管理中调整为其他群组成员。
+          </Text>
+        </>
+      )}
+    </FormModal>
   );
 }

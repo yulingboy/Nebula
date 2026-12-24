@@ -1,23 +1,13 @@
+import { useListQuery } from '@/hooks/use-list-query';
 import { keys } from '@/app/query-keys';
-import { useState } from 'react';
-import {
-  ActionIcon,
-  Badge,
-  Center,
-  Group,
-  Pagination,
-  Select,
-  Table,
-  Text,
-  TextInput,
-  Tooltip,
-} from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
+import { ActionIcon, Badge, Group, Select, Table, Text, TextInput, Tooltip } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconDeviceDesktop, IconLogout, IconSearch } from '@tabler/icons-react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  PagePagination,
+  PageToolbar,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -33,22 +23,24 @@ import type { SessionItem } from '@/types';
 export function SessionsPage() {
   const can = useCan();
   const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState('');
-  const [search] = useDebouncedValue(searchInput, 300);
-  const [active, setActive] = useState<string | null>('true');
-  const [page, setPage] = useState(1);
-
-  const query = useQuery({
-    queryKey: [...keys.sessions, { page, search, active }],
-    queryFn: () =>
-      listSessions({
-        page,
-        pageSize: 12,
-        search: search || undefined,
-        active: active ?? undefined,
-      }),
-    placeholderData: keepPreviousData,
+  const {
+    query,
+    page,
+    setPage,
+    searchInput,
+    setSearchInput,
+    filters: { active },
+    changeFilters,
+  } = useListQuery({
+    key: keys.sessions,
+    initialFilters: { active: 'true' as string | null },
+    load: ({ page, search, filters }, signal) =>
+      listSessions(
+        { page, search: search || undefined, pageSize: 12, active: filters.active ?? undefined },
+        signal,
+      ),
   });
+
   const revoke = useMutation({
     mutationFn: (session: SessionItem) => revokeSession(session.id),
     onSuccess: async () => {
@@ -82,18 +74,17 @@ export function SessionsPage() {
         title="会话管理"
         description="查看登录设备、IP、创建与过期时间，并撤销可疑会话。接口不会返回原始会话 token。"
       />
-      <Group mb="md" gap="sm" wrap="wrap" className="shrink-0">
+      <PageToolbar>
         <TextInput
+          aria-label="搜索用户、IP 或 User-Agent"
           placeholder="搜索用户、IP 或 User-Agent"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => {
-            setSearchInput(event.currentTarget.value);
-            setPage(1);
-          }}
+          onChange={(event) => setSearchInput(event.currentTarget.value)}
           w={{ base: '100%', sm: 300 }}
         />
         <Select
+          aria-label="全部会话"
           placeholder="全部会话"
           clearable
           data={[
@@ -101,10 +92,7 @@ export function SessionsPage() {
             { value: 'false', label: '已过期会话' },
           ]}
           value={active}
-          onChange={(value) => {
-            setActive(value);
-            setPage(1);
-          }}
+          onChange={(value) => changeFilters({ active: value })}
           w={160}
         />
         <div className="flex-1" />
@@ -113,7 +101,7 @@ export function SessionsPage() {
             共 {query.data.pagination.total} 条会话
           </Text>
         ) : null}
-      </Group>
+      </PageToolbar>
       {query.isPending ? (
         <LoadingState label="正在加载会话…" />
       ) : query.isError ? (
@@ -121,7 +109,7 @@ export function SessionsPage() {
       ) : query.data.items.length === 0 ? (
         <EmptyState icon={<IconDeviceDesktop size={22} />} title="没有符合条件的会话" />
       ) : (
-        <TableRegion>
+        <TableRegion page={page}>
           <Table miw={980} fz="sm">
             <Table.Thead>
               <Table.Tr>
@@ -194,14 +182,7 @@ export function SessionsPage() {
         </TableRegion>
       )}
       {query.data && query.data.pagination.totalPages > 1 ? (
-        <Center mt="sm" className="shrink-0">
-          <Pagination
-            total={query.data.pagination.totalPages}
-            value={page}
-            onChange={setPage}
-            size="sm"
-          />
-        </Center>
+        <PagePagination total={query.data.pagination.totalPages} value={page} onChange={setPage} />
       ) : null}
     </PageContainer>
   );

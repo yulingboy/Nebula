@@ -78,7 +78,7 @@ export function QuickSearchModal({
               const href = safeExternalUrl(app.url);
               const content = (
                 <>
-                  <ThemeIcon size={32} radius="md" variant="light" color="brand">
+                  <ThemeIcon radius="md" size={32} variant="light" color="brand">
                     <AppIcon src={app.iconUrl ?? app.icon} size={20}>
                       <IconAppWindow size={16} />
                     </AppIcon>

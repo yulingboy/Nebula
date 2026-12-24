@@ -1,5 +1,7 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { invalidateAppAccess } from '@/app/query-client';
-import { Button, Group, Modal, Select, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { Group, Select, Text, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -98,66 +100,56 @@ export function AppPermissionPointFormModal({
   });
 
   return (
-    <Modal
+    <FormModal
+      pending={save.isPending}
+      submitLabel={isEditing ? '保存修改' : '创建权限点'}
+      onSubmit={form.onSubmit((values) => save.mutate(values), focusFirstError(form.getInputNode))}
       opened
       onClose={onClose}
       title={isEditing ? '编辑应用权限点' : '新增应用权限点'}
-      centered
       size="lg"
     >
-      <form onSubmit={form.onSubmit((values) => save.mutate(values))}>
-        <Stack>
-          <Select
-            label="所属应用"
-            placeholder="选择应用"
-            data={appOptions}
-            disabled={isEditing}
-            required
-            {...form.getInputProps('appId')}
-          />
-          <Group grow align="flex-start">
-            <TextInput
-              label="模块"
-              placeholder="例如 board"
-              description="应用内的功能模块，创建后不可修改"
-              disabled={isEditing}
-              required
-              {...form.getInputProps('module')}
-            />
-            <TextInput
-              label="权限点标识"
-              placeholder="例如 view"
-              description="模块内的权限点，创建后不可修改"
-              disabled={isEditing}
-              required
-              {...form.getInputProps('permission')}
-            />
-          </Group>
-          <Text size="xs" ff="monospace">
-            权限标识：{code || '选择应用并填写模块、权限点后自动生成'}
-          </Text>
-          <TextInput
-            label="显示名称"
-            placeholder="例如：查看任务看板"
-            required
-            {...form.getInputProps('name')}
-          />
-          <Textarea
-            label="说明"
-            placeholder="这个权限点允许用户执行什么操作？"
-            minRows={2}
-            {...form.getInputProps('description')}
-          />
-          <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={save.isPending}>
-              {isEditing ? '保存修改' : '创建权限点'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+      <Select
+        label="所属应用"
+        placeholder="选择应用"
+        data={appOptions}
+        disabled={isEditing}
+        required
+        {...form.getInputProps('appId')}
+      />
+      <Group grow align="flex-start">
+        <TextInput
+          label="模块"
+          placeholder="例如 board"
+          description="应用内的功能模块，创建后不可修改"
+          disabled={isEditing}
+          required
+          {...form.getInputProps('module')}
+        />
+        <TextInput
+          label="权限点标识"
+          placeholder="例如 view"
+          description="模块内的权限点，创建后不可修改"
+          disabled={isEditing}
+          required
+          {...form.getInputProps('permission')}
+        />
+      </Group>
+      <Text size="xs" ff="monospace">
+        权限标识：{code || '选择应用并填写模块、权限点后自动生成'}
+      </Text>
+      <TextInput
+        label="显示名称"
+        placeholder="例如：查看任务看板"
+        required
+        {...form.getInputProps('name')}
+      />
+      <Textarea
+        label="说明"
+        placeholder="这个权限点允许用户执行什么操作？"
+        minRows={2}
+        {...form.getInputProps('description')}
+      />
+    </FormModal>
   );
 }

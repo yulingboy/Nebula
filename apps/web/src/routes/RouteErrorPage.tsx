@@ -17,7 +17,7 @@ export function RouteErrorPage() {
           <Text size="sm" c="dimmed" ta="center">
             页面渲染过程中发生异常。请刷新重试；如果问题持续，请联系管理员并提供下方信息。
           </Text>
-          <Text size="xs" ff="monospace" ta="center" style={{ overflowWrap: 'anywhere' }}>
+          <Text size="xs" ff="monospace" ta="center" className="[overflow-wrap:anywhere]">
             {message}
           </Text>
           <Group justify="center" mt="sm">

@@ -96,8 +96,7 @@ export function AccessEditorModal({
                 return (
                   <div
                     key={group.id}
-                    className="flex items-center gap-3 rounded-md px-2 py-2"
-                    style={{ border: '1px solid var(--ws-border)' }}
+                    className="flex items-center gap-3 border rounded-md px-2 py-2"
                   >
                     <Checkbox
                       aria-label={`授权给 ${group.name}`}

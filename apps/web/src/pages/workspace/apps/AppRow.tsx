@@ -25,7 +25,6 @@ import type { AppItem } from '@/types';
 
 export function AppRow({
   app,
-  index,
   category,
   favoriteBusy,
   onFavorite,
@@ -35,7 +34,6 @@ export function AppRow({
   onDelete,
 }: {
   app: AppItem;
-  index: number;
   category?: { id: string; name: string; color?: string | null };
   favoriteBusy: boolean;
   onFavorite: () => void;
@@ -49,20 +47,19 @@ export function AppRow({
   return (
     <div
       key={app.id}
-      className="flex flex-wrap items-center gap-3 px-4 py-3"
-      style={{ borderTop: index === 0 ? undefined : '1px solid var(--ws-border)' }}
+      className="flex flex-wrap items-center gap-3 border-t first:border-t-0 px-4 py-3"
     >
-      <ThemeIcon size={40} radius="md" variant="light" color={category?.color ?? 'brand'}>
+      <ThemeIcon radius="md" size={40} variant="light" color={category?.color ?? 'brand'}>
         <AppIcon src={app.iconUrl ?? app.icon} size={24}>
           <span className="text-sm font-semibold">{initials(app.name)}</span>
         </AppIcon>
       </ThemeIcon>
       <div className="min-w-[180px] flex-1">
-        <Group gap={6} wrap="nowrap">
+        <Group gap={6}>
           <Text fw={600} size="sm" truncate>
             {app.name}
           </Text>
-          <Text size="xs" c="dimmed" ff="monospace">
+          <Text size="xs" c="dimmed" ff="monospace" truncate>
             /{app.slug}
           </Text>
           {category ? (
@@ -80,9 +77,9 @@ export function AppRow({
           rel="noopener noreferrer"
           size="xs"
           c="dimmed"
-          className="mt-0.5 inline-flex items-center gap-1 hover:underline"
+          className="mt-0.5 inline-flex max-w-full items-center gap-1 hover:underline"
         >
-          {app.url}
+          <span className="truncate">{app.url}</span>
           {externalUrl ? <IconExternalLink size={11} /> : null}
         </Anchor>
       </div>

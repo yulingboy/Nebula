@@ -1,8 +1,10 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { useState } from 'react';
 import { keys } from '@/app/query-keys';
 import { useRemoteOptions } from '@/hooks/use-remote-options';
 import { invalidateApps } from '@/app/query-client';
-import { Button, Group, Modal, Select, Stack, TextInput, Textarea } from '@mantine/core';
+import { Group, Select, TextInput, Textarea } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -100,104 +102,97 @@ export function AppFormModal({
   });
 
   return (
-    <Modal
+    <FormModal
+      pending={saveApp.isPending}
+      submitLabel={editing ? '保存修改' : '创建应用'}
+      onSubmit={form.onSubmit(
+        (values) => saveApp.mutate(values),
+        focusFirstError(form.getInputNode),
+      )}
       opened
       onClose={onClose}
       title={<strong>{editing ? '编辑应用' : '新建应用'}</strong>}
-      centered
       size="lg"
     >
-      <form onSubmit={form.onSubmit((values) => saveApp.mutate(values))}>
-        <Stack>
-          <TextInput
-            label="中文名称"
-            placeholder="例如：容器管理"
-            required
-            {...form.getInputProps('name')}
-          />
-          <TextInput
-            label="英文名称"
-            placeholder="例如：portainer-prod"
-            description="以字母开头，可用小写字母、数字和连字符"
-            required
-            {...form.getInputProps('slug')}
-          />
-          <TextInput
-            label="访问地址"
-            placeholder="https://service.example.com"
-            description="使用 HTTP 或 HTTPS 地址，在工作区内打开"
-            required
-            {...form.getInputProps('url')}
-          />
-          <Textarea
-            label="描述"
-            placeholder="这个应用是做什么的？"
-            minRows={2}
-            {...form.getInputProps('description')}
-          />
-          <Select
-            label="分类"
-            placeholder="未分类"
-            data={categories.map((category) => ({ value: category.id, label: category.name }))}
-            clearable
-            {...form.getInputProps('categoryId')}
-          />
-          {readIcons && (
-            <Select
-              label="应用图标"
-              searchable
-              clearable
-              placeholder="使用默认图标"
-              nothingFoundMessage="没有可选图标，请先在图标管理中上传"
-              {...icons.options}
-              onDropdownOpen={() => setOpened(true)}
-              onDropdownClose={() => {
-                setOpened(false);
-                icons.reset();
-              }}
-              error={icons.query.isError ? '无法读取图标，请重新打开列表重试' : undefined}
-              data={[...choices.values()]}
-              leftSection={
-                form.values.iconId ? (
-                  <img
-                    className="rounded bg-gray-400 object-contain"
-                    alt=""
-                    width={20}
-                    height={20}
-                    src={`/api/v1/icons/${form.values.iconId}/content`}
-                  />
-                ) : undefined
-              }
-              renderOption={({ option }) => (
-                <Group gap="xs" wrap="nowrap">
-                  <img
-                    className="rounded bg-gray-400 object-contain"
-                    loading="lazy"
-                    width={24}
-                    height={24}
-                    src={`/api/v1/icons/${option.value}/content`}
-                    alt=""
-                  />
-                  {option.label}
-                </Group>
-              )}
-              {...form.getInputProps('iconId')}
-              onChange={(id, option) => {
-                form.setFieldValue('iconId', id);
-                setSelectedIcon(option);
-              }}
-            />
+      <TextInput
+        label="中文名称"
+        placeholder="例如：容器管理"
+        required
+        {...form.getInputProps('name')}
+      />
+      <TextInput
+        label="英文名称"
+        placeholder="例如：portainer-prod"
+        description="以字母开头，可用小写字母、数字和连字符"
+        required
+        {...form.getInputProps('slug')}
+      />
+      <TextInput
+        label="访问地址"
+        placeholder="https://service.example.com"
+        description="使用 HTTP 或 HTTPS 地址，在工作区内打开"
+        required
+        {...form.getInputProps('url')}
+      />
+      <Textarea
+        label="描述"
+        placeholder="这个应用是做什么的？"
+        minRows={2}
+        {...form.getInputProps('description')}
+      />
+      <Select
+        label="分类"
+        placeholder="未分类"
+        data={categories.map((category) => ({ value: category.id, label: category.name }))}
+        clearable
+        {...form.getInputProps('categoryId')}
+      />
+      {readIcons && (
+        <Select
+          label="应用图标"
+          searchable
+          clearable
+          placeholder="使用默认图标"
+          nothingFoundMessage="没有可选图标，请先在图标管理中上传"
+          {...icons.options}
+          onDropdownOpen={() => setOpened(true)}
+          onDropdownClose={() => {
+            setOpened(false);
+            icons.reset();
+          }}
+          error={icons.query.isError ? '无法读取图标，请重新打开列表重试' : undefined}
+          data={[...choices.values()]}
+          leftSection={
+            form.values.iconId ? (
+              <img
+                className="rounded bg-gray-400 object-contain"
+                alt=""
+                width={20}
+                height={20}
+                src={`/api/v1/icons/${form.values.iconId}/content`}
+              />
+            ) : undefined
+          }
+          renderOption={({ option }) => (
+            <Group gap="xs" wrap="nowrap">
+              <img
+                className="rounded bg-gray-400 object-contain"
+                loading="lazy"
+                width={24}
+                height={24}
+                src={`/api/v1/icons/${option.value}/content`}
+                alt=""
+              />
+              {option.label}
+            </Group>
           )}
-          <Group justify="flex-end" mt="sm">
-            <Button variant="default" onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" loading={saveApp.isPending}>
-              {editing ? '保存修改' : '创建应用'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+          {...form.getInputProps('iconId')}
+          onChange={(id, option) => {
+            form.setFieldValue('iconId', id);
+            setSelectedIcon(option);
+          }}
+        />
+      )}
+    </FormModal>
   );
 }

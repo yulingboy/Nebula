@@ -13,12 +13,15 @@ export interface AuditLogFilters {
   status?: string | null;
 }
 
-export function listAuditLogs(params: AuditLogListParams): Promise<Paginated<AuditLogItem>> {
-  return api.get('/audit-logs', params);
+export function listAuditLogs(
+  params: AuditLogListParams,
+  signal?: AbortSignal,
+): Promise<Paginated<AuditLogItem>> {
+  return api.get('/audit-logs', params, signal);
 }
 
-export function getAuditLog(id: string): Promise<AuditLogItem> {
-  return api.get(`/audit-logs/${id}`);
+export function getAuditLog(id: string, signal?: AbortSignal): Promise<AuditLogItem> {
+  return api.get(`/audit-logs/${id}`, undefined, signal);
 }
 
 export function exportAuditLogs(filters: AuditLogFilters): Promise<void> {

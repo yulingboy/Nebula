@@ -1,5 +1,5 @@
 import { keys } from '@/app/query-keys';
-import { Badge, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { Badge, ScrollArea, Drawer, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorState, LoadingState } from '@/components/common/ui';
 import { getAuditLog } from '@/api';
@@ -21,10 +21,12 @@ function JsonBlock({ value }: { value: unknown }) {
     );
   }
   return (
-    <Paper p="sm" style={{ background: 'var(--mantine-color-default-hover)' }}>
-      <pre className="ws-code-block">
-        <code>{JSON.stringify(value, null, 2)}</code>
-      </pre>
+    <Paper p="sm" bg="var(--mantine-color-default-hover)">
+      <ScrollArea.Autosize mah={360}>
+        <pre className="ws-code-block">
+          <code>{JSON.stringify(value, null, 2)}</code>
+        </pre>
+      </ScrollArea.Autosize>
     </Paper>
   );
 }
@@ -38,7 +40,7 @@ export function AuditDetailDrawer({
 }) {
   const detailQuery = useQuery({
     queryKey: keys.auditDetail(selectedId),
-    queryFn: () => getAuditLog(selectedId ?? ''),
+    queryFn: ({ signal }) => getAuditLog(selectedId ?? '', signal),
     enabled: Boolean(selectedId),
   });
 
@@ -114,7 +116,7 @@ export function AuditDetailDrawer({
                 <Text size="xs" c="dimmed" mb={2}>
                   User-Agent
                 </Text>
-                <Text size="xs" style={{ overflowWrap: 'anywhere' }}>
+                <Text size="xs" className="[overflow-wrap:anywhere]">
                   {detailQuery.data.userAgent ?? '—'}
                 </Text>
               </div>

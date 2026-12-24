@@ -1,27 +1,17 @@
+import { useAppActions } from './use-app-actions';
+import { useListQuery } from '@/hooks/use-list-query';
 import { keys } from '@/app/query-keys';
-import { invalidateApps } from '@/app/query-client';
 import { useMemo, useState } from 'react';
-import {
-  Button,
-  Center,
-  Flex,
-  Pagination,
-  Paper,
-  Select,
-  Switch,
-  Text,
-  TextInput,
-} from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import { notifications } from '@mantine/notifications';
+import { Button, Paper, Select, Switch, Text, TextInput } from '@mantine/core';
 import { IconApps, IconFolderPlus, IconPlus, IconSearch } from '@tabler/icons-react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AppAccessModal } from './AppAccessModal';
 import { AppFormModal } from './AppFormModal';
 import { AppOwnerModal } from './AppOwnerModal';
 import { CategoriesModal } from './CategoriesModal';
 import {
+  PagePagination,
+  PageToolbar,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -31,66 +21,47 @@ import {
 } from '@/components/common/ui';
 import { AppRow } from './AppRow';
 import { useCan } from '@/hooks/use-me';
-import { deleteApp as deleteAppRequest, listApps, listCategories, setAppFavorite } from '@/api';
+import { listApps, listCategories } from '@/api';
 import type { AppItem } from '@/types';
 
 export function AppsPage() {
   const can = useCan();
-  const queryClient = useQueryClient();
-  const [searchInput, setSearchInput] = useState('');
-  const [search] = useDebouncedValue(searchInput, 300);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const {
+    query: listQuery,
+    page,
+    setPage,
+    searchInput,
+    setSearchInput,
+    filters: { categoryId, favoritesOnly },
+    changeFilters,
+    search,
+  } = useListQuery({
+    key: keys.apps,
+    initialFilters: { categoryId: null as string | null, favoritesOnly: false },
+    load: ({ page, search, filters }, signal) =>
+      listApps(
+        {
+          page,
+          search: search || undefined,
+          pageSize: 12,
+          categoryId: filters.categoryId ?? undefined,
+          favorite: filters.favoritesOnly || undefined,
+        },
+        signal,
+      ),
+  });
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AppItem | null>(null);
   const [accessApp, setAccessApp] = useState<AppItem | null>(null);
   const [ownerApp, setOwnerApp] = useState<AppItem | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
 
-  const listQuery = useQuery({
-    queryKey: [...keys.apps, { page, search, categoryId, favoritesOnly }],
-    queryFn: () =>
-      listApps({
-        page,
-        pageSize: 12,
-        search: search || undefined,
-        categoryId: categoryId ?? undefined,
-        favorite: favoritesOnly ? true : undefined,
-      }),
-    placeholderData: keepPreviousData,
-  });
   const categoriesQuery = useQuery({
     queryKey: keys.categories,
     queryFn: listCategories,
   });
 
-  const refreshApps = () => invalidateApps(queryClient);
-
-  const favoriteMutation = useMutation({
-    mutationFn: (app: AppItem) => setAppFavorite(app.id, !app.isFavorite),
-    onSuccess: refreshApps,
-  });
-
-  const deleteApp = (app: AppItem) => {
-    modals.openConfirmModal({
-      title: '删除应用入口',
-      centered: true,
-      children: <Text size="sm">确定删除应用「{app.name}」吗？此操作不可撤销。</Text>,
-      labels: { confirm: '删除应用', cancel: '取消' },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await deleteAppRequest(app.id);
-          await invalidateApps(queryClient, true);
-          notifications.show({ title: '应用已删除', message: app.name, color: 'green' });
-        } catch {
-          // API 客户端已统一提示错误。
-        }
-      },
-    });
-  };
-
+  const { favoriteMutation, deleteApp } = useAppActions();
   const openCreate = () => {
     setEditing(null);
     setFormOpen(true);
@@ -138,35 +109,28 @@ export function AppsPage() {
         }
       />
 
-      <Flex gap="sm" mb="md" wrap="wrap" align="center" className="shrink-0">
+      <PageToolbar>
         <TextInput
+          aria-label="搜索名称、描述或 URL"
           placeholder="搜索名称、描述或 URL"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => {
-            setSearchInput(event.currentTarget.value);
-            setPage(1);
-          }}
+          onChange={(event) => setSearchInput(event.currentTarget.value)}
           w={{ base: '100%', sm: 280 }}
         />
         <Select
+          aria-label="全部分类"
           placeholder="全部分类"
           data={categoryData}
           value={categoryId}
-          onChange={(value) => {
-            setCategoryId(value);
-            setPage(1);
-          }}
+          onChange={(value) => changeFilters({ categoryId: value })}
           clearable
           w={160}
         />
         <Switch
           label="仅收藏"
           checked={favoritesOnly}
-          onChange={(event) => {
-            setFavoritesOnly(event.currentTarget.checked);
-            setPage(1);
-          }}
+          onChange={(event) => changeFilters({ favoritesOnly: event.currentTarget.checked })}
         />
         <div className="flex-1" />
         {listQuery.data ? (
@@ -174,9 +138,9 @@ export function AppsPage() {
             共 {listQuery.data.pagination.total} 个应用
           </Text>
         ) : null}
-      </Flex>
+      </PageToolbar>
 
-      <ScrollRegion className="pr-1">
+      <ScrollRegion page={page} className="pr-1">
         {listQuery.isPending ? (
           <LoadingState label="正在加载应用…" />
         ) : listQuery.isError ? (
@@ -200,11 +164,10 @@ export function AppsPage() {
           />
         ) : (
           <Paper>
-            {items.map((app, index) => (
+            {items.map((app) => (
               <AppRow
                 key={app.id}
                 app={app}
-                index={index}
                 category={
                   app.category ?? (app.categoryId ? categoryMap.get(app.categoryId) : undefined)
                 }
@@ -223,14 +186,11 @@ export function AppsPage() {
       </ScrollRegion>
 
       {listQuery.data && listQuery.data.pagination.totalPages > 1 ? (
-        <Center mt="sm" className="shrink-0">
-          <Pagination
-            total={listQuery.data.pagination.totalPages}
-            value={page}
-            onChange={setPage}
-            size="sm"
-          />
-        </Center>
+        <PagePagination
+          total={listQuery.data.pagination.totalPages}
+          value={page}
+          onChange={setPage}
+        />
       ) : null}
 
       {formOpen ? (

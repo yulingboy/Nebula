@@ -159,8 +159,6 @@
 
 .ws-code-block {
   margin: 0;
-  max-height: 360px;
-  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--mantine-font-family-monospace);
@@ -168,20 +166,52 @@
   line-height: 1.6;
 }
 
+.ws-viewport {
+  --ws-rail: var(--ws-sidebar-width);
+}
+.ws-viewport[data-collapsed='true'] {
+  --ws-rail: var(--ws-sidebar-collapsed);
+}
+.ws-viewport[data-mobile='true'] {
+  --ws-rail: 0px;
+}
+.ws-sidebar {
+  width: var(--ws-rail);
+  top: var(--ws-header-height);
+  background: var(--ws-surface);
+}
+.ws-app-header {
+  height: var(--ws-header-height);
+  background: var(--ws-surface);
+}
+.ws-main {
+  padding-top: var(--ws-header-height);
+  padding-left: var(--ws-rail);
+  transition: padding-left 200ms ease;
+}
+.ws-page[data-size='compact'] {
+  max-width: 800px;
+}
+.ws-page[data-size='wide'] {
+  max-width: 1280px;
+}
+.ws-page h1 {
+  overflow-wrap: anywhere;
+}
+.ws-list-content {
+  display: block;
+}
+.ws-toolbar > * {
+  max-width: 100%;
+}
+/* 横屏手机和软键盘占用高度时，保留可操作的数据窗口。 */
+.ws-main-content {
+  display: block;
+  height: 100%;
+  min-height: 560px;
+}
 @media (max-width: 768px) {
-  /* 窄屏下内容纵向堆叠，无法在固定高度内完整展示。
-     桌面端仍保持“页面不滚动、只有数据区域滚动”，小屏回退为主内容区滚动。 */
-  main {
-    overflow-y: auto;
-  }
-
-  .ws-page {
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
-  }
-
-  .ws-page > * {
-    flex: 0 0 auto !important;
+  .ws-main-content {
+    min-height: 720px;
   }
 }

@@ -31,6 +31,7 @@ export function SidebarContent({
                   <Link
                     key={item.to}
                     to={item.to}
+                    aria-label={item.label}
                     className="ws-nav-item"
                     data-active={active || undefined}
                     aria-current={active ? 'page' : undefined}

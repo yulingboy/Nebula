@@ -1,25 +1,25 @@
+import { useListQuery } from '@/hooks/use-list-query';
 import { keys } from '@/app/query-keys';
 import { invalidateApps } from '@/app/query-client';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import {
   ActionIcon,
   Alert,
   Button,
   Center,
   Group,
-  Pagination,
   Paper,
   SimpleGrid,
   Text,
   TextInput,
   Tooltip,
 } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconInfoCircle, IconPhoto, IconSearch, IconTrash, IconUpload } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  PagePagination,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -35,12 +35,12 @@ export function IconsPage() {
   const can = useCan();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [searchInput, setSearchInput] = useState('');
-  const [search] = useDebouncedValue(searchInput, 300);
-  const [page, setPage] = useState(1);
-  const query = useQuery({
-    queryKey: [...keys.icons, 'list', search, page],
-    queryFn: ({ signal }) => listIcons({ search, page, pageSize: 30 }, signal),
+  const { query, page, setPage, searchInput, setSearchInput, search } = useListQuery({
+    key: keys.icons,
+    initialFilters: {},
+    retainPage: false,
+    load: ({ page, search }, signal) =>
+      listIcons({ page, search: search || undefined, pageSize: 30 }, signal),
   });
 
   const upload = useMutation({
@@ -53,7 +53,6 @@ export function IconsPage() {
   const remove = useMutation({
     mutationFn: (id: string) => deleteIcon(id),
     onSuccess: async () => {
-      if (page > 1 && query.data?.items.length === 1) setPage(page - 1);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.icons }),
         invalidateApps(queryClient),
@@ -111,19 +110,17 @@ export function IconsPage() {
       </Alert>
 
       <TextInput
+        aria-label="按原始文件名搜索"
         placeholder="按原始文件名搜索"
         leftSection={<IconSearch size={16} />}
         value={searchInput}
-        onChange={(event) => {
-          setPage(1);
-          setSearchInput(event.currentTarget.value);
-        }}
+        onChange={(event) => setSearchInput(event.currentTarget.value)}
         maw={320}
         mb="md"
         className="shrink-0"
       />
 
-      <ScrollRegion className="pr-1">
+      <ScrollRegion page={page} className="pr-1">
         {query.isPending ? (
           <LoadingState label="正在加载图标…" />
         ) : query.isError ? (
@@ -205,13 +202,7 @@ export function IconsPage() {
         )}
       </ScrollRegion>
       {query.data && query.data.pagination.totalPages > 1 && (
-        <Pagination
-          size="sm"
-          mt="sm"
-          value={page}
-          onChange={setPage}
-          total={query.data.pagination.totalPages}
-        />
+        <PagePagination value={page} onChange={setPage} total={query.data.pagination.totalPages} />
       )}
     </PageContainer>
   );

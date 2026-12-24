@@ -54,6 +54,10 @@ Swagger 在开发环境位于 <http://localhost:3000/api/docs>；生产环境默
 
 Web 构建固定使用生产模式。运行 `bun run build` 后执行 `bun scripts/check-web-bundle.ts`，按 Vite 清单递归统计入口和静态依赖的 Gzip 大小，排除按需加载的路由及弹窗。基准提交 `1d2ecea` 在生产模式下约为 297 KB，拆包后约为 206 KB。CI 上限为 250,000 字节。
 
+### 前端列表回归测试
+
+运行 `bun run dev:web`，在另一个终端执行 `bun run test:web-lists`。测试使用本机 Chrome 和模拟 API，覆盖搜索防抖、取消旧请求、分页回退、表格滚动、表单校验与审计导出。默认访问 `http://localhost:5173`，可用 `WEB_TEST_URL` 指定本地服务地址。设置 `SNAP_DIR` 可保存用户管理页的桌面和移动端深浅色截图。
+
 ### 集成测试与接口契约
 
 CI 在临时 PostgreSQL 和 Redis 上运行集成测试。要在本地复现，请先为一次性测试库应用迁移和种子数据，再将 `INTEGRATION_DATABASE_URL` 和 `INTEGRATION_REDIS_URL` 指向这两个独立服务并运行 `bun run check`。缺少任一变量时跳过集成测试。测试会实际执行清理任务，请勿连接业务数据库。

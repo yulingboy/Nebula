@@ -165,7 +165,7 @@ export function HomeWidgetsPage() {
                   <Table.Tr key={widget.id}>
                     <Table.Td>
                       <Group gap="sm" wrap="nowrap">
-                        <ThemeIcon size={34} radius="md" variant="light" color="brand">
+                        <ThemeIcon radius="md" size={34} variant="light" color="brand">
                           <Icon size={17} />
                         </ThemeIcon>
                         <div>
@@ -193,52 +193,56 @@ export function HomeWidgetsPage() {
                     </Table.Td>
                     <Table.Td>
                       <Group gap={2} wrap="nowrap">
-                        <Tooltip label="上移">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            aria-label="上移"
-                            disabled={index === 0 || reorder.isPending}
-                            onClick={() => move(index, -1)}
-                          >
-                            <IconArrowUp size={16} />
-                          </ActionIcon>
-                        </Tooltip>
-                        <Tooltip label="下移">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            aria-label="下移"
-                            disabled={index === items.length - 1 || reorder.isPending}
-                            onClick={() => move(index, 1)}
-                          >
-                            <IconArrowDown size={16} />
-                          </ActionIcon>
-                        </Tooltip>
+                        <Tooltip.Group openDelay={300}>
+                          <Tooltip label="上移">
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label="上移"
+                              disabled={index === 0 || reorder.isPending}
+                              onClick={() => move(index, -1)}
+                            >
+                              <IconArrowUp size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="下移">
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label="下移"
+                              disabled={index === items.length - 1 || reorder.isPending}
+                              onClick={() => move(index, 1)}
+                            >
+                              <IconArrowDown size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        </Tooltip.Group>
                       </Group>
                     </Table.Td>
                     <Table.Td>
                       <Group gap={2} wrap="nowrap" justify="flex-end">
-                        <Tooltip label="编辑">
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            aria-label={`编辑 ${widget.title || definition.name}`}
-                            onClick={() => setEditing(widget)}
-                          >
-                            <IconPencil size={16} />
-                          </ActionIcon>
-                        </Tooltip>
-                        <Tooltip label="删除">
-                          <ActionIcon
-                            variant="subtle"
-                            color="red"
-                            aria-label={`删除 ${widget.title || definition.name}`}
-                            onClick={() => remove(widget)}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Tooltip>
+                        <Tooltip.Group openDelay={300}>
+                          <Tooltip label="编辑">
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label={`编辑 ${widget.title || definition.name}`}
+                              onClick={() => setEditing(widget)}
+                            >
+                              <IconPencil size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="删除">
+                            <ActionIcon
+                              variant="subtle"
+                              color="red"
+                              aria-label={`删除 ${widget.title || definition.name}`}
+                              onClick={() => remove(widget)}
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        </Tooltip.Group>
                       </Group>
                     </Table.Td>
                   </Table.Tr>

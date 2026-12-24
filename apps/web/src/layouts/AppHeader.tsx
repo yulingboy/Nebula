@@ -82,42 +82,37 @@ export function AppHeader({
 
   return (
     <>
-      <header
-        className="fixed inset-x-0 top-0 z-50 flex items-center gap-3 border-b px-3"
-        style={{
-          height: 'var(--ws-header-height)',
-          background: 'var(--mantine-color-body)',
-          borderColor: 'var(--ws-border)',
-        }}
-      >
+      <header className="ws-app-header fixed inset-x-0 top-0 z-50 flex items-center gap-3 border-b px-3">
         {isMobile ? (
           <Burger opened={false} size="sm" aria-label="打开导航" onClick={onOpenMobile} />
         ) : null}
-        <div className="flex items-center">
+        <div className="flex min-w-0 items-center">
           <Brand />
         </div>
         <div className="flex-1" />
         <Group gap={4} wrap="nowrap">
-          <Tooltip label="搜索 (⌘K)">
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label="搜索"
-              onClick={() => setSearchOpen(true)}
-            >
-              <IconSearch size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="主题设置">
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label="主题设置"
-              onClick={() => setThemeOpen(true)}
-            >
-              <IconPalette size={18} />
-            </ActionIcon>
-          </Tooltip>
+          <Tooltip.Group openDelay={300}>
+            <Tooltip label="搜索 (⌘K)">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label="搜索"
+                onClick={() => setSearchOpen(true)}
+              >
+                <IconSearch size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="主题设置">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label="主题设置"
+                onClick={() => setThemeOpen(true)}
+              >
+                <IconPalette size={18} />
+              </ActionIcon>
+            </Tooltip>
+          </Tooltip.Group>
           <Menu position="bottom-end" withinPortal width={240}>
             <Menu.Target>
               <UnstyledButton
@@ -133,7 +128,7 @@ export function AppHeader({
                   alt={me.user.name}
                 />
                 <Box visibleFrom="sm" className="text-left leading-tight">
-                  <Text size="xs" fw={600} lh={1.15}>
+                  <Text size="xs" fw={600} lh={1.15} maw={160} truncate>
                     {me.user.name}
                   </Text>
                 </Box>
@@ -141,7 +136,7 @@ export function AppHeader({
             </Menu.Target>
             <Menu.Dropdown>
               <Menu.Label>当前账号</Menu.Label>
-              <Box px="sm" pb="xs">
+              <Box px="sm" pb="xs" className="[overflow-wrap:anywhere]">
                 <Text size="sm" fw={600}>
                   {me.user.name}
                 </Text>

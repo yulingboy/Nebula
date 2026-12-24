@@ -8,8 +8,11 @@ export interface SessionListParams {
   active?: string;
 }
 
-export function listSessions(params: SessionListParams): Promise<Paginated<SessionItem>> {
-  return api.get('/sessions', params);
+export function listSessions(
+  params: SessionListParams,
+  signal?: AbortSignal,
+): Promise<Paginated<SessionItem>> {
+  return api.get('/sessions', params, signal);
 }
 
 export function revokeSession(id: string): Promise<void> {

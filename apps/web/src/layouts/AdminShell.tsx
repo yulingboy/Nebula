@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Drawer, Tooltip, UnstyledButton } from '@mantine/core';
+import { Drawer, ScrollArea, Tooltip, UnstyledButton } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { Outlet, useLocation } from 'react-router';
@@ -26,10 +26,6 @@ export function AdminShell() {
   const visibleSections = useMemo(() => getVisibleMenuSections(can), [can]);
 
   useEffect(() => {
-    if (isMobile) setCollapsed(false);
-  }, [isMobile]);
-
-  useEffect(() => {
     try {
       window.localStorage.setItem('workspace-sidebar-collapsed', collapsed ? '1' : '0');
     } catch {
@@ -38,23 +34,15 @@ export function AdminShell() {
   }, [collapsed]);
 
   return (
-    <div className="ws-viewport">
+    <div className="ws-viewport" data-collapsed={collapsed} data-mobile={isMobile}>
       <AppHeader isMobile={isMobile} onOpenMobile={openMobile} />
 
       {!isMobile ? (
-        <aside
-          className="fixed bottom-0 left-0 top-12 z-40 flex flex-col overflow-hidden border-r transition-[width] duration-200"
-          style={{
-            width: collapsed ? 'var(--ws-sidebar-collapsed)' : 'var(--ws-sidebar-width)',
-            top: 'var(--ws-header-height)',
-            background: 'var(--mantine-color-body)',
-            borderColor: 'var(--ws-border)',
-          }}
-        >
+        <aside className="ws-sidebar fixed bottom-0 left-0 z-40 flex flex-col overflow-hidden border-r transition-[width] duration-200">
           <div className="min-h-0 flex-1">
             <SidebarContent sections={visibleSections} collapsed={collapsed} pathname={pathname} />
           </div>
-          <div className="shrink-0 border-t p-2" style={{ borderColor: 'var(--ws-border)' }}>
+          <div className="shrink-0 border-t p-2">
             <Tooltip label="展开侧边栏" disabled={!collapsed} position="right">
               <UnstyledButton
                 aria-label={collapsed ? '展开侧边栏' : '折叠侧边栏'}
@@ -71,29 +59,27 @@ export function AdminShell() {
         </aside>
       ) : null}
 
-      <main
-        className="box-border h-full overflow-hidden"
-        style={{
-          paddingTop: 'var(--ws-header-height)',
-          paddingLeft: isMobile
-            ? 0
-            : collapsed
-              ? 'var(--ws-sidebar-collapsed)'
-              : 'var(--ws-sidebar-width)',
-          transition: 'padding-left 200ms ease',
-        }}
-      >
-        <Outlet />
+      <main className="ws-main box-border h-full overflow-hidden">
+        <ScrollArea
+          key={pathname}
+          h="100%"
+          type="hover"
+          scrollbarSize={7}
+          scrollbars="y"
+          classNames={{ content: 'ws-main-content' }}
+        >
+          <Outlet />
+        </ScrollArea>
       </main>
 
       <Drawer
-        opened={mobileOpen}
+        opened={isMobile && mobileOpen}
         onClose={closeMobile}
         position="left"
         size={260}
         padding={0}
         title={<Brand />}
-        hiddenFrom="md"
+        closeButtonProps={{ 'aria-label': '关闭导航' }}
       >
         <SidebarContent
           sections={visibleSections}

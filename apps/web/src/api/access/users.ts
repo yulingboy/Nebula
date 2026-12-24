@@ -36,8 +36,11 @@ export function userOptions(
   return api.get('/users/options', { ...params, search: params.search || undefined }, signal);
 }
 
-export function listUsers(params: UserListParams): Promise<Paginated<UserItem>> {
-  return api.get('/users', params);
+export function listUsers(
+  params: UserListParams,
+  signal?: AbortSignal,
+): Promise<Paginated<UserItem>> {
+  return api.get('/users', params, signal);
 }
 
 export function createUser(input: CreateUserInput): Promise<CreateUserResult> {

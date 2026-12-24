@@ -30,8 +30,8 @@ export interface TransferAppOwnerResult {
   ownerId: string;
 }
 
-export function listApps(params: AppListParams): Promise<Paginated<AppItem>> {
-  return api.get('/apps', params);
+export function listApps(params: AppListParams, signal?: AbortSignal): Promise<Paginated<AppItem>> {
+  return api.get('/apps', params, signal);
 }
 
 export function createApp(input: AppUpsertInput): Promise<AppItem> {

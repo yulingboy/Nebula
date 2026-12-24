@@ -20,6 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "bun test",
+    "test:web-lists": "node scripts/check-web-lists.mjs",
     "check": "bun run typecheck && bun run lint && bun run test && bun run build",
     "db:generate": "bun run --filter @workspace/database db:generate",
     "db:migrate": "bun run --filter @workspace/database db:migrate",

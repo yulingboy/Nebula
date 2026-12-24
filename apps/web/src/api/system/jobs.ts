@@ -26,8 +26,11 @@ export interface JobsResponse {
   pagination: Paginated<JobExecution>['pagination'];
 }
 
-export function listJobs(params: { page: number; pageSize: number }): Promise<JobsResponse> {
-  return api.get('/jobs', params);
+export function listJobs(
+  params: { page: number; pageSize: number },
+  signal?: AbortSignal,
+): Promise<JobsResponse> {
+  return api.get('/jobs', params, signal);
 }
 
 export function runJob(id: string): Promise<{ resultSummary: string }> {

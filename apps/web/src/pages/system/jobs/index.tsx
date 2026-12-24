@@ -1,27 +1,19 @@
+import { usePageBounds } from '@/hooks/use-page-bounds';
 import { keys } from '@/app/query-keys';
 import { useState } from 'react';
-import {
-  Badge,
-  Button,
-  Center,
-  Group,
-  Pagination,
-  Paper,
-  Table,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Badge, Button, Group, Paper, Table, Text, ThemeIcon, Title } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconClock, IconPlayerPlay } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  PagePagination,
   EmptyState,
   ErrorState,
   LoadingState,
   PageContainer,
   PageHeader,
+  ScrollRegion,
   SectionTitle,
   TableRegion,
 } from '@/components/common/ui';
@@ -52,8 +44,9 @@ export function JobsPage() {
   const [page, setPage] = useState(1);
   const query = useQuery({
     queryKey: [...keys.jobs, page],
-    queryFn: () => listJobs({ page, pageSize: 12 }),
+    queryFn: ({ signal }) => listJobs({ page, pageSize: 12 }, signal),
   });
+  usePageBounds(page, setPage, query);
   const run = useMutation({
     mutationFn: (id: string) => runJob(id),
     onSettled: async () => {
@@ -81,7 +74,7 @@ export function JobsPage() {
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-5">
-          <div className="grid gap-3 lg:grid-cols-3 max-h-[52%] overflow-y-auto shrink-0">
+          <div className="grid gap-3 xl:grid-cols-3 max-h-[52%] overflow-y-auto shrink-0">
             {query.data.definitions.map((job) => (
               <Paper key={job.id} p="md">
                 <Group align="flex-start" justify="space-between" wrap="nowrap">
@@ -137,9 +130,11 @@ export function JobsPage() {
           <section className="flex min-h-0 flex-1 flex-col">
             <SectionTitle title="执行历史" />
             {query.data.items.length === 0 ? (
-              <EmptyState title="还没有任务执行记录" description="任务运行后会在这里显示结果。" />
+              <ScrollRegion>
+                <EmptyState title="还没有任务执行记录" description="任务运行后会在这里显示结果。" />
+              </ScrollRegion>
             ) : (
-              <TableRegion>
+              <TableRegion page={page}>
                 <Table miw={720} fz="sm">
                   <Table.Thead>
                     <Table.Tr>
@@ -174,14 +169,11 @@ export function JobsPage() {
               </TableRegion>
             )}
             {query.data.pagination.totalPages > 1 ? (
-              <Center mt="sm" className="shrink-0">
-                <Pagination
-                  total={query.data.pagination.totalPages}
-                  value={page}
-                  onChange={setPage}
-                  size="sm"
-                />
-              </Center>
+              <PagePagination
+                total={query.data.pagination.totalPages}
+                value={page}
+                onChange={setPage}
+              />
             ) : null}
           </section>
         </div>

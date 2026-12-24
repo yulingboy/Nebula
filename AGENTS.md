@@ -35,6 +35,14 @@ node .agents/skills/mantine-ui/scripts/check.mjs apps/web/src
 
 The `oxc-parser` dev dependency is installed for this checker.
 
+## Visual consistency
+
+Preserve the existing visual style when sharing components or consolidating CSS.
+Keep the current colors, light and subtle variants, typography, spacing, and
+navigation states. Use the existing pages as the visual baseline in both color
+schemes. Review style-only checker findings against that baseline. Limit layout
+changes to the breakpoints affected by clipping or overflow.
+
 ## Project conventions
 
 - The route table and sidebar menu come from the single source of truth

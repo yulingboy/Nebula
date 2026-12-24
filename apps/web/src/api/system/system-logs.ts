@@ -28,6 +28,9 @@ export interface SystemLogListParams {
   before?: number;
 }
 
-export function listSystemLogs(params: SystemLogListParams): Promise<LogsResponse> {
-  return api.get('/system-logs', params);
+export function listSystemLogs(
+  params: SystemLogListParams,
+  signal?: AbortSignal,
+): Promise<LogsResponse> {
+  return api.get('/system-logs', params, signal);
 }

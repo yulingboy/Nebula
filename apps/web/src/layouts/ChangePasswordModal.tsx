@@ -1,5 +1,7 @@
+import { focusFirstError } from '@/utils/form';
+import { FormModal } from '@/components/common/ui';
 import { useState } from 'react';
-import { Button, Group, Modal, PasswordInput, Stack, Text } from '@mantine/core';
+import { PasswordInput, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { authClient } from '@/app/auth-client';
@@ -46,47 +48,45 @@ export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onCl
     } finally {
       setSaving(false);
     }
-  });
+  }, focusFirstError(form.getInputNode));
   return (
-    <Modal opened={opened} onClose={closeModal} title="修改密码" centered>
+    <FormModal
+      cancelVariant="subtle"
+      compact
+      pending={saving}
+      submitLabel="修改密码"
+      onSubmit={submit}
+      opened={opened}
+      onClose={closeModal}
+      title="修改密码"
+    >
       <Text size="sm" c="dimmed" mb="md">
         请使用至少 10 个字符的强密码。修改后其他设备会话会被撤销。
       </Text>
-      <form onSubmit={submit}>
-        <Stack gap="sm">
-          {error ? (
-            <Text size="sm" c="red">
-              {error}
-            </Text>
-          ) : null}
-          <PasswordInput
-            label="当前密码"
-            autoComplete="current-password"
-            required
-            {...form.getInputProps('currentPassword')}
-          />
-          <PasswordInput
-            label="新密码"
-            autoComplete="new-password"
-            required
-            {...form.getInputProps('newPassword')}
-          />
-          <PasswordInput
-            label="确认新密码"
-            autoComplete="new-password"
-            required
-            {...form.getInputProps('confirmPassword')}
-          />
-          <Group justify="flex-end" mt="xs">
-            <Button variant="subtle" color="gray" onClick={closeModal}>
-              取消
-            </Button>
-            <Button type="submit" loading={saving}>
-              修改密码
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Modal>
+
+      {error ? (
+        <Text size="sm" c="red">
+          {error}
+        </Text>
+      ) : null}
+      <PasswordInput
+        label="当前密码"
+        autoComplete="current-password"
+        required
+        {...form.getInputProps('currentPassword')}
+      />
+      <PasswordInput
+        label="新密码"
+        autoComplete="new-password"
+        required
+        {...form.getInputProps('newPassword')}
+      />
+      <PasswordInput
+        label="确认新密码"
+        autoComplete="new-password"
+        required
+        {...form.getInputProps('confirmPassword')}
+      />
+    </FormModal>
   );
 }

@@ -1,22 +1,12 @@
+import { useListQuery } from '@/hooks/use-list-query';
 import { keys } from '@/app/query-keys';
 import { useState } from 'react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Center,
-  Group,
-  Pagination,
-  Select,
-  Table,
-  Text,
-  TextInput,
-} from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
+import { Alert, Badge, Button, Select, Table, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconDownload, IconExternalLink, IconSearch } from '@tabler/icons-react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
+  PagePagination,
+  PageToolbar,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -33,29 +23,30 @@ import { formatDateTime } from '@/utils/format';
 
 export function AuditLogsPage() {
   const can = useCan();
-  const [searchInput, setSearchInput] = useState('');
-  const [search] = useDebouncedValue(searchInput, 300);
-  const [status, setStatus] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const {
+    query,
+    page,
+    setPage,
+    searchInput,
+    setSearchInput,
+    filters: { status },
+    changeFilters,
+  } = useListQuery({
+    key: keys.audit,
+    initialFilters: { status: null as string | null },
+    load: ({ page, search, filters }, signal) =>
+      listAuditLogs(
+        { page, search: search || undefined, pageSize: 15, status: filters.status ?? undefined },
+        signal,
+      ),
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-
-  const query = useQuery({
-    queryKey: [...keys.audit, { page, search, status }],
-    queryFn: () =>
-      listAuditLogs({
-        page,
-        pageSize: 15,
-        search: search || undefined,
-        status: status ?? undefined,
-      }),
-    placeholderData: keepPreviousData,
-  });
 
   const exportCsv = async () => {
     setExporting(true);
     try {
-      await exportAuditLogs({ search, status });
+      await exportAuditLogs({ search: searchInput, status });
       notifications.show({
         title: '导出已开始',
         message: 'CSV 文件已下载（最多 5000 行）',
@@ -91,18 +82,17 @@ export function AuditLogsPage() {
           审计日志只读，不提供修改或删除接口。导出操作本身也会被记录。查询会按权限与过滤条件在服务端执行。
         </Text>
       </Alert>
-      <Group mb="md" gap="sm" wrap="wrap" className="shrink-0">
+      <PageToolbar>
         <TextInput
+          aria-label="搜索操作、操作人、资源或请求 ID"
           placeholder="搜索操作、操作人、资源或请求 ID"
           leftSection={<IconSearch size={16} />}
           value={searchInput}
-          onChange={(event) => {
-            setSearchInput(event.currentTarget.value);
-            setPage(1);
-          }}
+          onChange={(event) => setSearchInput(event.currentTarget.value)}
           w={{ base: '100%', sm: 340 }}
         />
         <Select
+          aria-label="全部结果"
           placeholder="全部结果"
           clearable
           data={[
@@ -111,10 +101,7 @@ export function AuditLogsPage() {
             { value: 'DENIED', label: '拒绝' },
           ]}
           value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
+          onChange={(value) => changeFilters({ status: value })}
           w={140}
         />
         <div className="flex-1" />
@@ -123,7 +110,7 @@ export function AuditLogsPage() {
             共 {query.data.pagination.total} 条记录
           </Text>
         ) : null}
-      </Group>
+      </PageToolbar>
       {query.isPending ? (
         <LoadingState label="正在加载审计日志…" />
       ) : query.isError ? (
@@ -134,7 +121,7 @@ export function AuditLogsPage() {
           description="业务操作、登录与权限变更后会自动出现记录。"
         />
       ) : (
-        <TableRegion>
+        <TableRegion page={page}>
           <Table miw={960} fz="sm">
             <Table.Thead>
               <Table.Tr>
@@ -153,9 +140,7 @@ export function AuditLogsPage() {
                   className="cursor-pointer"
                   onClick={() => setSelectedId(log.id)}
                 >
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
-                    {formatDateTime(log.createdAt)}
-                  </Table.Td>
+                  <Table.Td className="whitespace-nowrap">{formatDateTime(log.createdAt)}</Table.Td>
                   <Table.Td>
                     <Text size="xs">{log.actorName ?? '系统'}</Text>
                     <Text size="xs" c="dimmed">
@@ -188,14 +173,7 @@ export function AuditLogsPage() {
         </TableRegion>
       )}
       {query.data && query.data.pagination.totalPages > 1 ? (
-        <Center mt="sm" className="shrink-0">
-          <Pagination
-            total={query.data.pagination.totalPages}
-            value={page}
-            onChange={setPage}
-            size="sm"
-          />
-        </Center>
+        <PagePagination total={query.data.pagination.totalPages} value={page} onChange={setPage} />
       ) : null}
 
       <AuditDetailDrawer selectedId={selectedId} onClose={() => setSelectedId(null)} />

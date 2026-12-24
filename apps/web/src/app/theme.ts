@@ -1,4 +1,13 @@
-import { Button, Card, Paper, Table, createTheme, type MantineColorsTuple } from '@mantine/core';
+import {
+  Button,
+  Modal,
+  Drawer,
+  Card,
+  Paper,
+  Table,
+  createTheme,
+  type MantineColorsTuple,
+} from '@mantine/core';
 
 function parseHex(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -68,6 +77,10 @@ export function createWorkspaceTheme(primaryColor: string) {
     },
     defaultRadius: 'md',
     components: {
+      Modal: Modal.extend({
+        defaultProps: { centered: true, closeButtonProps: { 'aria-label': '关闭对话框' } },
+      }),
+      Drawer: Drawer.extend({ defaultProps: { closeButtonProps: { 'aria-label': '关闭抽屉' } } }),
       Paper: Paper.extend({
         defaultProps: { withBorder: true, shadow: 'none', radius: 'md' },
       }),
